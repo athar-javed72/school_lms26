@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Core\Providers;
+
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Console\AboutCommand;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Modules\Core\Adapters\VirusScanning\NullScanner;
+use Modules\Core\Contracts\Navigation\NavigationRegistry;
+use Modules\Core\Contracts\VirusScanner;
+use Modules\Core\Database\Schema\BlueprintMacros;
+use Modules\Core\Routing\RouteMacros;
+use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Core\Support\Registries\NavigationRegistryImpl;
+
+final class CoreServiceProvider extends ModuleServiceProvider
+{
+    protected string $moduleKey = 'core';
+
+    public function register(): void
+    {
+        $this->app->singleton(NavigationRegistry::class, NavigationRegistryImpl::class);
+        $this->app->bind(VirusScanner::class, NullScanner::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        BlueprintMacros::register();
+        RouteMacros::register();
+
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        $this->registerPolicyAndFactoryGuessers();
+        $this->registerRateLimiters();
+        $this->registerAboutCommandSection();
+
+        $this->app->booted(static function (): void {
+            Relation::requireMorphMap();
+        });
+    }
+
+    protected function routeFiles(): array
+    {
+        return [];
+    }
+
+    private function registerPolicyAndFactoryGuessers(): void
+    {
+        Gate::guessPolicyNamesUsing(static function (string $modelClass): string {
+            if (preg_match('/^Modules\\\\([^\\\\]+)\\\\Models\\\\(.+)$/', $modelClass, $matches) === 1) {
+                return "Modules\\{$matches[1]}\\Policies\\{$matches[2]}Policy";
+            }
+
+            $class = str_replace('\\Models\\', '\\Policies\\', $modelClass).'Policy';
+
+            return $class;
+        });
+
+        Factory::guessFactoryNamesUsing(static function (string $modelName): string {
+            if (preg_match('/^Modules\\\\([^\\\\]+)\\\\Models\\\\(.+)$/', $modelName, $matches) === 1) {
+                /** @var class-string<Factory<Model>> $factory */
+                $factory = "Modules\\{$matches[1]}\\Database\\Factories\\{$matches[2]}Factory";
+
+                return $factory;
+            }
+
+            /** @var class-string<Factory<Model>> $factory */
+            $factory = 'Database\\Factories\\'.class_basename($modelName).'Factory';
+
+            return $factory;
+        });
+    }
+
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for('api', static function (Request $request): array {
+            $user = $request->user();
+            $token = is_object($user) && method_exists($user, 'currentAccessToken')
+                ? $user->currentAccessToken()
+                : null;
+
+            $tokenKey = is_object($token) && isset($token->id)
+                ? 'token:'.(string) $token->id
+                : ($request->bearerToken() !== null
+                    ? 'bearer:'.hash('sha256', $request->bearerToken())
+                    : 'ip:'.(string) $request->ip());
+
+            $orgId = is_object($user) && isset($user->organization_id)
+                ? (string) $user->organization_id
+                : 'ip:'.(string) $request->ip();
+
+            return [
+                Limit::perMinute(60)->by('api:'.$tokenKey),
+                Limit::perMinute(600)->by('api:org:'.$orgId),
+            ];
+        });
+
+        RateLimiter::for('auth', static function (Request $request): Limit {
+            $identifier = $request->input('identifier') ?? $request->input('email') ?? '';
+            $normalized = is_string($identifier) ? Str::lower(trim($identifier)) : '';
+
+            return Limit::perMinute(5)->by($normalized.'|'.(string) $request->ip());
+        });
+
+        RateLimiter::for('public', static function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('webhooks', static function (Request $request): Limit {
+            $provider = $request->route('provider');
+            $organizationUuid = $request->route('organization_uuid');
+
+            $providerKey = is_string($provider) ? $provider : 'unknown';
+            $orgKey = is_string($organizationUuid) ? $organizationUuid : (string) $request->ip();
+
+            return Limit::perMinute(120)->by($providerKey.'|'.$orgKey);
+        });
+
+        RateLimiter::for('adms', static function (Request $request): Limit {
+            $serial = $request->query('SN') ?? $request->input('SN') ?? $request->ip();
+            $serialKey = is_string($serial) && $serial !== '' ? $serial : (string) $request->ip();
+
+            return Limit::perMinute(60)->by($serialKey);
+        });
+
+        RateLimiter::for('exports', static function (Request $request): Limit {
+            $user = $request->user();
+            $key = $user !== null ? (string) $user->getAuthIdentifier() : (string) $request->ip();
+
+            return Limit::perMinute(5)->by('exports:'.$key);
+        });
+    }
+
+    private function registerAboutCommandSection(): void
+    {
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
+        AboutCommand::add('Providers', static function (): array {
+            /** @var list<class-string> $providers */
+            $providers = require base_path('bootstrap/providers.php');
+            $rows = [];
+
+            foreach ($providers as $index => $providerClass) {
+                $label = sprintf('%02d. %s', $index + 1, $providerClass);
+                $rows[$label] = str_starts_with($providerClass, 'App\\') ? 'App' : 'Module';
+            }
+
+            return $rows;
+        });
+    }
+}
