@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -17,7 +18,9 @@ use Modules\Core\Adapters\VirusScanning\NullScanner;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
+use Modules\Core\Http\CspNonce;
 use Modules\Core\Routing\RouteMacros;
+use Modules\Core\Services\Formatting;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Registries\NavigationRegistryImpl;
 
@@ -27,6 +30,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
+        $this->app->singleton(CspNonce::class);
         $this->app->singleton(NavigationRegistry::class, NavigationRegistryImpl::class);
         $this->app->bind(VirusScanner::class, NullScanner::class);
     }
@@ -37,6 +41,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         BlueprintMacros::register();
         RouteMacros::register();
+        $this->registerBladeDirectives();
 
         Model::shouldBeStrict(! $this->app->isProduction());
 
@@ -52,6 +57,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
     protected function routeFiles(): array
     {
         return [];
+    }
+
+    private function registerBladeDirectives(): void
+    {
+        Blade::directive('number', static function (string $expression): string {
+            return '<?php echo \\'.Formatting::class."::renderNumber({$expression})->toHtml(); ?>";
+        });
     }
 
     private function registerPolicyAndFactoryGuessers(): void

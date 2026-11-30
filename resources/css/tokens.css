@@ -1,0 +1,167 @@
+@theme {
+  /* DEC-139: remove Tailwind's default palette */
+  --color-*: initial;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+
+  /* Primitive scales (use only here, in charts and in branding) */
+  --color-primary-50: #E7FDFA;  --color-primary-100: #D1F9F3; --color-primary-200: #A8EFE6;
+  --color-primary-300: #72DED2; --color-primary-400: #30C5B8; --color-primary-500: #07A79B;
+  --color-primary-600: #088178; --color-primary-700: #067169; --color-primary-800: #005B54;
+  --color-primary-900: #044742; --color-primary-950: #002E2A;
+
+  --color-secondary-50: #F4F8FE;  --color-secondary-100: #E7F0FE; --color-secondary-200: #CCE0FE;
+  --color-secondary-300: #AECAF4; --color-secondary-400: #8DAEDF; --color-secondary-500: #7092C5;
+  --color-secondary-600: #5071A1; --color-secondary-700: #44638F; --color-secondary-800: #354F76;
+  --color-secondary-900: #283E5D; --color-secondary-950: #18273D;
+
+  --color-accent-50: #F8F7FE;  --color-accent-100: #F0ECFE; --color-accent-200: #E1D9FE;
+  --color-accent-300: #CCBCFE; --color-accent-400: #B498FE; --color-accent-500: #9C70FB;
+  --color-accent-600: #7C4CD5; --color-accent-700: #6D3FC0; --color-accent-800: #59309F;
+  --color-accent-900: #45247F; --color-accent-950: #2C1455;
+
+  --color-neutral-50: #F6F8FA;  --color-neutral-100: #EDEFF3; --color-neutral-200: #DADFE5;
+  --color-neutral-300: #C2C9D1; --color-neutral-400: #A5ADB7; --color-neutral-500: #89919C;
+  --color-neutral-600: #69717B; --color-neutral-700: #5B626C; --color-neutral-800: #494F57;
+  --color-neutral-900: #393E44; --color-neutral-950: #23272B; --color-neutral-975: #16191C;
+
+  --color-success-50: #EAFEED;  --color-success-100: #D6FADC; --color-success-200: #B2F1BE;
+  --color-success-300: #85E099; --color-success-400: #55C875; --color-success-500: #21AC54;
+  --color-success-600: #00873C; --color-success-700: #027634; --color-success-800: #015F29;
+  --color-success-900: #014B1F; --color-success-950: #013011;
+
+  --color-warning-50: #FEF6ED;  --color-warning-100: #FFECD7; --color-warning-200: #FFD7AA;
+  --color-warning-300: #FFB860; --color-warning-400: #EB9812; --color-warning-500: #C67F09;
+  --color-warning-600: #9B6200; --color-warning-700: #875505; --color-warning-800: #6D4403;
+  --color-warning-900: #563502; --color-warning-950: #382101;
+
+  --color-danger-50: #FFF5F4;  --color-danger-100: #FEEAE8; --color-danger-200: #FFD3CE;
+  --color-danger-300: #FEB1AA; --color-danger-400: #FF817A; --color-danger-500: #F24F4E;
+  --color-danger-600: #CB242D; --color-danger-700: #B51522; --color-danger-800: #960416;
+  --color-danger-900: #77020F; --color-danger-950: #4F0107;
+
+  --color-info-50: #F3F8FF;  --color-info-100: #E5F1FE; --color-info-200: #C9E1FE;
+  --color-info-300: #A0CCFE; --color-info-400: #6AB1FE; --color-info-500: #3093F4;
+  --color-info-600: #0371CA; --color-info-700: #0162B2; --color-info-800: #014F91;
+  --color-info-900: #013E72; --color-info-950: #01274B;
+
+  /* Role tokens: light theme */
+  --color-canvas: #F6F8FA;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EDEFF3;
+  --color-surface-raised: #FFFFFF;
+  --color-border: #DADFE5;
+  --color-border-strong: #89919C;
+  --color-ink: #23272B;
+  --color-ink-muted: #5B626C;
+  --color-ink-subtle: #69717B;
+  --color-ink-disabled: #A5ADB7;
+  --color-ink-inverse: #FFFFFF;
+  --color-focus: #088178;
+  --color-selection: #D1F9F3;
+  --color-overlay: rgb(35 39 43 / 0.55);
+
+  --color-primary: #088178;   --color-primary-strong: #067169;  --color-primary-text: #067169;
+  --color-primary-tint: #E7FDFA; --color-primary-on-tint: #005B54; --color-primary-border: #A8EFE6;
+
+  --color-secondary: #283E5D; --color-secondary-strong: #18273D; --color-secondary-text: #44638F;
+  --color-secondary-tint: #F4F8FE; --color-secondary-on-tint: #354F76; --color-secondary-border: #CCE0FE;
+
+  --color-accent: #7C4CD5;    --color-accent-strong: #6D3FC0;   --color-accent-text: #6D3FC0;
+  --color-accent-tint: #F8F7FE; --color-accent-on-tint: #59309F; --color-accent-border: #E1D9FE;
+
+  --color-success: #00873C;   --color-success-strong: #027634;  --color-success-text: #027634;
+  --color-success-tint: #EAFEED; --color-success-on-tint: #015F29; --color-success-border: #B2F1BE;
+
+  --color-warning: #9B6200;   --color-warning-strong: #875505;  --color-warning-text: #875505;
+  --color-warning-tint: #FEF6ED; --color-warning-on-tint: #6D4403; --color-warning-border: #FFD7AA;
+
+  --color-danger: #CB242D;    --color-danger-strong: #B51522;   --color-danger-text: #B51522;
+  --color-danger-tint: #FFF5F4; --color-danger-on-tint: #960416; --color-danger-border: #FFD3CE;
+
+  --color-info: #0371CA;      --color-info-strong: #0162B2;     --color-info-text: #0162B2;
+  --color-info-tint: #F3F8FF; --color-info-on-tint: #014F91;    --color-info-border: #C9E1FE;
+
+  --color-nav-bg: #283E5D;
+  --color-nav-ink: #E7F0FE;
+  --color-nav-ink-muted: #AECAF4;
+  --color-nav-active-bg: #354F76;
+  --color-nav-indicator: #B498FE;
+  --color-platform-bar: #16191C;
+
+  /* Typography */
+  --font-urdu-face: "Darsora Urdu Nastaliq";
+  --font-sans: var(--font-urdu-face), system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-numeric: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;   --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;    --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;   --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;   --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem; --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;  --text-4xl--line-height: 2.75rem;
+
+  /* Shape, depth, motion */
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 12px;
+  --shadow-xs: 0 1px 2px rgb(35 39 43 / 0.06);
+  --shadow-sm: 0 1px 3px rgb(35 39 43 / 0.10), 0 1px 2px rgb(35 39 43 / 0.06);
+  --shadow-md: 0 4px 8px -2px rgb(35 39 43 / 0.10), 0 2px 4px -2px rgb(35 39 43 / 0.06);
+  --shadow-lg: 0 12px 24px -6px rgb(35 39 43 / 0.18);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --container-portal: 40rem;
+  --container-form: 48rem;
+  --container-app: 90rem;
+}
+
+/* Urdu face preference */
+[data-urdu-font="naskh"] { --font-urdu-face: "Darsora Urdu Naskh"; }
+
+/* Urdu text sizing (9.6): non-compounding root scale + inline Urdu spans */
+@layer base {
+  html:lang(ur) { font-size: 112.5%; }
+  :not(:lang(ur)) [lang="ur"] { font-size: 1.125em; }
+  :lang(ur) { line-height: 2; letter-spacing: normal; }
+  :lang(ur) :is(h1, h2, h3, h4) { line-height: 1.8; }
+}
+
+/* Dark theme (R2, DEC-144): role tokens only; primitive steps never change */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #16191C;
+  --color-surface: #23272B;
+  --color-surface-muted: #393E44;
+  --color-surface-raised: #393E44;
+  --color-border: #494F57;
+  --color-border-strong: #89919C;
+  --color-ink: #F6F8FA;
+  --color-ink-muted: #A5ADB7;
+  --color-ink-subtle: #89919C;
+  --color-ink-disabled: #5B626C;
+  --color-ink-inverse: #23272B;
+  --color-focus: #72DED2;
+  --color-selection: #044742;
+  --color-overlay: rgb(0 0 0 / 0.65);
+
+  --color-primary-text: #72DED2; --color-primary-tint: #002E2A; --color-primary-on-tint: #A8EFE6; --color-primary-border: #005B54;
+  --color-secondary: #18273D;    --color-secondary-text: #AECAF4; --color-secondary-tint: #18273D; --color-secondary-on-tint: #CCE0FE; --color-secondary-border: #354F76;
+  --color-accent-text: #CCBCFE;  --color-accent-tint: #2C1455;  --color-accent-on-tint: #E1D9FE; --color-accent-border: #59309F;
+  --color-success-text: #85E099; --color-success-tint: #013011; --color-success-on-tint: #B2F1BE; --color-success-border: #015F29;
+  --color-warning-text: #FFB860; --color-warning-tint: #382101; --color-warning-on-tint: #FFD7AA; --color-warning-border: #6D4403;
+  --color-danger-text: #FEB1AA;  --color-danger-tint: #4F0107;  --color-danger-on-tint: #FFD3CE; --color-danger-border: #960416;
+  --color-info-text: #A0CCFE;    --color-info-tint: #01274B;    --color-info-on-tint: #C9E1FE;  --color-info-border: #014F91;
+
+  --color-nav-bg: #18273D;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-property: opacity !important;
+    transition-duration: 120ms !important;
+  }
+}

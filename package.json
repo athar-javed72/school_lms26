@@ -3,14 +3,19 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:check": "vite build && node scripts/check-bundle-size.mjs",
         "dev": "vite"
     },
     "devDependencies": {
+        "@alpinejs/csp": "^3.17.5",
+        "@alpinejs/focus": "^3.17.5",
         "@tailwindcss/vite": "^4.0.0",
         "axios": "^1.7.4",
+        "chart.js": "^4.4.0",
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^1.2.0",
         "tailwindcss": "^4.0.0",
+        "tom-select": "^2.5.2",
         "vite": "^6.0.11"
     }
 }
