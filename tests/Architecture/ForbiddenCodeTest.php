@@ -73,10 +73,37 @@ function findForbiddenFunctionCalls(array $directories, array $functions): array
     return $violations;
 }
 
-it('forbids debug helpers in app, modules, config, and routes', function (): void {
+/**
+ * Iterate all PHP files in the given directories.
+ *
+ * @param  list<string>  $directories
+ * @return iterable<SplFileInfo>
+ */
+function iteratePhpFiles(array $directories): iterable
+{
+    foreach ($directories as $directory) {
+        $fullPath = base_path($directory);
+        if (! is_dir($fullPath)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($fullPath, FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $file) {
+            /** @var SplFileInfo $file */
+            if ($file->getExtension() === 'php') {
+                yield $file;
+            }
+        }
+    }
+}
+
+it('forbids debug helpers and json_validate in app, modules, config, and routes', function (): void {
     $violations = findForbiddenFunctionCalls(
         ['app', 'modules', 'config', 'routes'],
-        ['dd', 'dump', 'ray', 'var_dump'],
+        ['dd', 'dump', 'ray', 'var_dump', 'json_validate'],
     );
 
     expect($violations)->toBe([]);
@@ -87,6 +114,95 @@ it('forbids env() outside config', function (): void {
         ['app', 'modules', 'database', 'routes'],
         ['env'],
     );
+
+    expect($violations)->toBe([]);
+});
+
+it('forbids #[\\Override] attribute until UG-1', function (): void {
+    $violations = [];
+
+    foreach (iteratePhpFiles(['app', 'modules', 'config', 'database', 'routes', 'tests']) as $file) {
+        if ($file->getPathname() === __FILE__) {
+            continue;
+        }
+
+        $contents = file_get_contents($file->getPathname());
+        if ($contents === false) {
+            continue;
+        }
+
+        $tokens = token_get_all($contents);
+        $count = count($tokens);
+
+        for ($i = 0; $i < $count; $i++) {
+            $token = $tokens[$i];
+            if (! is_array($token) || $token[0] !== T_ATTRIBUTE) {
+                continue;
+            }
+
+            $attrText = '';
+            for ($j = $i + 1; $j < $count; $j++) {
+                if ($tokens[$j] === ']') {
+                    break;
+                }
+                $attrText .= is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j];
+            }
+
+            if (preg_match('/(?:^|\\\\|,)Override\b/', $attrText) === 1) {
+                $relative = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+                $violations[] = "{$relative}:{$token[2]} uses #[\\Override] before UG-1.";
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+it('forbids plain exists: validation rules in modules', function (): void {
+    $violations = [];
+
+    foreach (iteratePhpFiles(['modules']) as $file) {
+        $contents = file_get_contents($file->getPathname());
+        if ($contents === false) {
+            continue;
+        }
+
+        $tokens = token_get_all($contents);
+        foreach ($tokens as $token) {
+            if (! is_array($token) || $token[0] !== T_CONSTANT_ENCAPSED_STRING) {
+                continue;
+            }
+
+            $literal = substr($token[1], 1, -1);
+            if (preg_match('/(?:^|\|)exists:/', $literal) === 1) {
+                $relative = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+                $violations[] = "{$relative}:{$token[2]} uses forbidden exists: validation rule (use TenantExists or BranchExists).";
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+it('forbids DB::table outside Queries directories', function (): void {
+    $violations = [];
+
+    foreach (iteratePhpFiles(['app', 'modules']) as $file) {
+        $normalized = str_replace('\\', '/', $file->getPathname());
+        if (str_contains($normalized, '/Queries/')) {
+            continue;
+        }
+
+        $contents = file_get_contents($file->getPathname());
+        if ($contents === false) {
+            continue;
+        }
+
+        if (preg_match('/\bDB::table\s*\(/', $contents) === 1) {
+            $relative = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+            $violations[] = "{$relative} calls DB::table() outside Queries/.";
+        }
+    }
 
     expect($violations)->toBe([]);
 });
