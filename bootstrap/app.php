@@ -2,9 +2,18 @@
 
 declare(strict_types=1);
 
+use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Modules\Core\Exceptions\ExceptionRenderer;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,9 +21,78 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
-        //
+    ->withEvents(discover: false)
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'auth' => Authenticate::class,
+            'throttle' => ThrottleRequests::class,
+        ]);
+
+        // Tenant host, before login: session and CSRF, no auth.
+        $middleware->group('tenant.web', [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            ShareErrorsFromSession::class,
+            ValidateCsrfToken::class,
+        ]);
+
+        // Login, OTP, password reset pages.
+        $middleware->group('tenant.guest', [
+            'tenant.web',
+            'throttle:auth',
+            SubstituteBindings::class,
+        ]);
+
+        // Public admission form and verification pages.
+        $middleware->group('tenant.public', [
+            'tenant.web',
+            'throttle:public',
+            SubstituteBindings::class,
+        ]);
+
+        foreach (['app', 'guardian', 'student'] as $portal) {
+            $middleware->group("portal.{$portal}", [
+                'tenant.web',
+                'auth',
+                SubstituteBindings::class,
+            ]);
+        }
+
+        // Platform host: no tenant, platform users only.
+        $middleware->group('portal.platform', [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            ShareErrorsFromSession::class,
+            ValidateCsrfToken::class,
+            'auth',
+            SubstituteBindings::class,
+        ]);
+
+        // Gateway and provider callbacks: no session, no CSRF.
+        $middleware->group('webhook', [
+            'throttle:webhooks',
+        ]);
+
+        // ZKTeco ADMS firmware paths (DEC-29).
+        $middleware->group('adms', [
+            'throttle:adms',
+        ]);
+
+        // API v1 (R2).
+        $middleware->group('api.v1', [
+            'throttle:api',
+            SubstituteBindings::class,
+        ]);
+
+        $middleware->priority([
+            StartSession::class,
+            Authenticate::class,
+            SubstituteBindings::class,
+        ]);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
-        //
-    })->create();
+    ->withExceptions(function (Exceptions $exceptions): void {
+        ExceptionRenderer::register($exceptions);
+    })
+    ->create();
