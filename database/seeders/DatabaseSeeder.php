@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Platform\Database\Seeders\PlanSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,6 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Platform catalog seeders will be registered starting in P00.2.
+        $this->call([
+            PlanSeeder::class,
+        ]);
     }
 }
