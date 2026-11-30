@@ -1,4 +1,4 @@
-# Darsgah
+# Darsora
 
 School and College ERP and LMS (Laravel 12 modular monolith, MySQL 8.4 LTS, Redis 7, Gotenberg 8).
 
@@ -7,7 +7,7 @@ School and College ERP and LMS (Laravel 12 modular monolith, MySQL 8.4 LTS, Redi
 1. **Add local hostnames** to your system hosts file (`C:\Windows\System32\drivers\etc\hosts` on Windows or `/etc/hosts` on Linux/macOS):
 
    ```text
-   127.0.0.1 darsgah.test demo.darsgah.test platform.darsgah.test adms.darsgah.test hooks.darsgah.test api.darsgah.test
+   127.0.0.1 darsora.test demo.darsora.test platform.darsora.test adms.darsora.test hooks.darsora.test api.darsora.test
    ```
 
 2. **Prepare environment file**:

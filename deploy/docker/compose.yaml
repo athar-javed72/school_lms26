@@ -16,7 +16,7 @@ services:
       redis-queue:
         condition: service_healthy
     networks:
-      - darsgah
+      - darsora
 
   nginx:
     image: nginx:1.27-alpine
@@ -29,7 +29,7 @@ services:
     depends_on:
       - app
     networks:
-      - darsgah
+      - darsora
 
   mysql:
     image: mysql:8.4
@@ -37,8 +37,8 @@ services:
       - "3306:3306"
     environment:
       # Local development defaults only
-      MYSQL_DATABASE: darsgah
-      MYSQL_USER: darsgah
+      MYSQL_DATABASE: darsora
+      MYSQL_USER: darsora
       MYSQL_PASSWORD: local_dev_password
       MYSQL_ROOT_PASSWORD: local_root_password
     command:
@@ -53,7 +53,7 @@ services:
       timeout: 5s
       retries: 15
     networks:
-      - darsgah
+      - darsora
 
   redis-cache:
     image: redis:7-alpine
@@ -64,7 +64,7 @@ services:
       timeout: 3s
       retries: 10
     networks:
-      - darsgah
+      - darsora
 
   redis-queue:
     image: redis:7-alpine
@@ -77,14 +77,14 @@ services:
       timeout: 3s
       retries: 10
     networks:
-      - darsgah
+      - darsora
 
   gotenberg:
     image: gotenberg/gotenberg:8
     cpus: 4.0
     mem_limit: 8g
     networks:
-      - darsgah
+      - darsora
 
   mailpit:
     image: axllent/mailpit:latest
@@ -92,17 +92,17 @@ services:
       - "1025:1025"
       - "8025:8025"
     networks:
-      - darsgah
+      - darsora
 
   clamav:
     image: clamav/clamav:latest
     profiles:
       - scan
     networks:
-      - darsgah
+      - darsora
 
 networks:
-  darsgah:
+  darsora:
     driver: bridge
 
 volumes:

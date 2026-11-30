@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-COPY deploy/docker/php/php.ini /usr/local/etc/php/conf.d/99-darsgah.ini
-COPY deploy/docker/php/fpm.conf /usr/local/etc/php-fpm.d/zz-darsgah.conf
+COPY deploy/docker/php/php.ini /usr/local/etc/php/conf.d/99-darsora.ini
+COPY deploy/docker/php/fpm.conf /usr/local/etc/php-fpm.d/zz-darsora.conf
 
 WORKDIR /var/www/html

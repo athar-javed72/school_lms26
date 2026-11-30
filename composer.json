@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "darsgah/app",
+    "name": "darsora/app",
     "type": "project",
-    "description": "Darsgah: School and College ERP and LMS.",
+    "description": "Darsora: School and College ERP and LMS.",
     "license": "proprietary",
     "require": {
         "php": "^8.2",
