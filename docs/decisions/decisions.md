@@ -13,6 +13,17 @@
 | DEC-130 | Shared UI primitives live in `resources/views/components/ui/`; module composites live in `modules/{Name}/resources/views/components/{module-kebab}/` registered as an anonymous component path without a prefix. | D08 | P00.2 |
 | DEC-131 | Module views are grouped by portal (`{module}::{portal}.{resource}.{view}`) and PDFs under `{module}::pdf.{document}`. | D08 | P00.2 |
 | DEC-132 | Every module provider extends `Modules\Core\Support\ModuleServiceProvider`; event auto-discovery is disabled (`withEvents(discover: false)`); policy and factory names resolve via convention callbacks in `CoreServiceProvider`. | D08 | P00.2 |
+| DEC-137 | Navigation is a registry: each module contributes menu items to Core's `NavigationRegistry`, rendered dynamically in layouts without hardcoded menus. | D08 | P00.3 |
+| DEC-138 | Three token layers (primitive scales, role tokens, navigation component tokens); Blade views and components use role tokens only. | D09 | P00.3 |
+| DEC-139 | Tailwind's default palette is switched off (`--color-*: initial` in `tokens.css`) so views can only compile D09 role tokens. | D09 | P00.3 |
+| DEC-140 | Colour usage rule: fills use step 600 with white text, text uses step 700, tints use step 50 with step 800 text, encoded in role tokens. | D09 | P00.3 |
+| DEC-142 | Screen text uses system font stack; Urdu uses self-hosted Noto Nastaliq Urdu (or Noto Naskh Arabic via `data-urdu-font="naskh"`) loaded via `unicode-range`. | D09 | P00.3 |
+| DEC-143 | Numbers, codes, phone numbers, CNIC, money, and dates are LTR-isolated (`<bdi dir="ltr">`) with Western digits and tabular figures via `x-ui.money`, `x-ui.date`, and `@number`. | D09 | P00.3 |
+| DEC-144 | Dark theme role tokens are defined and contrast-verified in `tokens.css`; theme ships in R2 while print and PDF remain light. | D09 | P00.3 |
+| DEC-145 | Icons use a fixed local Lucide SVG subset (ISC licence) rendered inline by `x-ui.icon`; directional icons mirror in RTL. | D09 | P00.3 |
+| DEC-147 | Hide or disable: unauthorized actions are hidden; state-blocked permitted actions are disabled with a visible reason. | D09 | P00.3 |
+| DEC-148 | Status is never shown by colour alone; `x-ui.status-pill` carries text and an icon mapped through `StatusTone`. | D09 | P00.3 |
+| DEC-150 | Platform portal uses the distinct `#16191C` (`platform-bar`) top bar with a "Platform" badge and supports persistent impersonation banners. | D09 | P00.3 |
 | DEC-226 | Blueprint copies D01 to D15 live in `docs/blueprint/`; step prompts override blueprint on conflicts, which are recorded in step reports. | D14 | P00.1 |
 | DEC-232 | M00 trimming: `awarding_bodies`, `ibcc_conversion_rules`, and `payroll_tax_slabs` are created in their owning module steps (P07.3 and P13.2) rather than M00. | D14 | P00.2 |
 | DEC-233 | Starter plans: `PlanSeeder` seeds `essential` (core tier), `professional` (core and standard), and `enterprise` (all modules) with NULL limits and NULL display prices in PKR. | D14 | P00.2 |
