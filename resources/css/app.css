@@ -1,12 +1,62 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "./tokens.css";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
+@source "../../modules/**/resources/views/**/*.blade.php";
+@source "../../modules/**/resources/js/**/*.js";
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+/* D09 9.6: Self-hosted Urdu fonts loaded only when Urdu characters appear */
+@font-face {
+  font-family: "Darsora Urdu Nastaliq";
+  src: url("/build/fonts/NotoNastaliqUrdu-Regular.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
+}
+
+@font-face {
+  font-family: "Darsora Urdu Naskh";
+  src: url("/build/fonts/NotoNaskhArabic-Regular.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 4.5rem;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background-color: var(--color-selection);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+.font-numeric {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+:lang(ur) .darsora-table-cell {
+  line-height: 1.9;
+}
+
+:lang(ur) .darsora-table-row {
+  min-height: 3rem;
 }

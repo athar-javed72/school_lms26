@@ -79,8 +79,8 @@ jobs:
       - name: npm security audit
         run: npm audit --audit-level=high
 
-      - name: Build frontend assets
-        run: npm run build
+      - name: Build and check frontend bundle budgets
+        run: npm run build:check
 
   pull_request:
     name: Test Matrix (PHP ${{ matrix.php }})

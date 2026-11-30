@@ -1,0 +1,51 @@
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: var(--color-white, #FFFFFF) !important;
+    color: var(--color-black, #000000) !important;
+    font-size: 11pt;
+  }
+
+  nav,
+  aside,
+  [data-print-hide],
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr,
+  img,
+  [data-print-keep] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}
