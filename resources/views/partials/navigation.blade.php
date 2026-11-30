@@ -1,0 +1,51 @@
+@props([
+    'portal' => 'app',
+    'isEntitled' => null,
+    'hasPermission' => null,
+])
+
+@php
+    /** @var \Modules\Core\Contracts\Navigation\NavigationRegistry $registry */
+    $registry = app(\Modules\Core\Contracts\Navigation\NavigationRegistry::class);
+    $items = $registry->forPortal($portal, $isEntitled, $hasPermission);
+
+    $grouped = [];
+    foreach ($items as $item) {
+        $grouped[$item->group][] = $item;
+    }
+@endphp
+
+<nav aria-label="{{ __('ui.main_navigation') }}" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+    @foreach ($grouped as $groupKey => $groupItems)
+        <div>
+            @if ($groupKey !== 'home')
+                <p
+                    x-show="isExpanded"
+                    class="px-3 pb-1.5 text-xs font-semibold text-nav-ink-muted"
+                >
+                    {{ __("ui.nav_groups.{$groupKey}") !== "ui.nav_groups.{$groupKey}" ? __("ui.nav_groups.{$groupKey}") : $groupKey }}
+                </p>
+            @endif
+
+            <ul class="space-y-1">
+                @foreach ($groupItems as $item)
+                    @php
+                        $isActive = \Illuminate\Support\Facades\Route::currentRouteName() === $item->route;
+                        $href = \Illuminate\Support\Facades\Route::has($item->route) ? route($item->route) : '#';
+                        $iconName = $item->icon ?? 'layout-dashboard';
+                    @endphp
+                    <li>
+                        <a
+                            href="{{ $href }}"
+                            @if ($isActive) aria-current="page" @endif
+                            class="group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-120 {{ $isActive ? 'bg-nav-active-bg text-ink-inverse border-s-4 border-nav-indicator' : 'text-nav-ink hover:bg-nav-active-bg' }}"
+                        >
+                            <x-ui.icon :name="$iconName" size="size-5" />
+                            <span x-show="isExpanded" class="truncate">{{ __($item->labelKey) }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endforeach
+</nav>
