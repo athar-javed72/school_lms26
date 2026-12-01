@@ -55,7 +55,11 @@ echo "[2/4] Checking internal readiness endpoint ${SMOKE_INTERNAL_URL%/}/interna
 health_body_file="$(mktemp)"
 trap 'rm -f "${health_body_file}"' EXIT
 
-health_status="$(run_internal_curl -sS -o "${health_body_file}" -w "%{http_code}" "${CURL_HOST_ARGS[@]}" "${SMOKE_INTERNAL_URL%/}/internal/health/ready" || true)"
+health_raw="$(run_internal_curl -sS -w "\n%{http_code}" "${CURL_HOST_ARGS[@]}" "${SMOKE_INTERNAL_URL%/}/internal/health/ready" || true)"
+health_status="$(printf '%s\n' "${health_raw}" | tail -n 1)"
+health_body="$(printf '%s\n' "${health_raw}" | sed '$d')"
+printf '%s\n' "${health_body}" > "${health_body_file}"
+
 if [ "${health_status}" != "200" ]; then
     echo "FAIL: /internal/health/ready returned HTTP ${health_status} (expected 200)." >&2
     cat "${health_body_file}" >&2 || true
