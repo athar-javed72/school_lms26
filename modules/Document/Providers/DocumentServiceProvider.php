@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Blade;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
+use Modules\Document\Console\Commands\SmokeRenderCommand;
 use Modules\Document\Console\Commands\SpikeRenderCommand;
 use Modules\Document\Contracts\PdfRenderer;
 
@@ -53,6 +54,7 @@ final class DocumentServiceProvider extends ModuleServiceProvider
     {
         return [
             SpikeRenderCommand::class,
+            SmokeRenderCommand::class,
         ];
     }
 }

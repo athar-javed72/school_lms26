@@ -13,12 +13,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\Core\Adapters\VirusScanning\NullScanner;
+use Modules\Core\Console\Commands\SmokeQueueCommand;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
+use Modules\Core\Http\Controllers\CspReportController;
+use Modules\Core\Http\Controllers\HealthController;
 use Modules\Core\Http\CspNonce;
+use Modules\Core\Http\Middleware\EnsureInternalNetwork;
 use Modules\Core\Routing\RouteMacros;
 use Modules\Core\Services\Formatting;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -47,6 +52,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         $this->registerPolicyAndFactoryGuessers();
         $this->registerRateLimiters();
+        $this->registerSystemRoutes();
         $this->registerAboutCommandSection();
 
         $this->app->booted(static function (): void {
@@ -57,6 +63,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
     protected function routeFiles(): array
     {
         return [];
+    }
+
+    protected function consoleCommands(): array
+    {
+        return [
+            SmokeQueueCommand::class,
+        ];
     }
 
     private function registerBladeDirectives(): void
@@ -151,6 +164,28 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
             return Limit::perMinute(5)->by('exports:'.$key);
         });
+
+        RateLimiter::for('csp-reports', static function (Request $request): Limit {
+            return Limit::perMinute(60)->by('csp-reports:'.(string) $request->ip());
+        });
+    }
+
+    private function registerSystemRoutes(): void
+    {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+
+        Route::get('/internal/health/ready', HealthController::class)
+            ->middleware(EnsureInternalNetwork::class)
+            ->name('internal.health.ready');
+
+        $reportPath = (string) config('security.csp.report_path', '/csp-reports');
+        $reportRoute = (string) config('security.csp.report_route', 'core.csp_reports.store');
+
+        Route::post($reportPath, CspReportController::class)
+            ->middleware('throttle:csp-reports')
+            ->name($reportRoute);
     }
 
     private function registerAboutCommandSection(): void

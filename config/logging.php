@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Modules\Core\Logging\DarsoraJsonFormatter;
+use Modules\Core\Logging\TapContextAndRedaction;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -13,11 +15,6 @@ return [
     |--------------------------------------------------------------------------
     | Default Log Channel
     |--------------------------------------------------------------------------
-    |
-    | This option defines the default log channel that is utilized to write
-    | messages to your logs. The value provided here should match one of
-    | the channels present in the list of "channels" configured below.
-    |
     */
 
     'default' => env('LOG_CHANNEL', 'stack'),
@@ -26,11 +23,6 @@ return [
     |--------------------------------------------------------------------------
     | Deprecations Log Channel
     |--------------------------------------------------------------------------
-    |
-    | This option controls the log channel that should be used to log warnings
-    | regarding deprecated PHP and library features. This allows you to get
-    | your application ready for upcoming major versions of dependencies.
-    |
     */
 
     'deprecations' => [
@@ -42,28 +34,51 @@ return [
     |--------------------------------------------------------------------------
     | Log Channels
     |--------------------------------------------------------------------------
-    |
-    | Here you may configure the log channels for your application. Laravel
-    | utilizes the Monolog PHP logging library, which includes a variety
-    | of powerful log handlers and formatters that you're free to use.
-    |
-    | Available drivers: "single", "daily", "slack", "syslog",
-    |                    "errorlog", "monolog", "custom", "stack"
-    |
     */
 
     'channels' => [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', env('LOG_STACK', 'single')),
+            'channels' => explode(',', env('LOG_STACK', 'app')),
             'ignore_exceptions' => false,
+        ],
+
+        'app' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/app.log'),
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => (int) env('LOG_DAILY_DAYS', 30),
+            'formatter' => DarsoraJsonFormatter::class,
+            'tap' => [TapContextAndRedaction::class],
+            'replace_placeholders' => true,
+        ],
+
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => env('LOG_SECURITY_LEVEL', 'info'),
+            'days' => (int) env('LOG_SECURITY_DAYS', 90),
+            'formatter' => DarsoraJsonFormatter::class,
+            'tap' => [TapContextAndRedaction::class],
+            'replace_placeholders' => true,
+        ],
+
+        'integrations' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/integrations.log'),
+            'level' => env('LOG_INTEGRATIONS_LEVEL', 'info'),
+            'days' => (int) env('LOG_INTEGRATIONS_DAYS', 30),
+            'formatter' => DarsoraJsonFormatter::class,
+            'tap' => [TapContextAndRedaction::class],
+            'replace_placeholders' => true,
         ],
 
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => [TapContextAndRedaction::class],
             'replace_placeholders' => true,
         ],
 
@@ -71,7 +86,8 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => env('LOG_DAILY_DAYS', 14),
+            'days' => (int) env('LOG_DAILY_DAYS', 14),
+            'tap' => [TapContextAndRedaction::class],
             'replace_placeholders' => true,
         ],
 
@@ -100,10 +116,11 @@ return [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => env('LOG_STDERR_FORMATTER', DarsoraJsonFormatter::class),
             'with' => [
                 'stream' => 'php://stderr',
             ],
+            'tap' => [TapContextAndRedaction::class],
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
@@ -111,12 +128,14 @@ return [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
+            'tap' => [TapContextAndRedaction::class],
             'replace_placeholders' => true,
         ],
 
         'errorlog' => [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => [TapContextAndRedaction::class],
             'replace_placeholders' => true,
         ],
 

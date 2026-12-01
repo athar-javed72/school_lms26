@@ -15,5 +15,6 @@ return [
     ],
     'name_prefixes' => [
         'dev.',
+        'horizon.',
     ],
 ];
