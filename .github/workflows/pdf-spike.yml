@@ -121,6 +121,8 @@ jobs:
           php artisan migrate --force
 
       - name: Run Gotenberg Pest group
+        id: gotenberg_test
+        continue-on-error: true
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
@@ -143,7 +145,9 @@ jobs:
             --screenshots \
             --out=storage/app/tmp/spike-single | tee storage/app/tmp/spike-single/single-timings.txt
           pdftotext storage/app/tmp/spike-single/challan.pdf storage/app/tmp/spike-single/challan.pdftotext.txt
+          pdftotext -raw storage/app/tmp/spike-single/challan.pdf storage/app/tmp/spike-single/challan.pdftotext-raw.txt
           pdftotext storage/app/tmp/spike-single/report-card.pdf storage/app/tmp/spike-single/report-card.pdftotext.txt
+          pdftotext -raw storage/app/tmp/spike-single/report-card.pdf storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
           pdfinfo storage/app/tmp/spike-single/challan.pdf > storage/app/tmp/spike-single/challan.pdfinfo.txt
           pdfinfo storage/app/tmp/spike-single/report-card.pdf > storage/app/tmp/spike-single/report-card.pdfinfo.txt
           echo "=== Challan pdfinfo ==="
@@ -154,6 +158,8 @@ jobs:
           cat storage/app/tmp/spike-single/challan.pdftotext.txt
           echo "=== Report card pdftotext ==="
           cat storage/app/tmp/spike-single/report-card.pdftotext.txt
+          echo "=== Report card pdftotext -raw ==="
+          cat storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
 
       - name: Render and merge 1,000 challans at concurrency 4
         env:
@@ -188,7 +194,9 @@ jobs:
             storage/app/tmp/spike-single/challan.png
             storage/app/tmp/spike-single/report-card.png
             storage/app/tmp/spike-single/challan.pdftotext.txt
+            storage/app/tmp/spike-single/challan.pdftotext-raw.txt
             storage/app/tmp/spike-single/report-card.pdftotext.txt
+            storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
             storage/app/tmp/spike-single/challan.pdfinfo.txt
             storage/app/tmp/spike-single/report-card.pdfinfo.txt
             storage/app/tmp/spike-single/single-timings.txt
@@ -196,3 +204,9 @@ jobs:
             storage/app/tmp/spike-batch/batch-timings.txt
             storage/app/tmp/spike-batch/merged.pdfinfo.txt
             storage/app/tmp/spike-batch/challan-merged.pdf
+
+      - name: Enforce Gotenberg Pest group result
+        if: steps.gotenberg_test.outcome == 'failure'
+        run: |
+          echo "Gotenberg Pest group failed; see step output above and uploaded evidence artifact."
+          exit 1

@@ -21,7 +21,7 @@
                 <div class="pdf-header-band pdf-header-band--compact">
                     <div>
                         <div class="challan-school-en">{{ $data['institution_en'] }}</div>
-                        <div class="pdf-meta-line">{{ $data['branch_line'] }}</div>
+                        <div class="pdf-meta-line">Main Boulevard Campus, Gulberg III, Lahore | Tel: <bdi dir="ltr" class="numeric tabular-nums">042-35761204</bdi></div>
                     </div>
                     <div class="challan-school-ur" lang="ur" dir="rtl">{{ $data['institution_ur'] }}</div>
                 </div>
