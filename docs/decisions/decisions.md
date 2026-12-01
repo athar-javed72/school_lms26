@@ -1,6 +1,7 @@
 | ID | Decision | Deliverable | First applied in step |
 |---|---|---|---|
 | DEC-01 | Runtime and framework policy: Laravel 12 now, PHP 8.4 runtime before 31 Dec 2026, CI matrix PHP 8.2 and 8.4, Laravel 13 at gate UG-1; runtime packages must support PHP 8.2 to 8.4 and Laravel 12 and 13 until UG-1. | D01 | P00.1 |
+| DEC-31 | PDF rendering through `Modules\Document\Contracts\PdfRenderer`; production adapter `GotenbergPdfRenderer` calls Gotenberg 8 Chromium HTML and pdfengines merge routes via `gotenberg/gotenberg-php` with inlined CSS/assets and no remote URLs; `FakePdfRenderer` bound in tests via `FakeAdapters`. (RISK-06 spike recorded `FAIL` on `pdftotext` exact unspaced string matching in `docs/decisions/spike-urdu-pdf.md` — pending owner review before PH-01.) | D03 | P00.4 |
 | DEC-35 | Modules are plain PSR-4 folders under `modules/` with one service provider each, registered in `bootstrap/providers.php`. No third-party module-management package. | D03 | P00.2 |
 | DEC-89 | Every table uses one of the standard column sets created through Core `BlueprintMacros` (`tenantColumns`, `tenantChildColumns`, `branchColumns`, `auditColumns`, `softDeletesWithUser`, `publicUlid`, `money`, `tenantForeign`, `activeMarker`, `keyColumn`, `datetimes`). | D07 | P00.2 |
 | DEC-90 | Date-times are `DATETIME` (not `TIMESTAMP`) stored in UTC to avoid the 2038 limit. | D07 | P00.2 |
