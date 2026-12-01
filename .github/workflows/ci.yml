@@ -535,7 +535,7 @@ jobs:
           SMOKE_PUBLIC_URL="http://127.0.0.1:8080" \
           SMOKE_INTERNAL_URL="http://nginx" \
           SMOKE_HOST_HEADER="platform.darsora.test" \
-          SMOKE_ARTISAN_PREFIX="docker exec ${APP_CONTAINER}" \
+          SMOKE_ARTISAN_PREFIX="docker exec -i ${APP_CONTAINER}" \
           SMOKE_INTERNAL_CURL_PREFIX="docker run --rm --network ${SMOKE_NET} curlimages/curl:8.11.1" \
           SMOKE_HEALTH_OUT="${RUNNER_TEMP}/health-ready.json" \
           ./deploy/scripts/smoke.sh

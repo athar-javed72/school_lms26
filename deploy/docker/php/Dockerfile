@@ -51,6 +51,13 @@ COPY public ./public
 COPY resources ./resources
 COPY routes ./routes
 
+RUN mkdir -p \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache
+
 RUN composer install \
     --no-dev \
     --no-interaction \
@@ -114,7 +121,8 @@ RUN mkdir -p \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache
+        /shared-public \
+    && chown -R www-data:www-data storage bootstrap/cache /shared-public
 
 USER www-data
 
