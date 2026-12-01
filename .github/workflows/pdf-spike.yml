@@ -8,6 +8,7 @@ on:
     paths:
       - 'modules/Document/**'
       - 'deploy/docker/gotenberg/**'
+      - 'resources/css/pdf.css'
       - '.github/workflows/pdf-spike.yml'
 
 jobs:

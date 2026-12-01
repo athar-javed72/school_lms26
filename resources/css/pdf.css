@@ -1,5 +1,4 @@
 @page {
-  size: A4;
   margin: 12mm;
 }
 
@@ -299,7 +298,7 @@ th {
   font-size: 10pt;
   line-height: 2;
   margin: 0;
-  max-width: 110mm;
+  max-width: 82mm;
 }
 
 .report-signatures {
