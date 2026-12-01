@@ -1,8 +1,8 @@
 # RISK-06 Spike Report: Urdu PDF Rendering with Gotenberg 8
 
-**Verdict: FAIL**
+**Verdict: PASS (pending product owner visual sign-off)**
 
-> Gotenberg 8 (Chromium / Skia PDF `m156`) renders visually clean Urdu Nastaliq ligatures and meets both single-render (`< 2 s`) and 1,000-challan batch (`< 5 min`) performance budgets under 4 CPU / 8 GB limits. However, criterion **(b)** fails because Poppler `pdftotext` inserts Unicode directional markers (`U+202B` / `U+202C`) and synthetic ASCII spaces inside Nastaliq words (for example `عائ ش ہ خ ان` instead of `عائشہ خان`), so `pdftotext` does not contain the exact unspaced Urdu strings without post-processing. Per P00.4 spike rules and D13 13.5, D03 3.14 is not modified by the agent and this failure is escalated to the product owner before PH-01 starts.
+> Gotenberg 8 (Chromium / Skia PDF `m156`) renders visually clean Urdu Nastaliq ligatures and meets both single-render (`< 2 s`) and 1,000-challan batch (`< 5 min`) performance budgets under 4 CPU / 8 GB limits. Under **DEC-325** (product owner decision on PR #13 amending RISK-06 criterion b), the raw `pdftotext` finding is retained below and the PDF text layer is verified after Unicode NFC normalization and removal of bidi controls (`U+200E`, `U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+FEFF`) and all whitespace via `Tests\Support\PdfTextNormalizer`. Visual correctness (criterion a) remains the primary gate.
 
 ---
 
@@ -72,7 +72,12 @@ Both `pdftotext` (default logical mode) and `pdftotext -raw` were executed on `c
     `‫ض رورت ہے۔‬`
 - **Urdu strings (`pdftotext -raw`):** Emits glyphs in visual LTR order with `U+202B`/`U+202C` markers and spaces (e.g. `‫ان‬‫خ‬‫ہ‬ ‫ش‬‫عائ‬`).
 
-Because `SpikeRenderingTest` strictly asserts unspaced exact Urdu strings in `pdftotext` output (`toContain('عائشہ خان')`, etc.) without relaxing/stripping spaces, `pest --group=gotenberg` **failed**.
+### Amended Criterion (DEC-325) & Normalized Result
+
+Under **DEC-325**, the raw `pdftotext` finding above is accepted as a Poppler/Skia Nastaliq clustering artifact, and the PDF text layer is evaluated after normalization via `Tests\Support\PdfTextNormalizer::normalize()` (Unicode NFC; remove `U+200E`, `U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+FEFF`; remove all whitespace) applied to both extracted text and expected strings:
+
+- **Challan:** Normalized `pdftotext` output contains normalized `Ayesha Khan`, `عائشہ خان`, `Imran Khan`, `عمران خان`, `V-2026-11-000412`, `Rs 8,500`, `10 Nov 2026`, `بینک کاپی`, `سکول کاپی`, `والدین کاپی`, plus footer labels `Bank Stamp / Sign`, `School Stamp / Sign`, and `Parent Signature` — **PASS**.
+- **Report Card:** Normalized `pdftotext` output contains normalized `Ayesha Khan`, `عائشہ خان`, `Imran Khan`, `عمران خان`, and each of the three Urdu remarks sentences in logical order (`عائشہ نے اس سال بہت محنت کی۔`, `ریاضی اور سائنس میں اس کی کارکردگی نمایاں رہی۔`, `انگریزی تحریر میں مزید مشق کی ضرورت ہے۔`) — **PASS**.
 
 ---
 
@@ -81,17 +86,17 @@ Because `SpikeRenderingTest` strictly asserts unspaced exact Urdu strings in `pd
 | Criterion | Requirement | Result | Status |
 |---|---|---|---|
 | (a) Visual Nastaliq shaping | Ligatures and letter joining correct in both PDFs (PO sign-off on PNGs) | Visually verified in `challan.png` and `report-card.png`; awaiting PO sign-off | **PENDING PO SIGN-OFF** |
-| (b) `pdftotext` exact Urdu text layer | `pdftotext` contains exact Urdu student name, father name, and remarks sentences | All Urdu codepoints present in logical order, but `pdftotext` injects `U+202B`/`U+202C` and intra-word spaces (`عائ ش ہ خ ان`) | **FAIL** |
+| (b) `pdftotext` Urdu text layer (**DEC-325**) | Normalized `pdftotext` contains normalized student name, father name, and each remarks sentence with all codepoints in logical order | Raw `pdftotext` retains `U+202B`/`U+202C` + intra-word spaces (`عائ ش ہ خ ان`); after `PdfTextNormalizer`, all expected strings match in logical order (`pest --group=gotenberg` passes) | **PASS** |
 | (c) Single render latency | Single render p95 `< 2.0 s` | `0.241 s` standalone; `1.033 s` under concurrency-4 batch load | **PASS** |
 | (d) 1,000-challan batch | Rendered & merged `< 5 min` at concurrency 4 within 4 CPU / 8 GB | `215.807 s` (`3m 35.8s`), `764.60 MB` peak PHP RAM | **PASS** |
 
-**Overall Verdict: FAIL** (on criterion **(b)** `pdftotext` exact unspaced string matching with Noto Nastaliq Urdu in Chromium/Skia PDF).
+**Overall Verdict: PASS (pending product owner visual sign-off)**
 
 ---
 
 ## 7. Steps P00.5 Must Repeat on Staging
 
-Once the product owner decides how to resolve criterion **(b)** (for example: whether D03/P00.4 accepts PDF text-layer verification after collapsing synthetic Poppler inter-cluster spaces + bidi marks on Nastaliq, or switches PDF Urdu typography to `Noto Naskh Arabic` / another renderer), P00.5 must:
+P00.5 must:
 
 1. Deploy the Gotenberg font image (`deploy/docker/gotenberg/Dockerfile`) inside the staging Docker Compose stack on the internal network only (`GOTENBERG_URL=http://gotenberg:3000`).
 2. Run a single Gotenberg smoke render in `deploy/scripts/smoke.sh` (asserting `%PDF-` bytes and HTTP 200).
@@ -99,5 +104,5 @@ Once the product owner decides how to resolve criterion **(b)** (for example: wh
    ```bash
    php artisan document:spike-render --type=challan --count=1000 --concurrency=4 --out=storage/app/tmp/spike-staging
    ```
-4. Run `pdftotext` and `pdfinfo` on the single challan and report card outputs in staging and verify the nightly `pest --group=gotenberg` job passes against the staging/CI Gotenberg container.
+4. Run `pest --group=gotenberg` in the nightly CI job against a Gotenberg service container (verifying page counts and `PdfTextNormalizer` Urdu text-layer assertions).
 5. Append the staging timings table, runner/host specs, and output sizes to this file (`docs/decisions/spike-urdu-pdf.md`).
