@@ -17,6 +17,7 @@ services:
         condition: service_healthy
     networks:
       - darsora
+      - darsora-internal
 
   nginx:
     image: nginx:1.27-alpine
@@ -80,11 +81,13 @@ services:
       - darsora
 
   gotenberg:
-    image: gotenberg/gotenberg:8
+    build:
+      context: ../..
+      dockerfile: deploy/docker/gotenberg/Dockerfile
     cpus: 4.0
     mem_limit: 8g
     networks:
-      - darsora
+      - darsora-internal
 
   mailpit:
     image: axllent/mailpit:latest
@@ -104,6 +107,9 @@ services:
 networks:
   darsora:
     driver: bridge
+  darsora-internal:
+    driver: bridge
+    internal: true
 
 volumes:
   mysql-data:

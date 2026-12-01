@@ -21,6 +21,11 @@
             <directory>tests/Contract</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>gotenberg</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

@@ -1,0 +1,198 @@
+name: PDF Spike (Gotenberg Urdu)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'modules/Document/**'
+      - 'deploy/docker/gotenberg/**'
+      - '.github/workflows/pdf-spike.yml'
+
+jobs:
+  pdf-spike:
+    name: Urdu PDF Spike (Gotenberg 8 + PHP 8.4)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: darsora_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Print runner limits
+        run: |
+          echo "=== CPU cores (nproc) ==="
+          nproc
+          echo "=== Memory (free -g) ==="
+          free -g
+          echo "=== Memory (free -m) ==="
+          free -m
+          lscpu | grep -E "Model name|CPU\(s\):" || true
+
+      - name: Build Gotenberg font image
+        run: docker build -f deploy/docker/gotenberg/Dockerfile -t darsora-gotenberg:spike .
+
+      - name: Start Gotenberg container (4 CPU, 8 GB, localhost only)
+        run: |
+          docker run -d --name gotenberg-spike \
+            --cpus=4 --memory=8g \
+            -p 127.0.0.1:3000:3000 \
+            darsora-gotenberg:spike
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/health >/dev/null; then
+              echo "Gotenberg is healthy."
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/health
+          echo ""
+          echo "=== Installed Noto fonts ==="
+          docker exec gotenberg-spike fc-list | grep -i noto || true
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, intl, gd, bcmath, zip, pcntl, exif, redis
+          tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-8.4-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-8.4-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies and build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare environment and migrate database
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: darsora_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          sed -i 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' .env
+          sed -i 's/^DB_DATABASE=.*/DB_DATABASE=darsora_test/' .env
+          sed -i 's/^DB_USERNAME=.*/DB_USERNAME=root/' .env
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=root/' .env
+          sed -i 's/^CACHE_STORE=.*/CACHE_STORE=database/' .env
+          sed -i 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' .env
+          sed -i 's|^GOTENBERG_URL=.*|GOTENBERG_URL=http://127.0.0.1:3000|' .env
+          php artisan migrate --force
+
+      - name: Run Gotenberg Pest group
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: darsora_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          GOTENBERG_URL: http://127.0.0.1:3000
+        run: ./vendor/bin/pest --group=gotenberg
+
+      - name: Render single spike PDFs, PNG screenshots, and pdftotext output
+        env:
+          APP_ENV: local
+          GOTENBERG_URL: http://127.0.0.1:3000
+        run: |
+          mkdir -p storage/app/tmp/spike-single
+          php artisan document:spike-render \
+            --type=both \
+            --count=1 \
+            --screenshots \
+            --out=storage/app/tmp/spike-single | tee storage/app/tmp/spike-single/single-timings.txt
+          pdftotext storage/app/tmp/spike-single/challan.pdf storage/app/tmp/spike-single/challan.pdftotext.txt
+          pdftotext storage/app/tmp/spike-single/report-card.pdf storage/app/tmp/spike-single/report-card.pdftotext.txt
+          pdfinfo storage/app/tmp/spike-single/challan.pdf > storage/app/tmp/spike-single/challan.pdfinfo.txt
+          pdfinfo storage/app/tmp/spike-single/report-card.pdf > storage/app/tmp/spike-single/report-card.pdfinfo.txt
+          echo "=== Challan pdfinfo ==="
+          cat storage/app/tmp/spike-single/challan.pdfinfo.txt
+          echo "=== Report card pdfinfo ==="
+          cat storage/app/tmp/spike-single/report-card.pdfinfo.txt
+          echo "=== Challan pdftotext ==="
+          cat storage/app/tmp/spike-single/challan.pdftotext.txt
+          echo "=== Report card pdftotext ==="
+          cat storage/app/tmp/spike-single/report-card.pdftotext.txt
+
+      - name: Render and merge 1,000 challans at concurrency 4
+        env:
+          APP_ENV: local
+          GOTENBERG_URL: http://127.0.0.1:3000
+        run: |
+          mkdir -p storage/app/tmp/spike-batch
+          {
+            echo "Runner CPUs: $(nproc)"
+            free -m
+          } > storage/app/tmp/spike-batch/runner-limits.txt
+          php artisan document:spike-render \
+            --type=challan \
+            --count=1000 \
+            --concurrency=4 \
+            --out=storage/app/tmp/spike-batch | tee storage/app/tmp/spike-batch/batch-timings.txt
+          pdfinfo storage/app/tmp/spike-batch/challan-merged.pdf > storage/app/tmp/spike-batch/merged.pdfinfo.txt
+          cat storage/app/tmp/spike-batch/merged.pdfinfo.txt
+
+      - name: Stop Gotenberg container
+        if: always()
+        run: docker rm -f gotenberg-spike || true
+
+      - name: Upload PDF spike evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-spike-evidence
+          path: |
+            storage/app/tmp/spike-single/challan.pdf
+            storage/app/tmp/spike-single/report-card.pdf
+            storage/app/tmp/spike-single/challan.png
+            storage/app/tmp/spike-single/report-card.png
+            storage/app/tmp/spike-single/challan.pdftotext.txt
+            storage/app/tmp/spike-single/report-card.pdftotext.txt
+            storage/app/tmp/spike-single/challan.pdfinfo.txt
+            storage/app/tmp/spike-single/report-card.pdfinfo.txt
+            storage/app/tmp/spike-single/single-timings.txt
+            storage/app/tmp/spike-batch/runner-limits.txt
+            storage/app/tmp/spike-batch/batch-timings.txt
+            storage/app/tmp/spike-batch/merged.pdfinfo.txt
+            storage/app/tmp/spike-batch/challan-merged.pdf
