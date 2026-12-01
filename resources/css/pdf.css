@@ -294,11 +294,17 @@ th {
   margin-bottom: 4px;
 }
 
+.report-remarks-ur-wrap {
+  direction: rtl;
+  text-align: start;
+}
+
 .report-remarks-ur {
   font-size: 10pt;
   line-height: 2;
   margin: 0;
   max-width: 82mm;
+  text-align: start;
 }
 
 .report-signatures {

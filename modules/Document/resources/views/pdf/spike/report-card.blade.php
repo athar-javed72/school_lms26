@@ -57,7 +57,7 @@
             <tr>
                 <th class="pdf-text-center">#</th>
                 <th>Subject</th>
-                <th class="pdf-text-end" lang="ur" dir="rtl">مضمون</th>
+                <th lang="ur" dir="rtl">مضمون</th>
                 <th class="pdf-text-end">Max Marks</th>
                 <th class="pdf-text-end">Obtained</th>
                 <th class="pdf-text-center">Grade</th>
@@ -68,7 +68,7 @@
                 <tr>
                     <td class="pdf-text-center"><bdi dir="ltr" class="numeric tabular-nums">{{ $index + 1 }}</bdi></td>
                     <td>{{ $subject['name_en'] }}</td>
-                    <td class="pdf-text-end" lang="ur" dir="rtl">{{ $subject['name_ur'] }}</td>
+                    <td lang="ur" dir="rtl">{{ $subject['name_ur'] }}</td>
                     <td class="pdf-text-end"><bdi dir="ltr" class="numeric tabular-nums">{{ $subject['max'] }}</bdi></td>
                     <td class="pdf-text-end"><bdi dir="ltr" class="numeric tabular-nums">{{ $subject['obtained'] }}</bdi></td>
                     <td class="pdf-text-center pdf-bold">{{ $subject['grade'] }}</td>
@@ -101,7 +101,9 @@
             <span>Teacher Remarks</span>
             <span lang="ur" dir="rtl">استاد کے ریمارکس</span>
         </div>
-        <p class="report-remarks-ur" lang="ur" dir="rtl">{{ $data['remarks_ur'] }}</p>
+        <div class="report-remarks-ur-wrap" lang="ur" dir="rtl">
+            <p class="report-remarks-ur">{{ $data['remarks_ur'] }}</p>
+        </div>
         <p class="pdf-muted" style="margin: 4px 0 0 0; font-size: 8.5pt;">{{ $data['remarks_en'] }}</p>
     </div>
 

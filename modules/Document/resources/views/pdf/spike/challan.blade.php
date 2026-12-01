@@ -1,9 +1,9 @@
 @php
     $data = array_merge(\Modules\Document\Data\SpikeSampleData::challanForIndex(0), $challan ?? []);
     $copies = [
-        ['en' => 'Bank Copy', 'ur' => 'بینک کاپی'],
-        ['en' => 'School Copy', 'ur' => 'سکول کاپی'],
-        ['en' => 'Parent Copy', 'ur' => 'والدین کاپی'],
+        ['en' => 'Bank Copy', 'ur' => 'بینک کاپی', 'sign' => 'Bank Stamp / Sign'],
+        ['en' => 'School Copy', 'ur' => 'سکول کاپی', 'sign' => 'School Stamp / Sign'],
+        ['en' => 'Parent Copy', 'ur' => 'والدین کاپی', 'sign' => 'Parent Signature'],
     ];
 @endphp
 <!DOCTYPE html>
@@ -104,7 +104,7 @@
                 </div>
 
                 <div class="challan-sign-row">
-                    <span>Bank Stamp / Sign</span>
+                    <span>{{ $copy['sign'] }}</span>
                     <span>Printed: <bdi dir="ltr" class="numeric tabular-nums">{{ $data['printed_at'] }}</bdi></span>
                 </div>
             </div>
