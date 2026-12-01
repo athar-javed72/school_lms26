@@ -129,4 +129,4 @@ USER www-data
 EXPOSE 9000
 
 ENTRYPOINT ["/usr/local/bin/darsora-entrypoint"]
-CMD ["web"]
+CMD []

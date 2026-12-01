@@ -1,7 +1,11 @@
 #!/usr/bin/env sh
 set -eu
 
-ROLE="${1:-${CONTAINER_ROLE:-web}}"
+if [ "$#" -gt 0 ]; then
+    ROLE="$1"
+else
+    ROLE="${CONTAINER_ROLE:-web}"
+fi
 
 sync_shared_public() {
     if [ -n "${DARSORA_SHARED_PUBLIC_DIR:-}" ] && [ -d "${DARSORA_SHARED_PUBLIC_DIR}" ]; then
