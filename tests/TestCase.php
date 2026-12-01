@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Tests\Support\FakeAdapters;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -15,5 +16,7 @@ abstract class TestCase extends BaseTestCase
         if (empty(config('app.key'))) {
             config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         }
+
+        FakeAdapters::bind($this->app);
     }
 }

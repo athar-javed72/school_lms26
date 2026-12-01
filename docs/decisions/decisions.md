@@ -1,6 +1,7 @@
 | ID | Decision | Deliverable | First applied in step |
 |---|---|---|---|
 | DEC-01 | Runtime and framework policy: Laravel 12 now, PHP 8.4 runtime before 31 Dec 2026, CI matrix PHP 8.2 and 8.4, Laravel 13 at gate UG-1; runtime packages must support PHP 8.2 to 8.4 and Laravel 12 and 13 until UG-1. | D01 | P00.1 |
+| DEC-31 | PDF rendering through `Modules\Document\Contracts\PdfRenderer`; production adapter `GotenbergPdfRenderer` calls Gotenberg 8 Chromium HTML and pdfengines merge routes via `gotenberg/gotenberg-php` with inlined CSS/assets and no remote URLs; `FakePdfRenderer` bound in tests via `FakeAdapters`. | D03 | P00.4 |
 | DEC-35 | Modules are plain PSR-4 folders under `modules/` with one service provider each, registered in `bootstrap/providers.php`. No third-party module-management package. | D03 | P00.2 |
 | DEC-89 | Every table uses one of the standard column sets created through Core `BlueprintMacros` (`tenantColumns`, `tenantChildColumns`, `branchColumns`, `auditColumns`, `softDeletesWithUser`, `publicUlid`, `money`, `tenantForeign`, `activeMarker`, `keyColumn`, `datetimes`). | D07 | P00.2 |
 | DEC-90 | Date-times are `DATETIME` (not `TIMESTAMP`) stored in UTC to avoid the 2038 limit. | D07 | P00.2 |
@@ -27,3 +28,4 @@
 | DEC-226 | Blueprint copies D01 to D15 live in `docs/blueprint/`; step prompts override blueprint on conflicts, which are recorded in step reports. | D14 | P00.1 |
 | DEC-232 | M00 trimming: `awarding_bodies`, `ibcc_conversion_rules`, and `payroll_tax_slabs` are created in their owning module steps (P07.3 and P13.2) rather than M00. | D14 | P00.2 |
 | DEC-233 | Starter plans: `PlanSeeder` seeds `essential` (core tier), `professional` (core and standard), and `enterprise` (all modules) with NULL limits and NULL display prices in PKR. | D14 | P00.2 |
+| DEC-325 | RISK-06 criterion (b) amended: Gotenberg/Chromium emits Nastaliq glyph clusters as separate positioned runs, so raw `pdftotext` contains bidi controls and synthetic spaces; the PDF text layer passes when normalized (Unicode NFC, strip `U+200E`, `U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+FEFF`, and all whitespace) it contains every expected Urdu string with all codepoints in logical order. Visual correctness (criterion a) remains the primary gate. | D14 | P00.4 |

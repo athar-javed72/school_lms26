@@ -619,7 +619,7 @@ DATABASE
 None.
 
 BUSINESS RULES
-- Pass criteria: (a) Nastaliq ligatures and letter joining are correct in both PDFs (product owner visual sign-off on the PNGs); (b) pdftotext output contains the exact Urdu strings for the student name, father name and the remarks sentences; (c) single render p95 under 2 seconds; (d) 1,000 challans rendered and merged in under 5 minutes at concurrency 4 within the 4 CPU / 8 GB limits.
+- Pass criteria: (a) Nastaliq ligatures and letter joining are correct in both PDFs (product owner visual sign-off on the PNGs); (b) after Unicode NFC normalization and removal of bidi controls (U+200E, U+200F, U+202A–U+202E, U+2066–U+2069, U+FEFF) and all whitespace, pdftotext output contains the normalized student name, father name and each of the remarks sentences with all codepoints in logical order (DEC-325); (c) single render p95 under 2 seconds; (d) 1,000 challans rendered and merged in under 5 minutes at concurrency 4 within the 4 CPU / 8 GB limits.
 - If any criterion fails, stop: record the failure in the spike report and do not modify D03 decisions yourself.
 
 UI SPEC
@@ -631,7 +631,7 @@ SECURITY AND PERMISSIONS
 
 TESTS
 - tests/Unit/Document/FakePdfRendererTest.php: records calls and returns bytes.
-- tests/Feature/Document/Rendering/SpikeRenderingTest.php in Pest group gotenberg (runs against the real Gotenberg container, excluded from the default PR run, included in the nightly job created in P00.5): renders both templates, asserts the PDF is valid, page count (challan 1, report card 1), and pdftotext contains the Urdu strings exactly.
+- tests/Feature/Document/Rendering/SpikeRenderingTest.php in Pest group gotenberg (runs against the real Gotenberg container, excluded from the default PR run, included in the nightly job created in P00.5): renders both templates, asserts the PDF is valid, page count (challan 1, report card 1), and normalized pdftotext output contains the normalized Urdu strings with all codepoints in logical order (DEC-325).
 - tests/Unit/Document/GotenbergPdfRendererTest.php: builds the multipart request correctly (HTML inlined, paper preset, no remote URLs) using an HTTP fake.
 
 ACCEPTANCE CRITERIA
