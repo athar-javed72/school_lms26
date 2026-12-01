@@ -184,6 +184,27 @@ jobs:
         if: always()
         run: docker rm -f gotenberg-spike || true
 
+      - name: Upload single spike evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-spike-single
+          path: |
+            storage/app/tmp/spike-single/challan.pdf
+            storage/app/tmp/spike-single/report-card.pdf
+            storage/app/tmp/spike-single/challan.png
+            storage/app/tmp/spike-single/report-card.png
+            storage/app/tmp/spike-single/challan.pdftotext.txt
+            storage/app/tmp/spike-single/challan.pdftotext-raw.txt
+            storage/app/tmp/spike-single/report-card.pdftotext.txt
+            storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
+            storage/app/tmp/spike-single/challan.pdfinfo.txt
+            storage/app/tmp/spike-single/report-card.pdfinfo.txt
+            storage/app/tmp/spike-single/single-timings.txt
+            storage/app/tmp/spike-batch/runner-limits.txt
+            storage/app/tmp/spike-batch/batch-timings.txt
+            storage/app/tmp/spike-batch/merged.pdfinfo.txt
+
       - name: Upload PDF spike evidence artifact
         if: always()
         uses: actions/upload-artifact@v4
