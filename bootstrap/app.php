@@ -14,6 +14,7 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Core\Exceptions\ExceptionRenderer;
+use Modules\Core\Http\Middleware as CoreMw;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend([
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
+        ]);
+
         $middleware->alias([
             'auth' => Authenticate::class,
             'throttle' => ThrottleRequests::class,
@@ -30,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Tenant host, before login: session and CSRF, no auth.
         $middleware->group('tenant.web', [
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
@@ -61,6 +69,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Platform host: no tenant, platform users only.
         $middleware->group('portal.platform', [
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
@@ -72,21 +82,28 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Gateway and provider callbacks: no session, no CSRF.
         $middleware->group('webhook', [
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
             'throttle:webhooks',
         ]);
 
         // ZKTeco ADMS firmware paths (DEC-29).
         $middleware->group('adms', [
+            CoreMw\AssignCorrelationId::class,
             'throttle:adms',
         ]);
 
         // API v1 (R2).
         $middleware->group('api.v1', [
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
             'throttle:api',
             SubstituteBindings::class,
         ]);
 
         $middleware->priority([
+            CoreMw\AssignCorrelationId::class,
+            CoreMw\SecurityHeaders::class,
             StartSession::class,
             Authenticate::class,
             SubstituteBindings::class,

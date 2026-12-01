@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Providers\AppServiceProvider;
+use App\Providers\HorizonServiceProvider;
 use Modules\Academic\Providers\AcademicServiceProvider;
 use Modules\Accounting\Providers\AccountingServiceProvider;
 use Modules\Administration\Providers\AdministrationServiceProvider;
@@ -40,6 +41,7 @@ use Modules\Transport\Providers\TransportServiceProvider;
 
 return [
     AppServiceProvider::class,
+    HorizonServiceProvider::class,
     CoreServiceProvider::class,
     PlatformServiceProvider::class,
     OrganizationServiceProvider::class,

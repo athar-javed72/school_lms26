@@ -655,6 +655,8 @@ Report per Master section 20 with the timings table, the verdict, and the screen
 
 ### P00.5 Security Base, Operations Base and Staging Deploy
 
+Split by DEC-326 into P00.5a (done) and P00.5b (staging, deferred).
+
 ```text
 PROJECT CONTEXT
 The Phase 0 Master Context Prompt applies. Read D03 3.7, 3.19; D08 8.4, 8.7 (logging, security, horizon, queue), 8.12; D12 Part 1 12.7, 12.9, 12.10 and Part 2 12.26 to 12.29, 12.33; DEC-231 and DEC-234 in D14.

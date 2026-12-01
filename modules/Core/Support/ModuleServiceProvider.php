@@ -64,10 +64,21 @@ abstract class ModuleServiceProvider extends ServiceProvider
     {
         $path = $this->modulePath();
 
-        $this->loadMigrationsFrom($path.'/Database/Migrations');
-        $this->loadViewsFrom($path.'/resources/views', $this->moduleKey);
-        $this->loadTranslationsFrom($path.'/lang', $this->moduleKey);
-        Blade::anonymousComponentPath($path.'/resources/views/components');
+        if (is_dir($path.'/Database/Migrations')) {
+            $this->loadMigrationsFrom($path.'/Database/Migrations');
+        }
+
+        if (is_dir($path.'/resources/views')) {
+            $this->loadViewsFrom($path.'/resources/views', $this->moduleKey);
+        }
+
+        if (is_dir($path.'/lang')) {
+            $this->loadTranslationsFrom($path.'/lang', $this->moduleKey);
+        }
+
+        if (is_dir($path.'/resources/views/components')) {
+            Blade::anonymousComponentPath($path.'/resources/views/components');
+        }
 
         foreach ($this->listeners() as $event => $listeners) {
             foreach ($listeners as $listener) {

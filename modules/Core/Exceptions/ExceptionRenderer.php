@@ -14,8 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Core\Support\CorrelationId;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -37,8 +37,12 @@ final class ExceptionRenderer
         'code',
         'token',
         'secret',
+        'api_key',
         'cnic',
         'b_form',
+        'iban',
+        'bank_account',
+        'account_number',
     ];
 
     public static function register(Exceptions $exceptions): void
@@ -149,7 +153,9 @@ final class ExceptionRenderer
             );
         }
 
-        if ($e instanceof AuthorizationException || $e instanceof AccessDeniedHttpException) {
+        if ($e instanceof AuthorizationException
+            || $e instanceof AccessDeniedHttpException
+            || ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 403)) {
             $message = __('core::errors.forbidden');
 
             if ($isJson) {
@@ -369,19 +375,6 @@ final class ExceptionRenderer
 
     private static function resolveCorrelationId(Request $request): string
     {
-        $fromAttribute = $request->attributes->get('correlation_id');
-        if (is_string($fromAttribute) && $fromAttribute !== '') {
-            return $fromAttribute;
-        }
-
-        $fromHeader = $request->header('X-Correlation-Id');
-        if (is_string($fromHeader) && $fromHeader !== '') {
-            return $fromHeader;
-        }
-
-        $generated = (string) Str::ulid();
-        $request->attributes->set('correlation_id', $generated);
-
-        return $generated;
+        return CorrelationId::resolve($request);
     }
 }
