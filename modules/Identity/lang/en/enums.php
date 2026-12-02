@@ -12,4 +12,11 @@ return [
         'grant' => 'Grant',
         'deny' => 'Deny',
     ],
+    'otp_purpose' => [
+        'activation' => 'Account activation',
+        'password_reset' => 'Password reset',
+        'verify_mobile' => 'Mobile verification',
+        'admission_verify' => 'Admission verification',
+        'trusted_device' => 'New device sign-in',
+    ],
 ];

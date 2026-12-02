@@ -13,4 +13,8 @@ return [
     'reason_required' => 'A reason of at least 10 characters is required.',
     'user_inactive' => 'The user is already inactive.',
     'protected_user_reason' => 'A reason is required when changing protected user fields.',
+    'otp_invalid' => 'The code is invalid or has expired.',
+    'otp_send_limit' => 'Too many codes were sent. Try again later.',
+    'otp_log_delivery_forbidden' => 'Log OTP delivery is not allowed in production.',
+    'trusted_device_destination_missing' => 'A mobile number or email is required to trust this device.',
 ];

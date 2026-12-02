@@ -19,3 +19,8 @@ Schedule::command('core:purge-temp-files')
     ->hourly()
     ->onOneServer()
     ->withoutOverlapping();
+
+Schedule::command('identity:prune-otps')
+    ->hourly()
+    ->onOneServer()
+    ->withoutOverlapping();

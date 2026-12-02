@@ -32,8 +32,7 @@ final class ModuleRouteLoader
                 ->middleware(['portal.platform'])
                 ->prefix("/platform/{$segment}")
                 ->name("platform.{$moduleKey}."),
-            'auth' => Route::middleware(['tenant.guest'])
-                ->name('auth.'),
+            'auth' => Route::name('auth.'),
             'public' => Route::middleware(['tenant.public', "module:{$moduleKey}"])
                 ->name("public.{$moduleKey}."),
             'webhooks' => Route::domain(self::host('hooks'))

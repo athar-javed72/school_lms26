@@ -13,6 +13,7 @@ use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
 use Modules\Identity\Models\Role;
+use Modules\Identity\Models\User;
 use Modules\Identity\Queries\RolePermissionMatrixQuery;
 use Modules\Organization\Models\Organization;
 
@@ -88,4 +89,95 @@ if (app()->environment('local')) {
     })
         ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])
         ->name('dev.w08');
+
+    Route::get('/_dev/p01.4', function (Request $request) {
+        $locale = $request->query('locale', 'en');
+        if (! in_array($locale, ['en', 'ur'], true)) {
+            $locale = 'en';
+        }
+
+        app()->setLocale($locale);
+        Carbon::setLocale($locale);
+
+        $screen = (string) $request->query('screen', 'login');
+        $allowed = [
+            'login',
+            'otp-request',
+            'otp-verify',
+            'password-request',
+            'password-reset',
+            'two-factor-challenge',
+            'two-factor-qr',
+            'two-factor-recovery',
+        ];
+
+        if (! in_array($screen, $allowed, true)) {
+            abort(404);
+        }
+
+        $organization = Organization::query()->first();
+        if ($organization === null) {
+            $organization = Tenancy::bypass(
+                static fn (): Organization => Organization::factory()->create([
+                    'display_name' => 'P01.4 Screenshot School',
+                ]),
+                'Seed organization for P01.4 screenshot preview',
+            );
+        }
+
+        Tenancy::actAs($organization);
+
+        if (in_array($screen, ['two-factor-qr', 'two-factor-recovery'], true)) {
+            app(SeedRoleTemplatesForOrganization::class)->execute($organization);
+            Tenancy::actAs($organization);
+
+            /** @var NavigationRegistry $navigation */
+            $navigation = app(NavigationRegistry::class);
+            if ($navigation->all() === []) {
+                $navigation->addMany([
+                    new NavigationItem('app', 'settings', 'identity::screens.two_factor.title', 'dev.p01_4', null, 'identity', 10, 'user'),
+                ]);
+            }
+
+            $user = new User;
+            $user->forceFill([
+                'name' => 'Screenshot User',
+                'locale' => $locale,
+                'urdu_font' => 'nastaliq',
+            ]);
+            $user->two_factor_confirmed_at = null;
+            $user->exists = true;
+            $user->id = 1;
+
+            $qrSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect width="192" height="192" fill="#fff"/><rect x="16" y="16" width="48" height="48" fill="#23272B"/><rect x="128" y="16" width="48" height="48" fill="#23272B"/><rect x="16" y="128" width="48" height="48" fill="#23272B"/><rect x="80" y="80" width="32" height="32" fill="#23272B"/></svg>';
+
+            return view('identity::app.two-factor.edit', [
+                'portal' => 'app',
+                'user' => $user,
+                'step' => $screen === 'two-factor-qr' ? 2 : 3,
+                'qr' => $qrSvg,
+                'secret' => 'ABCD EFGH IJKL',
+                'recoveryCodes' => ['XXXX-AAAA', 'XXXX-BBBB', 'XXXX-CCCC', 'XXXX-DDDD'],
+            ]);
+        }
+
+        return match ($screen) {
+            'login' => view('identity::public.login', [
+                'organizationName' => $organization->display_name,
+                'platform' => false,
+            ]),
+            'otp-request' => view('identity::public.otp-request'),
+            'otp-verify' => view('identity::public.otp-verify', [
+                'destination' => '+923001234567',
+            ]),
+            'password-request' => view('identity::public.password-request'),
+            'password-reset' => view('identity::public.password-reset', [
+                'token' => 'screenshot-token',
+            ]),
+            'two-factor-challenge' => view('identity::public.two-factor-challenge'),
+            default => abort(404),
+        };
+    })
+        ->withoutMiddleware([ValidateCsrfToken::class])
+        ->name('dev.p01_4');
 }

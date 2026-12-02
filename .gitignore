@@ -22,3 +22,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+.chrome-p014-profile/
+.chrome-w08-profile/

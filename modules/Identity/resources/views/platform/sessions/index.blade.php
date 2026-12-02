@@ -1,0 +1,1 @@
+@include('identity::app.sessions.index', ['portal' => 'platform'])

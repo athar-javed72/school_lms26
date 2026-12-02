@@ -37,7 +37,7 @@
             {{ __('identity::screens.effective_permissions.title') }}
         </x-ui.button>
     @elseif ($tab === 'sessions')
-        <x-ui.alert tone="info">{{ __('identity::screens.users.sessions_placeholder') }}</x-ui.alert>
+        @include('identity::app.users.partials.tab-sessions')
     @else
         <x-ui.alert tone="info">{{ __('identity::screens.users.login_history_placeholder') }}</x-ui.alert>
     @endif

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Testing\TestResponse;
 use Modules\Audit\Models\AuditLog;
 use Modules\Identity\Models\User;
 use Modules\Organization\Models\Branch;
@@ -71,5 +74,31 @@ if (! function_exists('actingAsRole')) {
         ?User $user = null,
     ): User {
         return ActsAsRole::perform($roleSlug, $organization, $branch, $institution, $user);
+    }
+}
+
+if (! function_exists('ensureIdentityPermissionsSynced')) {
+    function ensureIdentityPermissionsSynced(): void
+    {
+        Artisan::call('identity:sync-permissions');
+    }
+}
+
+if (! function_exists('postLogin')) {
+    /**
+     * POST to the tenant or platform sign-in form (session must already hold a CSRF token).
+     */
+    function postLogin(
+        TestCase $test,
+        string $host,
+        string $identifier,
+        string $password = 'Password123!',
+        bool $remember = false,
+    ): TestResponse {
+        return $test->post("http://{$host}/login", [
+            'identifier' => $identifier,
+            'password' => $password,
+            'remember' => $remember,
+        ]);
     }
 }

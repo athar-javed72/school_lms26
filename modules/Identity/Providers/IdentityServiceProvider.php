@@ -12,18 +12,27 @@ use Modules\Core\Contracts\Authorization\PermissionChecker;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Identity\Adapters\EmailOtpDelivery;
+use Modules\Identity\Adapters\LogOtpDelivery;
+use Modules\Identity\Console\Commands\CreatePlatformAdminCommand;
+use Modules\Identity\Console\Commands\PruneOtpsCommand;
 use Modules\Identity\Console\Commands\SyncPermissionsCommand;
+use Modules\Identity\Contracts\OtpDelivery;
 use Modules\Identity\Definitions\Navigation;
 use Modules\Identity\Models\IdentityPermissionSuggestion;
+use Modules\Identity\Models\OneTimePassword;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\PlatformUserRole;
 use Modules\Identity\Models\Role;
+use Modules\Identity\Models\TrustedDevice;
 use Modules\Identity\Models\User;
 use Modules\Identity\Models\UserPermissionOverride;
 use Modules\Identity\Models\UserRoleAssignment;
 use Modules\Identity\Services\IdentityBranchAccessResolver;
+use Modules\Identity\Services\OrganizationPasswordBroker;
 use Modules\Identity\Services\PermissionCache;
 use Modules\Identity\Services\PermissionResolver;
+use Modules\Identity\Services\PortalAccessResolver;
 use Modules\Identity\Support\PermissionRegistry;
 
 final class IdentityServiceProvider extends ModuleServiceProvider
@@ -32,13 +41,26 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
+        $this->app->register(FortifyServiceProvider::class);
+
         $this->app->singleton(PermissionRegistry::class);
         $this->app->singleton(PermissionCache::class);
         $this->app->singleton(PermissionResolver::class);
+        $this->app->singleton(PortalAccessResolver::class);
         $this->app->singleton(IdentityBranchAccessResolver::class);
 
         $this->app->bind(PermissionChecker::class, PermissionResolver::class);
         $this->app->bind(BranchAccessResolver::class, IdentityBranchAccessResolver::class);
+
+        $this->app->singleton(OrganizationPasswordBroker::class);
+
+        $this->app->bind(OtpDelivery::class, static function (): OtpDelivery {
+            if (app()->environment(['local', 'staging'])) {
+                return app(LogOtpDelivery::class);
+            }
+
+            return app(EmailOtpDelivery::class);
+        });
 
         $this->app->when(PermissionResolver::class)
             ->needs(CacheRepository::class)
@@ -91,7 +113,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
     protected function routeFiles(): array
     {
-        return ['app'];
+        return ['app', 'auth', 'platform'];
     }
 
     protected function morphMap(): array
@@ -104,6 +126,8 @@ final class IdentityServiceProvider extends ModuleServiceProvider
             'user_permission_override' => UserPermissionOverride::class,
             'platform_user_role' => PlatformUserRole::class,
             'identity_permission_suggestion' => IdentityPermissionSuggestion::class,
+            'trusted_device' => TrustedDevice::class,
+            'one_time_password' => OneTimePassword::class,
         ];
     }
 
@@ -111,6 +135,8 @@ final class IdentityServiceProvider extends ModuleServiceProvider
     {
         return [
             SyncPermissionsCommand::class,
+            PruneOtpsCommand::class,
+            CreatePlatformAdminCommand::class,
         ];
     }
 }

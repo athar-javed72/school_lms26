@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
 it('defines every listed screen route and returns success for authorized users', function (): void {
+    test()->withoutMiddleware([
+        ThrottleRequests::class,
+    ]);
+
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
 
@@ -22,6 +27,37 @@ it('defines every listed screen route and returns success for authorized users',
 
         foreach ($params as $value) {
             expect($value)->not->toBeNull();
+        }
+
+        if (($screen['method'] ?? 'GET') !== 'GET') {
+            continue;
+        }
+
+        $path = route($screen['route'], $params, absolute: false);
+        $isGuestAuth = in_array($screen['route'], [
+            'auth.login',
+            'auth.otp.request.show',
+            'auth.otp.verify.show',
+            'auth.password.request.show',
+            'auth.password.reset.show',
+            'auth.platform.login',
+        ], true);
+
+        if ($isGuestAuth) {
+            $url = $screen['route'] === 'auth.platform.login'
+                ? route('auth.platform.login')
+                : "http://{$host}{$path}";
+
+            $response = test()->get($url);
+
+            // Reset form without a token redirects to the request screen (SCR-IAM-004).
+            if ($screen['route'] === 'auth.password.reset.show') {
+                $response->assertRedirect();
+            } else {
+                $response->assertSuccessful();
+            }
+
+            continue;
         }
 
         $actor = inTenant($fixture->orgA, static function () use ($fixture, $screen) {
@@ -43,13 +79,13 @@ it('defines every listed screen route and returns success for authorized users',
             );
         });
 
-        if (($screen['method'] ?? 'GET') !== 'GET') {
-            continue;
+        $session = ['auth.two_factor_confirmed' => true];
+        if ($screen['route'] === 'auth.two_factor.challenge') {
+            $session = [];
         }
 
-        $path = route($screen['route'], $params, absolute: false);
-
-        test()->actingAs($actor)
+        test()->withSession($session)
+            ->actingAs($actor)
             ->get("http://{$host}{$path}")
             ->assertSuccessful();
     }

@@ -42,7 +42,7 @@
 | DEC-03 | Shared MySQL database with row-level tenancy (`organization_id`, `branch_id`), enforced by global scopes, policies, and generated isolation tests; dedicated database possible later. | D01 | P01.1 |
 | DEC-27 | Records outside the user's tenant (or outside allowed scope/entitlement) return HTTP 404 (not 403), so record existence is never disclosed. | D02 | P01.1 |
 | DEC-43 | Every reference between tenant-owned tables uses a composite foreign key `(organization_id, {parent}_id)` referencing the parent's unique key `(organization_id, id)` with `ON DELETE RESTRICT`. | D04 | P01.1 |
-| DEC-44 | Session and CSRF cookies are host-only (`SESSION_DOMAIN=null`), preventing session reuse across tenant subdomains. | D04 | P01.1 |
+| DEC-44 | Session and CSRF cookies are host-only (`SESSION_DOMAIN=null`); the long-lived device token cookie is HttpOnly, Secure, SameSite=Lax with no domain set. | D04 | P01.4 |
 | DEC-45 | Tenancy fails closed: querying a tenant-owned model without `TenantContext` throws `MissingTenantContext`. Cross-tenant access requires an explicit, audited `Tenancy::bypass()` block. | D04 | P01.1 |
 | DEC-46 | Two global scopes: `OrganizationScope` (always on tenant models) and `AllowedBranchesScope` (on branch-owned models, limiting rows to `TenantContext::$allowedBranchIds`). | D04 | P01.1 |
 | DEC-48 | High-volume append-only log tables omit database foreign keys so they can be range-partitioned by date later; every index starts with `organization_id` (M01 applies index-prefix discipline; log tables arrive in P01.2). | D04 | P01.1 |
@@ -61,7 +61,7 @@
 | DEC-54 | Approval decisions require both workflow resolution and the matching `approve`/`reject` permission (framework ready; handlers land with Approval module). | D05 | P01.3 |
 | DEC-55 | No privilege escalation: assigners may only grant roles/overrides within their own effective permissions and scope; `org_owner` exempt. | D05 | P01.3 |
 | DEC-56 | Separation of duties (SOD-01 to SOD-10) enforced in Actions via `SeparationOfDuties`; SOD-07 registered now. | D05 | P01.3 |
-| DEC-57 | Baseline self-service abilities are not permissions; `app.identity.context.switch` is baseline-exempt. | D05 | P01.3 |
+| DEC-57 | Baseline self-service abilities are not permissions; `{portal}.identity.profile`, password, two-factor, sessions, and `context.switch` are baseline-exempt. | D05 | P01.4 |
 | DEC-58 | Effective visibility is capped by assignment scope (`VisibilityLevel::capByScope`). | D05 | P01.3 |
 | DEC-59 | Org-scope-only (†) permissions require an organization-scope grant. | D05 | P01.3 |
 | DEC-60 | System roles are versioned template copies; `identity:sync-permissions` auto-grants uncustomized roles and suggests for customized ones. | D05 | P01.3 |
@@ -70,3 +70,13 @@
 | DEC-64 | `approve` and `reject` are separate permission keys; templates grant them together where listed. | D05 | P01.3 |
 | DEC-235 | Platform role assignments live in `platform_user_roles` (not `user_role_assignments`). | D14 | P01.3 |
 | DEC-241 | Screen coverage fixture `tests/Fixtures/screens.php` with `ScreenCoverageTest`; this step lists SCR-IAM-012..016 and 018..026. | D14 | P01.3 |
+| DEC-09 | One guardian account per organization; cross-organization access requires separate user records. | D04 | P01.4 |
+| DEC-10 | Authentication is host-scoped: tenant users sign in only on tenant hosts, platform users only on the platform host. | D04 | P01.4 |
+| DEC-33 | Laravel Fortify supplies 2FA primitives and password features; routes and views are custom in the Identity module (`Fortify::ignoreRoutes()`). | D03 | P01.4 |
+| DEC-47 | Portal switcher preparation: one user may hold staff and guardian roles later; baseline self-service and `ContextSwitchController` regenerate session on branch switch. | D04 | P01.4 |
+| DEC-63 | `identity.require_two_factor_for_sensitive` (default true) requires TOTP for platform users always and tenant users with any sensitive effective permission (`RequireTwoFactor` middleware). | D05 | P01.4 |
+| DEC-96 | Organization-aware `password_reset_tokens` with SHA-256 hashed tokens via `OrganizationPasswordBroker` (not Laravel's email-keyed broker). | D07 | P01.4 |
+| DEC-188 | `PasswordPolicy` minimum lengths (8 guardian/student, 10 staff, 12 platform/sensitive) with `uncompromised()` failing open to the security log when HIBP is unreachable. | D12 | P01.4 |
+| DEC-189 | `IdleTimeout` enforces per-class idle and absolute session lifetimes from `config/security.php` with `auth.authenticated_at` / `auth.last_activity_at` session keys. | D04 | P01.4 |
+| DEC-239 | `OtpDelivery` contract bound to `LogOtpDelivery` in local/staging and `EmailOtpDelivery` elsewhere; OTP mail uses `identity::mail.otp`. | D14 | P01.4 |
+| DEC-240 | `identity:create-platform-admin` interactively creates the first (or `--additional`) platform super admin with `must_change_password`. | D14 | P01.4 |
