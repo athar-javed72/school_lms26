@@ -8,6 +8,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Exceptions\MissingTenantContext;
+use Modules\Core\Models\BulkOperation;
+use Modules\Core\Models\FileAttachment;
+use Modules\Core\Models\IdempotencyKey;
+use Modules\Core\Models\NumberingSequence;
+use Modules\Core\Models\PeriodLock;
+use Modules\Core\Models\StoredFile;
 use Modules\Core\Tenancy\BelongsToBranch;
 use Modules\Core\Tenancy\BelongsToOrganization;
 use Modules\Core\Tenancy\Tenancy;
@@ -64,7 +70,7 @@ function discoverBelongsToOrganizationModels(): array
 
 dataset('tenantModels', static fn (): array => discoverBelongsToOrganizationModels());
 
-it('discovers all M01 tenant models from the module manifest', function (): void {
+it('discovers all M01 and M02 tenant models from the module manifest', function (): void {
     $discovered = array_keys(discoverBelongsToOrganizationModels());
 
     expect($discovered)->toContain(
@@ -74,6 +80,12 @@ it('discovers all M01 tenant models from the module manifest', function (): void
         Department::class,
         Shift::class,
         Room::class,
+        NumberingSequence::class,
+        StoredFile::class,
+        FileAttachment::class,
+        PeriodLock::class,
+        IdempotencyKey::class,
+        BulkOperation::class,
     );
 });
 

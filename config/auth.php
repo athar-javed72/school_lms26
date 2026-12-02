@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Modules\Identity\Models\User;
+
 return [
 
     /*
@@ -64,7 +66,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL'),
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [

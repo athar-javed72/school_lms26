@@ -222,6 +222,35 @@ jobs:
           name: coverage-php-${{ matrix.php }}
           path: coverage-php-${{ matrix.php }}.xml
 
+      - name: Apply MySQL grants and run audit privilege tests
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: darsora_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          DB_APP_USER: darsora_app
+          DB_APP_HOST: '%'
+          DB_APP_PASSWORD: ci_app_password
+          DB_MIGRATION_USER: darsora_migrator
+          DB_MIGRATION_HOST: '%'
+          DB_MIGRATION_PASSWORD: ci_migrator_password
+          DB_READONLY_USER: darsora_readonly
+          DB_READONLY_HOST: '%'
+          DB_READONLY_PASSWORD: ci_readonly_password
+          DB_AUDIT_TEST_USERNAME: darsora_app
+          DB_AUDIT_TEST_PASSWORD: ci_app_password
+        run: |
+          if ! command -v mysql >/dev/null 2>&1 || ! command -v envsubst >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y mysql-client gettext-base
+          fi
+          envsubst '${DB_DATABASE} ${DB_APP_USER} ${DB_APP_HOST} ${DB_APP_PASSWORD} ${DB_MIGRATION_USER} ${DB_MIGRATION_HOST} ${DB_MIGRATION_PASSWORD} ${DB_READONLY_USER} ${DB_READONLY_HOST} ${DB_READONLY_PASSWORD}' \
+            < deploy/mysql/grants.sql \
+            | mysql -h 127.0.0.1 -P 3306 -u root -proot
+          ./vendor/bin/pest --group=audit_privilege
+
   docker:
     name: Docker Stack Validation
     if: github.event_name == 'pull_request'

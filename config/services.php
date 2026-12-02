@@ -37,4 +37,11 @@ return [
         ],
     ],
 
+    'clamav' => [
+        'enabled' => (bool) env('CLAMAV_ENABLED', false),
+        'host' => (string) env('CLAMAV_HOST', 'clamav'),
+        'port' => (int) env('CLAMAV_PORT', 3310),
+        'timeout' => (int) env('CLAMAV_TIMEOUT', 10),
+    ],
+
 ];

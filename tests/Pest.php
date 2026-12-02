@@ -12,5 +12,8 @@ pest()->extend(TestCase::class)
     ->in('Feature', 'Contract');
 
 pest()->extend(TestCase::class)
+    ->in('Integration');
+
+pest()->extend(TestCase::class)
     ->group('arch')
     ->in('Architecture');

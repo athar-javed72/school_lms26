@@ -11,25 +11,44 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Queue;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Modules\Core\Adapters\VirusScanning\ClamAvScanner;
 use Modules\Core\Adapters\VirusScanning\NullScanner;
+use Modules\Core\Console\Commands\PurgeIdempotencyKeysCommand;
+use Modules\Core\Console\Commands\PurgeTempFilesCommand;
 use Modules\Core\Console\Commands\SmokeQueueCommand;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
+use Modules\Core\Http\Controllers\App\FileController;
 use Modules\Core\Http\Controllers\CspReportController;
 use Modules\Core\Http\Controllers\HealthController;
 use Modules\Core\Http\CspNonce;
 use Modules\Core\Http\Middleware\EnsureInternalNetwork;
+use Modules\Core\Models\BulkOperation;
+use Modules\Core\Models\FileAttachment;
+use Modules\Core\Models\IdempotencyKey;
+use Modules\Core\Models\NumberingSequence;
+use Modules\Core\Models\PeriodLock;
+use Modules\Core\Models\StoredFile;
+use Modules\Core\Models\WebhookReceipt;
 use Modules\Core\Routing\RouteMacros;
+use Modules\Core\Services\BulkOperationRunner;
+use Modules\Core\Services\FileStorageService;
 use Modules\Core\Services\Formatting;
+use Modules\Core\Services\ImageProcessor;
+use Modules\Core\Services\NumberingService;
+use Modules\Core\Services\PeriodLockService;
+use Modules\Core\Services\PhoneNumberNormalizer;
 use Modules\Core\Support\CorrelationId;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Registries\NavigationRegistryImpl;
+use Modules\Core\Support\Registries\NumberingFormatRegistry;
 use Modules\Core\Support\TenantCache;
 use Modules\Core\Tenancy\TenantContext;
 
@@ -43,7 +62,26 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(TenantContext::class);
         $this->app->singleton(TenantCache::class);
         $this->app->singleton(NavigationRegistry::class, NavigationRegistryImpl::class);
-        $this->app->bind(VirusScanner::class, NullScanner::class);
+        $this->app->singleton(NumberingFormatRegistry::class);
+
+        $this->app->singleton(ImageProcessor::class);
+        $this->app->singleton(NumberingService::class);
+        $this->app->singleton(FileStorageService::class);
+        $this->app->singleton(PeriodLockService::class);
+        $this->app->singleton(PhoneNumberNormalizer::class);
+        $this->app->singleton(BulkOperationRunner::class);
+
+        $this->app->bind(VirusScanner::class, static function (): VirusScanner {
+            if ((bool) config('services.clamav.enabled', false)) {
+                return new ClamAvScanner(
+                    host: (string) config('services.clamav.host', 'clamav'),
+                    port: (int) config('services.clamav.port', 3310),
+                    timeout: (int) config('services.clamav.timeout', 10),
+                );
+            }
+
+            return new NullScanner;
+        });
     }
 
     public function boot(): void
@@ -72,10 +110,25 @@ final class CoreServiceProvider extends ModuleServiceProvider
         return [];
     }
 
+    protected function morphMap(): array
+    {
+        return [
+            'numbering_sequence' => NumberingSequence::class,
+            'stored_file' => StoredFile::class,
+            'file_attachment' => FileAttachment::class,
+            'period_lock' => PeriodLock::class,
+            'idempotency_key' => IdempotencyKey::class,
+            'webhook_receipt' => WebhookReceipt::class,
+            'bulk_operation' => BulkOperation::class,
+        ];
+    }
+
     protected function consoleCommands(): array
     {
         return [
             SmokeQueueCommand::class,
+            PurgeIdempotencyKeysCommand::class,
+            PurgeTempFilesCommand::class,
         ];
     }
 
@@ -83,6 +136,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
     {
         Blade::directive('number', static function (string $expression): string {
             return '<?php echo \\'.Formatting::class."::renderNumber({$expression})->toHtml(); ?>";
+        });
+
+        Blade::directive('idempotencyField', static function (): string {
+            return '<?php echo \'<input type="hidden" name="_idempotency" value="\'.e((string) \\Illuminate\\Support\\Str::ulid()).\'">\'; ?>';
         });
     }
 
@@ -150,6 +207,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
     private function registerRateLimiters(): void
     {
         RateLimiter::for('api', static function (Request $request): array {
+            /** @var mixed $user */
             $user = $request->user();
             $token = is_object($user) && method_exists($user, 'currentAccessToken')
                 ? $user->currentAccessToken()
@@ -227,6 +285,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
         Route::post($reportPath, CspReportController::class)
             ->middleware('throttle:csp-reports')
             ->name($reportRoute);
+
+        Route::get('/files/{stored_file}', FileController::class)
+            ->middleware(['tenant.web', 'auth', SubstituteBindings::class, 'signed'])
+            ->name('core.files.show');
     }
 
     private function registerAboutCommandSection(): void

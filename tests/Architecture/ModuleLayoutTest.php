@@ -30,7 +30,7 @@ it('enforces the D08 8.6 and 8.8 module directory anatomy', function (): void {
     $allowedTopLevel = [
         'Actions', 'Adapters', 'Approval', 'Casts', 'Concerns', 'Console', 'Contracts',
         'Contributions', 'Data', 'Database', 'Definitions', 'Enums', 'Events', 'Exceptions',
-        'Exports', 'Http', 'Imports', 'Jobs', 'Listeners', 'Logging', 'Models', 'Money',
+        'Exports', 'Http', 'Imports', 'Jobs', 'Listeners', 'Logging', 'Masking', 'Models', 'Money',
         'Notifications', 'Policies', 'Providers', 'Queries', 'Routing', 'Rules', 'Services',
         'Support', 'Tenancy', 'View', 'config', 'lang', 'resources', 'routes',
     ];

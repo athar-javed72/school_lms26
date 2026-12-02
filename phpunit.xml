@@ -20,10 +20,14 @@
         <testsuite name="Contract">
             <directory>tests/Contract</directory>
         </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
     </testsuites>
     <groups>
         <exclude>
             <group>gotenberg</group>
+            <group>audit_privilege</group>
         </exclude>
     </groups>
     <source>
