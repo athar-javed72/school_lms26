@@ -81,6 +81,25 @@ final class ExceptionRenderer
                 ->withInput(Arr::except($request->input(), self::SENSITIVE_INPUT_KEYS));
         }
 
+        if ($e instanceof TenantSuspended) {
+            if ($isJson) {
+                return self::jsonError(
+                    message: $e->translatedMessage(),
+                    errors: (object) [],
+                    code: $e->errorCode(),
+                    correlationId: $correlationId,
+                    status: 423,
+                );
+            }
+
+            return self::webErrorPage(
+                status: 423,
+                message: $e->translatedMessage(),
+                code: $e->errorCode(),
+                correlationId: $correlationId,
+            );
+        }
+
         if ($e instanceof PeriodLocked) {
             return self::renderRedirectOrJson(
                 isJson: $isJson,
