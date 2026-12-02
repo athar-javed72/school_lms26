@@ -11,6 +11,7 @@ use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Identity\Models\UserRoleAssignment;
+use Modules\Identity\Rules\PasswordPolicy;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
@@ -135,4 +136,12 @@ it('returns 429 when the auth rate limiter is exceeded', function (): void {
 
     postLogin($this, $host, $identifier, 'wrong-password')
         ->assertStatus(429);
+});
+
+it('requires a 12-character password for sensitive-permission staff', function (): void {
+    $fixture = TwoTenantFixture::create();
+    ActsAsRole::ensureTenantRbacReady($fixture->orgA);
+    $user = actingAsRole('org_owner', organization: $fixture->orgA, branch: $fixture->tenantA['branch1']);
+
+    expect(PasswordPolicy::forUser($user)->minimumLength())->toBe(12);
 });
