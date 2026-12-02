@@ -9,8 +9,10 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 use Modules\Core\Contracts\Authorization\BranchAccessResolver;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
+use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Identity\Definitions\Navigation;
 use Modules\Identity\Console\Commands\SyncPermissionsCommand;
 use Modules\Identity\Models\IdentityPermissionSuggestion;
 use Modules\Identity\Models\Permission;
@@ -70,6 +72,10 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         /** @var SeparationOfDuties $sod */
         $sod = $this->app->make(SeparationOfDuties::class);
 
+        /** @var NavigationRegistry $navigation */
+        $navigation = $this->app->make(NavigationRegistry::class);
+        $navigation->addMany(Navigation::items());
+
         $sod->register('SOD-07', static function (Authenticatable $actor, array $context): bool {
             $targetUserId = $context['target_user_id'] ?? $context['user_id'] ?? null;
 
@@ -85,7 +91,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
     protected function routeFiles(): array
     {
-        return [];
+        return ['app'];
     }
 
     protected function morphMap(): array
