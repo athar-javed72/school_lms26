@@ -5,11 +5,26 @@ declare(strict_types=1);
 namespace Modules\Core\Support;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 
 final class CorrelationId
 {
     public const REQUEST_ATTRIBUTE = 'correlation_id';
+
+    public static function current(): string
+    {
+        $fromContext = Context::get(self::REQUEST_ATTRIBUTE);
+        if (is_string($fromContext) && $fromContext !== '') {
+            return $fromContext;
+        }
+
+        if (app()->bound('request')) {
+            return self::resolve(app('request'));
+        }
+
+        return (string) Str::ulid();
+    }
 
     public static function resolve(Request $request): string
     {

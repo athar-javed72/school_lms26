@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
 use Modules\Core\Support\CorrelationId;
+use Modules\Core\Tenancy\TenantContext;
 use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
@@ -25,8 +26,14 @@ final class ContextProcessor implements ProcessorInterface
         $request = $this->container->bound('request') ? $this->container->make('request') : null;
         $requestObj = $request instanceof Request ? $request : null;
 
+        /** @var TenantContext|null $tenantObj */
+        $tenantObj = $this->container->bound(TenantContext::class)
+            ? $this->container->make(TenantContext::class)
+            : null;
+
         $correlationId = $record->context['correlation_id']
             ?? Context::get('correlation_id')
+            ?? ($tenantObj !== null ? $tenantObj->correlationId : null)
             ?? $requestObj?->attributes->get(CorrelationId::REQUEST_ATTRIBUTE);
 
         if (is_string($correlationId) && $correlationId !== '') {
@@ -37,6 +44,7 @@ final class ContextProcessor implements ProcessorInterface
 
         $userId = Context::get('user_id')
             ?? $record->context['user_id']
+            ?? ($tenantObj !== null ? $tenantObj->userId : null)
             ?? ($user !== null ? $user->getAuthIdentifier() : null);
 
         if ($userId !== null && $userId !== '') {
@@ -46,6 +54,7 @@ final class ContextProcessor implements ProcessorInterface
         $userOrgId = is_object($user) && isset($user->organization_id) ? $user->organization_id : null;
         $organizationId = Context::get('organization_id')
             ?? $record->context['organization_id']
+            ?? ($tenantObj !== null ? $tenantObj->organizationId : null)
             ?? $requestObj?->attributes->get('organization_id')
             ?? $userOrgId;
 
@@ -55,6 +64,7 @@ final class ContextProcessor implements ProcessorInterface
 
         $branchId = Context::get('branch_id')
             ?? $record->context['branch_id']
+            ?? ($tenantObj !== null ? $tenantObj->activeBranchId : null)
             ?? $requestObj?->attributes->get('branch_id');
 
         if ($branchId !== null && $branchId !== '') {

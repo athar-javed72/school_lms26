@@ -14,4 +14,9 @@ return [
     'rate_limited' => 'Too many requests. Please wait before trying again.',
     'csrf_mismatch' => 'Your session has expired. Please refresh the page and try again.',
     'server_error' => 'An unexpected server error occurred. Please share the correlation ID with support.',
+    'select_branch_first' => 'Please select a branch before performing this action.',
+    'branch_not_allowed' => 'You do not have access to the selected branch.',
+    'branch_immutable' => 'The branch of an existing record cannot be changed.',
+    'organization_immutable' => 'The organization of an existing record cannot be changed.',
+    'tenant_suspended' => 'This organization is currently suspended and in read-only mode.',
 ];

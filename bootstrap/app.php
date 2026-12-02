@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('tenant.web', [
             CoreMw\AssignCorrelationId::class,
             CoreMw\SecurityHeaders::class,
+            CoreMw\ResolveTenant::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
@@ -104,6 +105,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->priority([
             CoreMw\AssignCorrelationId::class,
             CoreMw\SecurityHeaders::class,
+            CoreMw\ResolveTenant::class,
             StartSession::class,
             Authenticate::class,
             SubstituteBindings::class,

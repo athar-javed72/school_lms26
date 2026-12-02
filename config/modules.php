@@ -51,7 +51,7 @@ return [
         'tier' => 'core',
         'release' => 'R1',
         'provider' => PlatformServiceProvider::class,
-        'depends_on' => ['core'],
+        'depends_on' => ['core', 'organization', 'identity', 'settings'],
     ],
     'organization' => [
         'folder' => 'Organization',
@@ -59,7 +59,7 @@ return [
         'tier' => 'core',
         'release' => 'R1',
         'provider' => OrganizationServiceProvider::class,
-        'depends_on' => ['core', 'platform'],
+        'depends_on' => ['core'],
     ],
     'identity' => [
         'folder' => 'Identity',
