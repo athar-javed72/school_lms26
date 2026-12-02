@@ -195,7 +195,9 @@ jobs:
           DB_DATABASE: darsora_test
           DB_USERNAME: root
           DB_PASSWORD: root
-        run: php artisan migrate --force
+        run: |
+          php artisan migrate --force
+          php artisan identity:sync-permissions
 
       - name: Verify Redis services
         run: |
@@ -545,6 +547,7 @@ jobs:
             sleep 1
           done
           docker compose -p darsora-smoke -f "${RUNNER_TEMP}/compose.smoke.yaml" exec -T app php artisan migrate --force
+          docker compose -p darsora-smoke -f "${RUNNER_TEMP}/compose.smoke.yaml" exec -T app php artisan identity:sync-permissions
           for i in $(seq 1 20); do
             if docker compose -p darsora-smoke -f "${RUNNER_TEMP}/compose.smoke.yaml" exec -T worker php artisan horizon:status | grep -qi "running"; then
               echo "Horizon worker is running."

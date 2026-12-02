@@ -12,6 +12,7 @@ return [
         'storage.local.upload',
         'internal.health.ready',
         'internal.domains.check',
+        'app.identity.context.switch',
     ],
     'name_prefixes' => [
         'dev.',

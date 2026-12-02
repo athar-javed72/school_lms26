@@ -29,4 +29,5 @@ return [
     'invalid_phone_number' => 'فراہم کردہ فون نمبر درست نہیں ہے۔',
     'period_unlock_invalid_due_at' => 'مدت کھولنے کی میعاد مستقبل میں ہونی چاہیے۔',
     'idempotency_key_required' => 'اس درخواست کے لیے idempotency key درکار ہے۔',
+    'separation_of_duties' => 'فرائض کی علیحدگی (:rule): :explanation',
 ];

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Modules\Audit\Models\AuditLog;
+use Modules\Identity\Models\User;
 use Modules\Organization\Models\Branch;
+use Modules\Organization\Models\Institution;
 use Modules\Organization\Models\Organization;
+use Tests\Support\ActsAsRole;
 use Tests\Support\Assertions\AuditAssertions;
 use Tests\Support\Assertions\TenantAssertions;
 use Tests\Support\InTenant;
@@ -56,5 +59,17 @@ if (! function_exists('assertAudited')) {
         ?string $reason = null,
     ): AuditLog {
         return AuditAssertions::assertAudited($action, $model, $reason);
+    }
+}
+
+if (! function_exists('actingAsRole')) {
+    function actingAsRole(
+        string $roleSlug,
+        Organization|int $organization,
+        Branch|int|null $branch = null,
+        Institution|int|null $institution = null,
+        ?User $user = null,
+    ): User {
+        return ActsAsRole::perform($roleSlug, $organization, $branch, $institution, $user);
     }
 }

@@ -55,3 +55,18 @@
 | DEC-192 | Uploaded images (`jpg`, `png`, `webp`) are oriented, resized to purpose limits, and re-encoded via `ImageProcessor` (`intervention/image`), stripping EXIF/GPS metadata. | D12 | P01.2 |
 | DEC-230 | Canonical file storage path `org/{organization_uuid}/{module}/{yyyy}/{mm}/{file_ulid}.{ext}` on the `private` disk, served only via user-bound signed URLs (`core.files.show`) after re-checking attachable policy. | D14 | P01.2 |
 | DEC-238 | PH-01 step order adjusted for table dependencies: P01.2 creates `users`, `sessions`, `audit_logs`, and `login_events` together with the Core service tables (`numbering_sequences`, `stored_files`, `file_attachments`, `period_locks`, `idempotency_keys`, `webhook_receipts`, `bulk_operations`). | D14 | P01.2 |
+| DEC-21 | Data visibility levels attached to role assignments and permissions: `own`, `assigned`, `branch`, `institution`, `organization`. | D02 | P01.3 |
+| DEC-34 | Custom RBAC and custom audit log; no third-party permission or activity-log package. | D03 | P01.3 |
+| DEC-53 | Permission actions use the standard vocabulary plus registered module verbs; unknown verbs fail PermissionRegistry registration. | D05 | P01.3 |
+| DEC-54 | Approval decisions require both workflow resolution and the matching `approve`/`reject` permission (framework ready; handlers land with Approval module). | D05 | P01.3 |
+| DEC-55 | No privilege escalation: assigners may only grant roles/overrides within their own effective permissions and scope; `org_owner` exempt. | D05 | P01.3 |
+| DEC-56 | Separation of duties (SOD-01 to SOD-10) enforced in Actions via `SeparationOfDuties`; SOD-07 registered now. | D05 | P01.3 |
+| DEC-57 | Baseline self-service abilities are not permissions; `app.identity.context.switch` is baseline-exempt. | D05 | P01.3 |
+| DEC-58 | Effective visibility is capped by assignment scope (`VisibilityLevel::capByScope`). | D05 | P01.3 |
+| DEC-59 | Org-scope-only (†) permissions require an organization-scope grant. | D05 | P01.3 |
+| DEC-60 | System roles are versioned template copies; `identity:sync-permissions` auto-grants uncustomized roles and suggests for customized ones. | D05 | P01.3 |
+| DEC-61 | Platform roles live with `organization_id = NULL` and never mix with tenant permissions. | D05 | P01.3 |
+| DEC-62 | CNIC/B-Form masked unless `core.pii.view_full`; `PiiMasker` and `x-ui.masked` apply. | D05 | P01.3 |
+| DEC-64 | `approve` and `reject` are separate permission keys; templates grant them together where listed. | D05 | P01.3 |
+| DEC-235 | Platform role assignments live in `platform_user_roles` (not `user_role_assignments`). | D14 | P01.3 |
+| DEC-241 | Screen coverage fixture `tests/Fixtures/screens.php` with `ScreenCoverageTest`; this step lists SCR-IAM-012..016 and 018..026. | D14 | P01.3 |

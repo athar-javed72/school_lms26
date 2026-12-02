@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Exceptions\MissingTenantContext;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Models\FileAttachment;
@@ -17,6 +18,9 @@ use Modules\Core\Models\StoredFile;
 use Modules\Core\Tenancy\BelongsToBranch;
 use Modules\Core\Tenancy\BelongsToOrganization;
 use Modules\Core\Tenancy\Tenancy;
+use Modules\Identity\Models\Role;
+use Modules\Identity\Models\RolePermission;
+use Modules\Identity\Models\Scopes\NullableOrganizationScope;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\BranchBankAccount;
 use Modules\Organization\Models\Department;
@@ -26,11 +30,11 @@ use Modules\Organization\Models\Shift;
 use Tests\Support\TwoTenantFixture;
 
 /**
- * Discover every concrete Eloquent model across all modules that uses BelongsToOrganization.
+ * Discover concrete Eloquent models that use BelongsToOrganization or NullableOrganizationScope.
  *
- * @return array<class-string<Model>, list<class-string<Model>>>
+ * @return array<class-string<Model>, array{0: class-string<Model>, 1: 'belongs'|'nullable'}>
  */
-function discoverBelongsToOrganizationModels(): array
+function discoverTenantScopedModels(): array
 {
     /** @var array<string, array{folder: string}> $manifest */
     $manifest = require dirname(__DIR__, 4).'/config/modules.php';
@@ -57,9 +61,14 @@ function discoverBelongsToOrganizationModels(): array
                 continue;
             }
 
-            if (in_array(BelongsToOrganization::class, class_uses_recursive($class), true)) {
-                $models[$class] = [$class];
+            $usesBelongs = in_array(BelongsToOrganization::class, class_uses_recursive($class), true);
+            $usesNullable = modelUsesNullableOrganizationScope($class);
+
+            if (! $usesBelongs && ! $usesNullable) {
+                continue;
             }
+
+            $models[$class] = [$class, $usesNullable ? 'nullable' : 'belongs'];
         }
     }
 
@@ -68,12 +77,36 @@ function discoverBelongsToOrganizationModels(): array
     return $models;
 }
 
-dataset('tenantModels', static fn (): array => discoverBelongsToOrganizationModels());
+/**
+ * @param  class-string<Model>  $class
+ */
+function modelUsesNullableOrganizationScope(string $class): bool
+{
+    $booted = new ReflectionClass($class);
+    if (! $booted->hasMethod('booted')) {
+        return false;
+    }
 
-it('discovers all M01 and M02 tenant models from the module manifest', function (): void {
-    $discovered = array_keys(discoverBelongsToOrganizationModels());
+    $file = $booted->getFileName();
+    if ($file === false || ! is_file($file)) {
+        return false;
+    }
 
-    expect($discovered)->toContain(
+    $contents = file_get_contents($file);
+    if ($contents === false) {
+        return false;
+    }
+
+    return str_contains($contents, 'NullableOrganizationScope')
+        || str_contains($contents, NullableOrganizationScope::class);
+}
+
+dataset('tenantModels', static fn (): array => discoverTenantScopedModels());
+
+it('discovers BelongsToOrganization and NullableOrganizationScope tenant models', function (): void {
+    $discovered = discoverTenantScopedModels();
+
+    expect(array_keys($discovered))->toContain(
         Institution::class,
         Branch::class,
         BranchBankAccount::class,
@@ -86,10 +119,16 @@ it('discovers all M01 and M02 tenant models from the module manifest', function 
         PeriodLock::class,
         IdempotencyKey::class,
         BulkOperation::class,
+        Role::class,
+        RolePermission::class,
     );
+
+    expect($discovered[Role::class][1])->toBe('nullable')
+        ->and($discovered[RolePermission::class][1])->toBe('nullable')
+        ->and($discovered[Institution::class][1])->toBe('belongs');
 });
 
-it('enforces fail-closed tenant isolation, scoping, and guarded organization_id on every tenant model', function (string $modelClass): void {
+it('enforces fail-closed tenant isolation, scoping, and guarded organization_id on every tenant model', function (string $modelClass, string $scopeKind): void {
     $fixture = TwoTenantFixture::create();
 
     $fixtureMap = [
@@ -108,8 +147,27 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
         $recordB = inBranch($fixture->orgB, $fixture->tenantB['branch1'], static fn (): Model => $modelClass::factory()->create());
     }
 
+    $platformRecord = null;
+    if ($scopeKind === 'nullable') {
+        $platformRecord = Tenancy::bypass(static function () use ($modelClass): Model {
+            if ($modelClass === Role::class) {
+                return Role::factory()->platform()->create();
+            }
+
+            if ($modelClass === RolePermission::class) {
+                $platformRole = Role::factory()->platform()->create();
+
+                return RolePermission::factory()->create([
+                    'role_id' => $platformRole->id,
+                ]);
+            }
+
+            return $modelClass::factory()->create();
+        }, 'Create platform-scoped isolation fixture');
+    }
+
     // 1. Queries in A never return B rows; count, update, delete on B affect nothing
-    inTenant($fixture->orgA, static function () use ($modelClass, $recordA, $recordB, $fixture): void {
+    inTenant($fixture->orgA, static function () use ($modelClass, $recordA, $recordB, $fixture, $platformRecord): void {
         $visibleIds = $modelClass::query()->pluck('id')->all();
 
         expect($visibleIds)->toContain($recordA->getKey())
@@ -119,6 +177,11 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
             ->and($modelClass::query()->whereKey($recordB->getKey())->update(['updated_at' => now()]))->toBe(0)
             ->and($modelClass::query()->whereKey($recordB->getKey())->delete())->toBe(0);
 
+        if ($platformRecord !== null) {
+            expect($visibleIds)->not->toContain($platformRecord->getKey())
+                ->and($modelClass::query()->find($platformRecord->getKey()))->toBeNull();
+        }
+
         assertNotVisibleToOtherTenant($recordA, $fixture->orgB);
     });
 
@@ -127,10 +190,26 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
         expect($modelClass::query()->find($recordB->getKey()))->not->toBeNull();
     });
 
-    // 2. Query without context throws MissingTenantContext
+    // 2. Query without context: BelongsToOrganization fails closed; NullableOrganizationScope returns platform rows only
     Tenancy::forget();
-    expect(static fn (): int => $modelClass::query()->count())
-        ->toThrow(MissingTenantContext::class);
+
+    if ($scopeKind === 'belongs') {
+        expect(static fn (): int => $modelClass::query()->count())
+            ->toThrow(MissingTenantContext::class);
+    } else {
+        $idsWithoutContext = $modelClass::query()->pluck('id')->all();
+
+        expect($idsWithoutContext)->not->toContain($recordA->getKey())
+            ->not->toContain($recordB->getKey());
+
+        if ($platformRecord !== null) {
+            expect($idsWithoutContext)->toContain($platformRecord->getKey());
+        }
+
+        expect(
+            $modelClass::query()->whereNotNull('organization_id')->count()
+        )->toBe(0);
+    }
 
     // 3. organization_id in mass assignment is guarded and ignored
     $instance = new $modelClass;
@@ -146,7 +225,7 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
         return inTenant($fixture->orgA, $callback);
     };
 
-    $runner(static function () use ($modelClass, $fixture): void {
+    $runner(static function () use ($modelClass, $fixture, $recordA): void {
         /** @var array<string, mixed> $attributes */
         $attributes = $modelClass::factory()->raw();
 
@@ -175,6 +254,11 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
         } finally {
             Model::preventSilentlyDiscardingAttributes(true);
         }
+
+        // organization_id cannot be changed on update
+        expect(static function () use ($recordA, $fixture): void {
+            $recordA->forceFill(['organization_id' => $fixture->orgB->id])->save();
+        })->toThrow(DomainRuleViolation::class);
     });
 })->with('tenantModels');
 

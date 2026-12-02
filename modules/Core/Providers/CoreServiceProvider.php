@@ -22,6 +22,9 @@ use Modules\Core\Adapters\VirusScanning\NullScanner;
 use Modules\Core\Console\Commands\PurgeIdempotencyKeysCommand;
 use Modules\Core\Console\Commands\PurgeTempFilesCommand;
 use Modules\Core\Console\Commands\SmokeQueueCommand;
+use Modules\Core\Contracts\Authorization\BranchAccessResolver;
+use Modules\Core\Contracts\Authorization\PermissionChecker;
+use Modules\Core\Contracts\EntitlementChecker;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
@@ -39,12 +42,18 @@ use Modules\Core\Models\StoredFile;
 use Modules\Core\Models\WebhookReceipt;
 use Modules\Core\Routing\RouteMacros;
 use Modules\Core\Services\BulkOperationRunner;
+use Modules\Core\Services\DefaultEntitlementChecker;
 use Modules\Core\Services\FileStorageService;
 use Modules\Core\Services\Formatting;
 use Modules\Core\Services\ImageProcessor;
 use Modules\Core\Services\NumberingService;
 use Modules\Core\Services\PeriodLockService;
 use Modules\Core\Services\PhoneNumberNormalizer;
+use Modules\Core\Services\PiiMasker;
+use Modules\Core\Support\Authorization\AssignedScopeRegistry;
+use Modules\Core\Support\Authorization\DenyAllPermissionChecker;
+use Modules\Core\Support\Authorization\EmptyBranchAccessResolver;
+use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Core\Support\CorrelationId;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Registries\NavigationRegistryImpl;
@@ -63,6 +72,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(TenantCache::class);
         $this->app->singleton(NavigationRegistry::class, NavigationRegistryImpl::class);
         $this->app->singleton(NumberingFormatRegistry::class);
+        $this->app->singleton(AssignedScopeRegistry::class);
+        $this->app->singleton(SeparationOfDuties::class);
+        $this->app->singleton(PiiMasker::class);
 
         $this->app->singleton(ImageProcessor::class);
         $this->app->singleton(NumberingService::class);
@@ -70,6 +82,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(PeriodLockService::class);
         $this->app->singleton(PhoneNumberNormalizer::class);
         $this->app->singleton(BulkOperationRunner::class);
+
+        $this->app->singleton(EntitlementChecker::class, DefaultEntitlementChecker::class);
+        $this->app->singleton(PermissionChecker::class, DenyAllPermissionChecker::class);
+        $this->app->singleton(BranchAccessResolver::class, EmptyBranchAccessResolver::class);
 
         $this->app->bind(VirusScanner::class, static function (): VirusScanner {
             if ((bool) config('services.clamav.enabled', false)) {

@@ -34,6 +34,7 @@ return [
     'reason_hint' => 'تبدیلی کی وجہ بیان کرنے کے لیے کم از کم :min حروف درج کریں۔',
     'typed_confirmation_label' => 'تصدیق کے لیے ":value" لکھیں',
     'dismiss' => 'ہٹائیں',
+    'masked_requires_permission' => 'مکمل قدر کے لیے اضافی اجازت درکار ہے',
 
     'nav_groups' => [
         'home' => 'ہوم',

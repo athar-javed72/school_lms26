@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'module' => 'Identity',
+    'resources' => [
+        'user' => 'Users',
+        'role' => 'Roles',
+        'role_assignment' => 'Role assignments',
+        'permission_override' => 'Permission overrides',
+        'effective_permission' => 'Effective permissions',
+        'session' => 'Sessions',
+        'api_token' => 'API tokens',
+        'trusted_device' => 'Trusted devices',
+    ],
+    'actions' => [
+        'view' => 'View',
+        'create' => 'Create',
+        'update' => 'Update',
+        'delete' => 'Delete',
+        'approve' => 'Approve',
+        'reject' => 'Reject',
+        'export' => 'Export',
+        'import' => 'Import',
+        'print' => 'Print',
+        'assign' => 'Assign',
+        'publish' => 'Publish',
+        'manage' => 'Manage',
+        'restore' => 'Restore',
+        'generate' => 'Generate',
+        'mark' => 'Mark',
+        'submit' => 'Submit',
+        'finalize' => 'Finalize',
+        'lock' => 'Lock',
+        'unlock' => 'Unlock',
+        'convert' => 'Convert',
+        'issue' => 'Issue',
+        'verify' => 'Verify',
+        'reverse' => 'Reverse',
+        'process' => 'Process',
+        'override_window' => 'Override window',
+        'update_protected' => 'Update protected',
+        'view_full' => 'View full',
+        'impersonate' => 'Impersonate',
+    ],
+];

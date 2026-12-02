@@ -8,4 +8,8 @@ return [
         'inactive' => 'غیر فعال',
         'locked' => 'مقفل',
     ],
+    'permission_override_effect' => [
+        'grant' => 'عطا کریں',
+        'deny' => 'انکار کریں',
+    ],
 ];

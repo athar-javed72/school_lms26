@@ -14,6 +14,29 @@ use ReflectionProperty;
 
 trait Auditable
 {
+    private static int $auditSuppressionDepth = 0;
+
+    /**
+     * Run a callback without emitting automatic Eloquent model audit rows (used when an Action writes a rich domain audit entry).
+     *
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function withoutAuditing(callable $callback): mixed
+    {
+        self::$auditSuppressionDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            if (self::$auditSuppressionDepth > 0) {
+                self::$auditSuppressionDepth--;
+            }
+        }
+    }
+
     public static function bootAuditable(): void
     {
         static::created(static function (Model $model): void {
@@ -34,7 +57,7 @@ trait Auditable
 
     private function recordModelAudit(string $verb): void
     {
-        if (! app()->bound(AuditRecorder::class)) {
+        if (self::$auditSuppressionDepth > 0 || ! app()->bound(AuditRecorder::class)) {
             return;
         }
 

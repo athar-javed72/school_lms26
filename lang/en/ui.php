@@ -34,6 +34,7 @@ return [
     'reason_hint' => 'Enter at least :min characters explaining why you are making this change.',
     'typed_confirmation_label' => 'Type ":value" to confirm',
     'dismiss' => 'Dismiss',
+    'masked_requires_permission' => 'Full value requires additional permission',
 
     'nav_groups' => [
         'home' => 'Home',
