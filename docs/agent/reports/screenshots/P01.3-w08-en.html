@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-urdu-font="nastaliq">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="">
+    <meta name="correlation-id" content="01M8TZWMNJ3PEWMDP707WVM86Z">
+    <title>Class Teacher — Darsora</title>
+    <link rel="preload" as="style" href="http://localhost/build/assets/app-FP6LRBjr.css" nonce="ulTv-LN1toWyAASZh347ng" /><link rel="preload" as="style" href="http://localhost/build/assets/print-BKsQ9YLx.css" nonce="ulTv-LN1toWyAASZh347ng" /><link rel="modulepreload" as="script" href="http://localhost/build/assets/app-CojQwILz.js" nonce="ulTv-LN1toWyAASZh347ng" /><link rel="stylesheet" href="http://localhost/build/assets/app-FP6LRBjr.css" nonce="ulTv-LN1toWyAASZh347ng" /><link rel="stylesheet" href="http://localhost/build/assets/print-BKsQ9YLx.css" nonce="ulTv-LN1toWyAASZh347ng" /><script type="module" src="http://localhost/build/assets/app-CojQwILz.js" nonce="ulTv-LN1toWyAASZh347ng"></script></head>
+<body class="min-h-screen bg-canvas text-ink antialiased" x-data="sidebar">
+    <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-80 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg"
+    >
+        Skip to main content
+    </a>
+
+    
+    <header data-topbar class="sticky top-0 z-20 border-b border-border bg-surface">
+        <div class="flex h-14 items-center justify-between gap-3 px-4 lg:px-6">
+            <div class="flex min-w-0 items-center gap-3">
+                <button
+                    type="button"
+                    x-on:click="toggleMobile"
+                    class="inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-surface-muted lg:hidden"
+                    aria-label="Open navigation menu"
+                >
+                    <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-5" aria-hidden="true">
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</svg>
+                </button>
+
+                                    <span class="truncate text-base font-semibold text-ink">Darsora</span>
+                
+                            </div>
+
+            <div class="flex items-center gap-2">
+                            </div>
+        </div>
+
+            </header>
+
+    <div class="flex min-h-[calc(100vh-3.5rem)]">
+        <div
+            x-show="isMobileOpen"
+            x-cloak
+            x-on:click="closeMobile"
+            class="fixed inset-0 z-30 bg-overlay lg:hidden"
+            aria-hidden="true"
+        ></div>
+
+        <aside
+            class="fixed inset-y-0 start-0 z-30 flex-col bg-nav-bg text-nav-ink transition-all duration-240 ease-[var(--ease-standard)] lg:static lg:flex"
+            x-bind:class="isMobileOpen ? 'flex w-[264px]' : (isCollapsed ? 'hidden lg:flex lg:w-[72px]' : 'hidden lg:flex lg:w-[264px]')"
+        >
+            <div class="flex h-14 items-center justify-between border-b border-nav-active-bg px-3 lg:hidden">
+                <span class="truncate text-sm font-semibold text-nav-ink">Darsora</span>
+                <button
+                    type="button"
+                    x-on:click="closeMobile"
+                    class="inline-flex size-11 items-center justify-center rounded-md text-nav-ink hover:bg-nav-active-bg"
+                    aria-label="Close navigation menu"
+                >
+                    <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-5" aria-hidden="true">
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+                </button>
+            </div>
+
+            <nav aria-label="Main navigation" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+            <div>
+                            <p
+                    x-show="isExpanded"
+                    class="px-3 pb-1.5 text-xs font-semibold text-nav-ink-muted"
+                >
+                    Settings
+                </p>
+            
+            <ul class="space-y-1">
+                                                        <li>
+                        <a
+                            href="http://localhost/app/identity/users"
+                                                        class="group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-120 text-nav-ink hover:bg-nav-active-bg"
+                        >
+                            <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-5" aria-hidden="true">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" />
+</svg>
+                            <span x-show="isExpanded" class="truncate">Users</span>
+                        </a>
+                    </li>
+                                                        <li>
+                        <a
+                            href="http://localhost/app/identity/roles"
+                                                        class="group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-120 text-nav-ink hover:bg-nav-active-bg"
+                        >
+                            <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-5" aria-hidden="true">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+</svg>
+                            <span x-show="isExpanded" class="truncate">Roles</span>
+                        </a>
+                    </li>
+                            </ul>
+        </div>
+    </nav>
+
+            <div class="hidden border-t border-nav-active-bg p-3 lg:block">
+                <button
+                    type="button"
+                    x-on:click="toggleCollapse"
+                    class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-nav-ink-muted hover:bg-nav-active-bg hover:text-nav-ink"
+                    aria-label="Collapse sidebar"
+                >
+                    <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-4 rtl:-scale-x-100" aria-hidden="true">
+  <path d="m15 18-6-6 6-6" />
+</svg>
+                    <span x-show="isExpanded">Collapse sidebar</span>
+                </button>
+            </div>
+        </aside>
+
+        <main id="main-content" class="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+            <div class="mx-auto w-full max-w-[var(--container-app)]">
+                <header class="flex flex-col gap-3 pb-4 border-b border-border">
+    
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="min-w-0">
+            <h1 class="text-xl md:text-2xl font-semibold text-ink">Class Teacher</h1>
+                            <p class="mt-1 text-sm text-ink-muted">Template v1</p>
+                    </div>
+
+                    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center [&>*]:w-full sm:[&>*]:w-auto">
+                <div
+    x-data="confirmDialog"
+    data-open="false"
+    data-level="2"
+    data-required-text=""
+    data-min-reason-length="10"
+    x-on:keydown.escape.window="close"
+    
+>
+            <div x-on:click="show">
+            <button
+        type="button"
+                                class="inline-flex items-center justify-center rounded-md font-medium transition-colors duration-120 ease-[var(--ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus bg-primary text-ink-inverse border border-transparent shadow-xs hover:bg-primary-strong min-h-11 md:min-h-10 px-4 py-2 text-base md:text-sm gap-2 cursor-pointer"
+    >
+        
+        <span>Save changes</span>
+
+            </button>
+        </div>
+    
+    <div
+        x-show="isOpen"
+        x-cloak
+        x-trap.inert.noscroll="isOpen"
+        class="fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Confirm permission changes"
+    >
+        <div class="fixed inset-0 bg-overlay" x-on:click="close" aria-hidden="true"></div>
+
+        <div class="relative z-10 w-full sm:max-w-[560px] bg-surface border border-border shadow-lg sm:rounded-xl">
+            <header class="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
+                <h2 class="text-lg font-semibold text-ink">Confirm permission changes</h2>
+                <button
+                    type="button"
+                    x-on:click="close"
+                    class="inline-flex size-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    aria-label="Close"
+                >
+                    <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-5" aria-hidden="true">
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+                </button>
+            </header>
+
+            <form
+                                method="POST"
+                x-on:submit="onSubmit"
+            >
+                                                    <input type="hidden" name="_token" value="" autocomplete="off">                
+                <div class="space-y-4 px-4 py-4 sm:px-6">
+                    
+                                            <div class="rounded-md border border-border bg-surface-muted p-3 text-sm text-ink">
+                            <p class="text-sm text-ink-muted">Review changes before saving.</p>
+                    <p class="text-sm font-medium text-ink">Users affected: 0</p>
+                    <p class="text-xs text-ink-muted">Sensitive (S): holders should use two-factor sign-in.</p>
+                        </div>
+                    
+                                            <div class="flex flex-col gap-1.5">
+                            <label
+     for="confirm_reason_01M8TZWN675X6M0AGHJC4QMJ96"     class="inline-flex items-center gap-1 text-sm font-medium text-ink"
+>
+    <span>Reason</span>
+            <span class="text-danger-text" aria-hidden="true">*</span>
+    </label>
+                            <textarea
+                                id="confirm_reason_01M8TZWN675X6M0AGHJC4QMJ96"
+                                name="reason"
+                                rows="3"
+                                required
+                                minlength="10"
+                                x-model="reason"
+                                class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base md:text-sm text-ink shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                            ></textarea>
+                            <p class="text-xs text-ink-muted" x-show="showReasonHint">
+                                Enter at least 10 characters explaining why you are making this change.
+                            </p>
+                        </div>
+                    
+                                    </div>
+
+                <footer class="flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface-muted px-4 py-3 sm:px-6 sm:rounded-b-xl">
+                    <button
+        type="button"
+                                class="inline-flex items-center justify-center rounded-md font-medium transition-colors duration-120 ease-[var(--ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus bg-surface text-ink border border-border-strong shadow-xs hover:bg-surface-muted min-h-11 md:min-h-10 px-4 py-2 text-base md:text-sm gap-2 cursor-pointer" x-on:click="close"
+    >
+        
+        <span>Cancel</span>
+
+            </button>
+
+                    <button
+        type="submit"
+                                class="inline-flex items-center justify-center rounded-md font-medium transition-colors duration-120 ease-[var(--ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus bg-danger text-ink-inverse border border-transparent shadow-xs hover:bg-danger-strong min-h-11 md:min-h-10 px-4 py-2 text-base md:text-sm gap-2 cursor-pointer" x-bind:disabled="cannotConfirm"
+    >
+        
+        <span>Save changes</span>
+
+            </button>
+
+                </footer>
+            </form>
+        </div>
+    </div>
+</div>
+                                        <form method="post" action="http://localhost/app/identity/roles/01M8TZWMTTH31B06NSTGR2YQA8/reset" class="inline">
+                    <input type="hidden" name="_token" value="" autocomplete="off">                    <div class="flex flex-col gap-1.5">
+            <label
+     for="field_01M8TZWN6C28WWYYEENBKBZ7PB"     class="inline-flex items-center gap-1 text-sm font-medium text-ink"
+>
+    <span>Reason</span>
+    </label>
+    
+    <div>
+        <div
+    class="relative flex items-center"
+    >
+    
+    <input
+         id="reason"          name="reason"                     type="text"
+                                                        class="w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus border-border-strong bg-surface text-ink ps-3 pe-3 mb-2" required="required"
+    />
+
+    </div>
+    </div>
+
+    
+    
+    </div>
+                    <button
+        type="submit"
+                                class="inline-flex items-center justify-center rounded-md font-medium transition-colors duration-120 ease-[var(--ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus bg-surface text-ink border border-border-strong shadow-xs hover:bg-surface-muted min-h-11 md:min-h-10 px-4 py-2 text-base md:text-sm gap-2 cursor-pointer"
+    >
+        
+        <span>Reset to template</span>
+
+            </button>
+
+                </form>
+            </div>
+            </div>
+</header>
+
+    <form
+        id="role-permissions-form"
+        method="post"
+        action="http://localhost/app/identity/roles/01M8TZWMTTH31B06NSTGR2YQA8"
+        class="space-y-6"
+            >
+        <input type="hidden" name="_token" value="" autocomplete="off">        <input type="hidden" name="_method" value="PUT">        <div class="flex flex-col gap-1.5">
+            <label
+     for="field_01M8TZWN6EC7BX2G9R05CTQX8E"     class="inline-flex items-center gap-1 text-sm font-medium text-ink"
+>
+    <span>Reason</span>
+    </label>
+    
+    <div>
+        <div
+    class="relative flex items-center"
+    >
+    
+    <input
+         id="reason"          name="reason"                     type="text"
+                                                        class="w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus border-border-strong bg-surface text-ink ps-3 pe-3" required="required"
+    />
+
+    </div>
+    </div>
+
+    
+    
+    </div>
+
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">AUDIT</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            log
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[93]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            record_history
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[95]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">CORE</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            bulk_operation
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[7]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            numbering
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[1]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[2]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            period_lock
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[3]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            pii
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">IDENTITY</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            api_token
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[76]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[77]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[78]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            effective_permission
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[74]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            permission_override
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[70]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[71]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[72]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            role
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[64]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[65]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[66]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            role_assignment
+                                                                                            <span class="ms-1 text-xs text-warning">S</span>
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[68]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            session
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[75]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            trusted_device
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[80]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            user
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[57]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[58]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[59]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[63]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">ORGANIZATION</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            bank_account
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[40]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[41]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[42]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            branch
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[35]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[36]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[37]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[39]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            department
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[44]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[45]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[46]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            institution
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[31]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[32]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[33]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            onboarding
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[56]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            profile
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[29]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[30]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            room
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[52]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[53]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[54]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            shift
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[48]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[49]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[50]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">PLATFORM</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            announcement
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[21]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[22]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            module_entitlement
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[15]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[16]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[17]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            organization
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[12]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[13]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[14]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            plan
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[8]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[9]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[10]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            support_access
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[18]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[19]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            usage
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[25]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+                    <section class="rounded-lg border border-border bg-surface">
+                <h2 class="border-b border-border px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">SETTINGS</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-surface-muted text-xs text-ink-muted">
+                            <tr>
+                                <th class="px-4 py-2 text-start">Permission</th>
+                                <th class="px-4 py-2 text-start">view</th>
+                                <th class="px-4 py-2 text-start">create</th>
+                                <th class="px-4 py-2 text-start">update</th>
+                                <th class="px-4 py-2 text-start">Visibility</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            branding
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[84]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[85]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[86]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            language
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[87]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[88]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[89]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            setting
+                                                                                                                                </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[82]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[83]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                                                                                                <tr>
+                                        <td class="px-4 py-2">
+                                            terminology
+                                                                                                                                        <span class="ms-1 text-xs text-ink-muted">†</span>
+                                                                                    </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[90]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[91]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                                                                        <input
+                                                        type="checkbox"
+                                                        name="permissions[92]"
+                                                        value="assigned"
+                                                                                                                                                                    />
+                                                                                            </td>
+                                                                                    <td class="px-4 py-2">
+                                                                                                    —
+                                                                                            </td>
+                                                                                <td class="px-4 py-2">
+                                                                                    </td>
+                                    </tr>
+                                                                                    </tbody>
+                    </table>
+                </div>
+            </section>
+        
+                    <button
+        type="submit"
+                                class="inline-flex items-center justify-center rounded-md font-medium transition-colors duration-120 ease-[var(--ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus bg-primary text-ink-inverse border border-transparent shadow-xs hover:bg-primary-strong min-h-11 md:min-h-10 px-4 py-2 text-base md:text-sm gap-2 cursor-pointer"
+    >
+        
+        <span>Save changes</span>
+
+            </button>
+
+            </form>
+            </div>
+        </main>
+    </div>
+
+    <div
+    x-data="toast"
+    role="region"
+    aria-live="polite"
+    aria-atomic="true"
+    class="pointer-events-none fixed bottom-20 end-4 z-70 flex w-full max-w-sm flex-col gap-2 px-4 sm:bottom-4 sm:px-0"
+>
+    
+    <template x-for="item in items" x-bind:key="item.id">
+        <div
+            x-bind:data-toast-id="item.id"
+            class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-border bg-surface-raised p-4 text-sm text-ink shadow-lg"
+            role="status"
+        >
+            <div class="min-w-0 flex-1">
+                <p class="font-semibold" x-show="item.title" x-text="item.title"></p>
+                <p x-text="item.message"></p>
+            </div>
+            <button
+                type="button"
+                x-on:click="dismissFromTrigger"
+                class="inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
+                aria-label="Dismiss"
+            >
+                <!-- @license lucide-static v1.84.0 - ISC -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+ class="shrink-0 size-4" aria-hidden="true">
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+            </button>
+        </div>
+    </template>
+</div>
+</body>
+</html>
