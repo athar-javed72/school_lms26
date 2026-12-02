@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'auth' => Authenticate::class,
+            'module' => CoreMw\EnsureModuleEnabled::class,
             'idempotent' => CoreMw\IdempotencyGuard::class,
             'throttle' => ThrottleRequests::class,
         ]);
@@ -66,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->group("portal.{$portal}", [
                 'tenant.web',
                 'auth',
+                CoreMw\SetBranchContext::class,
                 SubstituteBindings::class,
             ]);
         }
@@ -110,6 +112,8 @@ return Application::configure(basePath: dirname(__DIR__))
             CoreMw\ResolveTenant::class,
             StartSession::class,
             Authenticate::class,
+            CoreMw\SetBranchContext::class,
+            CoreMw\EnsureModuleEnabled::class,
             SubstituteBindings::class,
             ValidateSignature::class,
         ]);
