@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Modules\Identity\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Tenancy\Tenancy;
+use Modules\Identity\Database\Factories\RolePermissionFactory;
 use Modules\Identity\Models\Scopes\NullableOrganizationScope;
 
 /**
@@ -22,6 +25,9 @@ use Modules\Identity\Models\Scopes\NullableOrganizationScope;
  */
 final class RolePermission extends Model
 {
+    /** @use HasFactory<RolePermissionFactory> */
+    use HasFactory;
+
     protected $table = 'role_permissions';
 
     /**
@@ -42,6 +48,15 @@ final class RolePermission extends Model
 
             if (! Tenancy::isBypassed() && $context->hasOrganization()) {
                 $rolePermission->setAttribute('organization_id', $context->requireOrganization());
+            }
+        });
+
+        self::updating(static function (self $rolePermission): void {
+            if ($rolePermission->isDirty('organization_id')) {
+                throw new DomainRuleViolation(
+                    errorCode: 'core.organization_immutable',
+                    translationKey: 'core::errors.organization_immutable',
+                );
             }
         });
     }
