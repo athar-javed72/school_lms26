@@ -231,13 +231,13 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
           DB_APP_USER: darsora_app
-          DB_APP_HOST: 127.0.0.1
+          DB_APP_HOST: '%'
           DB_APP_PASSWORD: ci_app_password
           DB_MIGRATION_USER: darsora_migrator
-          DB_MIGRATION_HOST: 127.0.0.1
+          DB_MIGRATION_HOST: '%'
           DB_MIGRATION_PASSWORD: ci_migrator_password
           DB_READONLY_USER: darsora_readonly
-          DB_READONLY_HOST: 127.0.0.1
+          DB_READONLY_HOST: '%'
           DB_READONLY_PASSWORD: ci_readonly_password
           DB_AUDIT_TEST_USERNAME: darsora_app
           DB_AUDIT_TEST_PASSWORD: ci_app_password
