@@ -8,4 +8,8 @@ return [
         'inactive' => 'Inactive',
         'locked' => 'Locked',
     ],
+    'permission_override_effect' => [
+        'grant' => 'Grant',
+        'deny' => 'Deny',
+    ],
 ];

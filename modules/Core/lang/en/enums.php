@@ -67,4 +67,22 @@ return [
         'failed' => 'Failed',
         'cancelled' => 'Cancelled',
     ],
+    'visibility_level' => [
+        'own' => 'Own',
+        'assigned' => 'Assigned',
+        'branch' => 'Branch',
+        'institution' => 'Institution',
+        'organization' => 'Organization',
+    ],
+    'scope_type' => [
+        'organization' => 'Organization',
+        'institution' => 'Institution',
+        'branch' => 'Branch',
+    ],
+    'portal' => [
+        'platform' => 'Platform',
+        'app' => 'Staff App',
+        'guardian' => 'Guardian',
+        'student' => 'Student',
+    ],
 ];

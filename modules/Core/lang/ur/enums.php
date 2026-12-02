@@ -67,4 +67,22 @@ return [
         'failed' => 'ناکام',
         'cancelled' => 'منسوخ',
     ],
+    'visibility_level' => [
+        'own' => 'ذاتی',
+        'assigned' => 'تفویض کردہ',
+        'branch' => 'برانچ',
+        'institution' => 'ادارہ',
+        'organization' => 'تنظیم',
+    ],
+    'scope_type' => [
+        'organization' => 'تنظیم',
+        'institution' => 'ادارہ',
+        'branch' => 'برانچ',
+    ],
+    'portal' => [
+        'platform' => 'پلیٹ فارم',
+        'app' => 'عملہ پورٹل',
+        'guardian' => 'سرپرست',
+        'student' => 'طالب علم',
+    ],
 ];

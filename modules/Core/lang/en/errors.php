@@ -29,4 +29,5 @@ return [
     'invalid_phone_number' => 'The provided phone number is not valid.',
     'period_unlock_invalid_due_at' => 'Period unlock expiry must be in the future.',
     'idempotency_key_required' => 'An idempotency key is required for this request.',
+    'separation_of_duties' => 'Separation of duties (:rule): :explanation',
 ];

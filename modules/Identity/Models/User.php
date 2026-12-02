@@ -7,6 +7,7 @@ namespace Modules\Identity\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Modules\Core\Concerns\Auditable;
 use Modules\Core\Concerns\HasPublicUlid;
@@ -175,5 +176,29 @@ final class User extends Authenticatable
     public function preferredBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'preferred_branch_id');
+    }
+
+    /**
+     * @return HasMany<UserRoleAssignment, $this>
+     */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(UserRoleAssignment::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<UserPermissionOverride, $this>
+     */
+    public function permissionOverrides(): HasMany
+    {
+        return $this->hasMany(UserPermissionOverride::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<PlatformUserRole, $this>
+     */
+    public function platformRoles(): HasMany
+    {
+        return $this->hasMany(PlatformUserRole::class, 'user_id');
     }
 }
