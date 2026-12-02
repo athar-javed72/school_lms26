@@ -12,6 +12,15 @@ it('ensures every model whose table has organization_id uses BelongsToOrganizati
     $belongsToOrgTrait = 'Modules\\Core\\Tenancy\\BelongsToOrganization';
     $belongsToBranchTrait = 'Modules\\Core\\Tenancy\\BelongsToBranch';
 
+    // D04 4.4 Platform per-tenant tables carry organization_id without OrganizationScope.
+    $platformPerTenantTables = [
+        'organization_domains',
+        'organization_subscriptions',
+        'organization_modules',
+        'usage_counters',
+        'support_access_grants',
+    ];
+
     foreach ($manifest as $meta) {
         $migrationsDir = base_path('modules'.DIRECTORY_SEPARATOR.$meta['folder'].DIRECTORY_SEPARATOR.'Database'.DIRECTORY_SEPARATOR.'Migrations');
         if (! is_dir($migrationsDir)) {
@@ -33,6 +42,10 @@ it('ensures every model whose table has organization_id uses BelongsToOrganizati
             }
 
             $table = $match[1];
+            if ($meta['folder'] === 'Platform' && in_array($table, $platformPerTenantTables, true)) {
+                continue;
+            }
+
             $hasTenantMacro = str_contains($contents, '->tenantColumns(') || str_contains($contents, '->tenantChildColumns(');
             $hasOrgColumn = $hasTenantMacro || preg_match('/->(?:unsignedBigInteger|foreignId)\(\s*[\'"]organization_id[\'"]\s*\)(?!.*->nullable\(\))/', $contents) === 1;
 
