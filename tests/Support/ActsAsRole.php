@@ -118,7 +118,7 @@ final class ActsAsRole
             return;
         }
 
-        inTenant($organization, static function () use ($organization, $organizationId): void {
+        inTenant($organization, static function () use ($organization): void {
             app(SeedRoleTemplatesForOrganization::class)->execute($organization);
             Artisan::call('identity:sync-permissions');
         });

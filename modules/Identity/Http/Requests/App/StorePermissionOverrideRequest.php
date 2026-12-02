@@ -12,7 +12,6 @@ use Modules\Core\Enums\VisibilityLevel;
 use Modules\Identity\Enums\PermissionOverrideEffect;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\User;
-use Modules\Identity\Models\UserPermissionOverride;
 use Modules\Identity\Policies\UserPermissionOverridePolicy;
 
 final class StorePermissionOverrideRequest extends FormRequest

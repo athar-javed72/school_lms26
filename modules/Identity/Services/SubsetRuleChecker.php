@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Enums\VisibilityLevel;
 use Modules\Core\Exceptions\DomainRuleViolation;
@@ -23,14 +24,14 @@ final class SubsetRuleChecker
      */
     private const PRINCIPAL_ASSIGNABLE_ROLE_SLUGS = [
         'vice_principal',
-      'hod',
-      'academic_coordinator',
-      'class_teacher',
-      'subject_teacher',
-      'cashier',
-      'receptionist',
-      'librarian',
-      'transport_staff',
+        'hod',
+        'academic_coordinator',
+        'class_teacher',
+        'subject_teacher',
+        'cashier',
+        'receptionist',
+        'librarian',
+        'transport_staff',
         'support_staff',
     ];
 
@@ -343,9 +344,9 @@ final class SubsetRuleChecker
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, UserRoleAssignment>
+     * @return Collection<int, UserRoleAssignment>
      */
-    private function activeAssignments(User $actor): \Illuminate\Support\Collection
+    private function activeAssignments(User $actor): Collection
     {
         $today = CarbonImmutable::today();
 

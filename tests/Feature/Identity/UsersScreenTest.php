@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-use Modules\Identity\Actions\AssignRole;
-use Modules\Identity\Actions\CreateStaffUser;
-use Modules\Identity\Models\User;
+use Carbon\CarbonImmutable;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Enums\VisibilityLevel;
-use Carbon\CarbonImmutable;
-use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
+use Modules\Identity\Actions\AssignRole;
+use Modules\Identity\Actions\CreateStaffUser;
+use Modules\Identity\Actions\UpdateRolePermissions;
+use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\Role;
+use Modules\Identity\Models\User;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
@@ -62,10 +63,10 @@ it('records audit entries when creating users, assigning roles, and updating rol
 
     assertAudited('identity.role_assignment.assigned');
 
-    $permission = \Modules\Identity\Models\Permission::query()->where('key', 'identity.user.view')->firstOrFail();
+    $permission = Permission::query()->where('key', 'identity.user.view')->firstOrFail();
 
-    inTenant($fixture->orgA, static function () use ($actor, $role, $permission): void {
-        app(\Modules\Identity\Actions\UpdateRolePermissions::class)->execute(
+    inTenant($fixture->orgA, static function () use ($role, $permission): void {
+        app(UpdateRolePermissions::class)->execute(
             $role,
             [$permission->id => VisibilityLevel::Branch],
             'Permission matrix audit test',

@@ -6,7 +6,6 @@ namespace Modules\Identity\Http\Requests\App;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Identity\Models\User;
-use Modules\Identity\Models\UserPermissionOverride;
 use Modules\Identity\Policies\UserPermissionOverridePolicy;
 
 final class IndexPermissionOverrideRequest extends FormRequest

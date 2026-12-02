@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Queries;
 
-use Illuminate\Support\Collection;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Support\PermissionRegistry;

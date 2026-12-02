@@ -1,6 +1,9 @@
 <?php
 
 declare(strict_types=1);
+use Modules\Identity\Models\Role;
+use Modules\Identity\Models\User;
+use Tests\Support\TwoTenantFixture;
 
 /**
  * SCR-IAM screens covered in P01.3 (DEC-241).
@@ -12,7 +15,7 @@ declare(strict_types=1);
  *     portal: string,
  *     release: string,
  *     method: string,
- *     route_params: callable(\Tests\Support\TwoTenantFixture): array<string, mixed>
+ *     route_params: callable(TwoTenantFixture): array<string, mixed>
  * }>
  */
 return [
@@ -41,8 +44,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'GET',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'user' => \Modules\Identity\Models\User::factory()->inOrganization($fixture->orgA)->create()->uuid,
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'user' => User::factory()->inOrganization($fixture->orgA)->create()->uuid,
         ],
     ],
     [
@@ -52,8 +55,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'POST',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'user' => \Modules\Identity\Models\User::factory()->inOrganization($fixture->orgA)->create()->uuid,
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'user' => User::factory()->inOrganization($fixture->orgA)->create()->uuid,
         ],
     ],
     [
@@ -63,8 +66,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'POST',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'user' => \Modules\Identity\Models\User::factory()->inOrganization($fixture->orgA)->create()->uuid,
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'user' => User::factory()->inOrganization($fixture->orgA)->create()->uuid,
         ],
     ],
     [
@@ -83,8 +86,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'GET',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'role' => \Modules\Identity\Models\Role::query()
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'role' => Role::query()
                 ->where('slug', 'vice_principal')
                 ->value('uuid'),
         ],
@@ -105,8 +108,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'POST',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'role' => \Modules\Identity\Models\Role::query()
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'role' => Role::query()
                 ->where('slug', 'vice_principal')
                 ->value('uuid'),
         ],
@@ -118,8 +121,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'GET',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'user' => \Modules\Identity\Models\User::factory()->inOrganization($fixture->orgA)->create()->uuid,
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'user' => User::factory()->inOrganization($fixture->orgA)->create()->uuid,
         ],
     ],
     [
@@ -138,8 +141,8 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'GET',
-        'route_params' => static fn (Tests\Support\TwoTenantFixture $fixture): array => [
-            'user' => \Modules\Identity\Models\User::factory()->inOrganization($fixture->orgA)->create()->uuid,
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'user' => User::factory()->inOrganization($fixture->orgA)->create()->uuid,
         ],
     ],
     [

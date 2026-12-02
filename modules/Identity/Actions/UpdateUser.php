@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Actions;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Services\PhoneNumberNormalizer;
 use Modules\Identity\Models\User;
-use Carbon\CarbonImmutable;
 use Modules\Identity\Models\UserRoleAssignment;
 
 final class UpdateUser

@@ -6,8 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Enums\ScopeType;
-use Modules\Core\Tenancy\Tenancy;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Actions\GrantPermissionOverride;
 use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
 use Modules\Identity\Enums\PermissionOverrideEffect as OverrideEffect;
@@ -19,7 +19,6 @@ use Modules\Identity\Models\UserPermissionOverride;
 use Modules\Identity\Models\UserRoleAssignment;
 use Modules\Identity\Services\PermissionCache;
 use Modules\Identity\Services\PermissionResolver;
-use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
 beforeEach(function (): void {
@@ -73,7 +72,7 @@ it('ignores expired permission overrides', function (): void {
     $user = actingAsRole('cashier', organization: $fixture->orgA, branch: $branch);
     $permission = Permission::query()->where('key', 'identity.user.view')->firstOrFail();
 
-    inTenant($fixture->orgA, static function () use ($fixture, $user, $permission, $branch): void {
+    inTenant($fixture->orgA, static function () use ($user, $permission, $branch): void {
         UserPermissionOverride::query()->create([
             'user_id' => $user->id,
             'permission_id' => $permission->id,
@@ -99,7 +98,7 @@ it('ignores role assignments that start in the future', function (): void {
     $branch = $fixture->tenantA['branch1'];
     $user = User::factory()->inOrganization($fixture->orgA)->create();
 
-    inTenant($fixture->orgA, static function () use ($fixture, $user, $branch): void {
+    inTenant($fixture->orgA, static function () use ($fixture, $user): void {
         app(SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA);
         $role = Role::query()->where('slug', 'org_admin')->firstOrFail();
 
@@ -141,7 +140,7 @@ it('caps visibility by assignment scope', function (): void {
     $branch = $fixture->tenantA['branch1'];
     $user = actingAsRole('principal', organization: $fixture->orgA, branch: $branch);
 
-    inTenant($fixture->orgA, static function () use ($fixture): void {
+    inTenant($fixture->orgA, static function (): void {
         $role = Role::query()->where('slug', 'principal')->firstOrFail();
         $permission = Permission::query()->where('key', 'identity.user.view')->firstOrFail();
 

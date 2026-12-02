@@ -7,7 +7,6 @@ namespace Modules\Identity\Queries;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Modules\Core\Enums\ScopeType;
-use Modules\Core\Enums\VisibilityLevel;
 use Modules\Identity\Enums\PermissionOverrideEffect;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\User;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Definitions\RoleTemplates;
 use Modules\Identity\Models\Role;
-use Illuminate\Support\Facades\Artisan;
 use Modules\Identity\Models\RolePermission;
 use Tests\Fixtures\RbacMatrixBuilder;
 use Tests\Support\ActsAsRole;
@@ -92,7 +92,7 @@ it('tracks platform template roles when resolved outside tenant scope', function
 });
 
 it('documents fixture coverage count', function (): void {
-  /** @var array<string, array<string, string|null|false>> $matrix */
+    /** @var array<string, array<string, string|null|false>> $matrix */
     $matrix = require __DIR__.'/../../Fixtures/rbac_matrix.php';
 
     expect(RbacMatrixBuilder::countExpectations($matrix))->toBeGreaterThan(0);

@@ -20,7 +20,7 @@ it('blocks principals from assigning accountant roles', function (): void {
     $actor = actingAsRole('principal', organization: $fixture->orgA, branch: $branch);
     $target = User::factory()->inOrganization($fixture->orgA)->create();
 
-    inTenant($fixture->orgA, static function () use ($actor, $target, $branch, $fixture): void {
+    inTenant($fixture->orgA, static function () use ($actor, $target, $branch): void {
         $role = Role::query()->where('slug', 'accountant')->firstOrFail();
 
         expect(static fn () => app(AssignRole::class)->execute(
@@ -44,7 +44,7 @@ it('blocks org admins from granting overrides they lack', function (): void {
     $target = User::factory()->inOrganization($fixture->orgA)->create();
     $permission = Permission::query()->where('key', 'organization.institution.delete')->firstOrFail();
 
-    inTenant($fixture->orgA, static function () use ($actor, $target, $permission, $fixture): void {
+    inTenant($fixture->orgA, static function () use ($actor, $target, $permission): void {
         expect(static fn () => app(GrantPermissionOverride::class)->execute(
             actor: $actor,
             target: $target,

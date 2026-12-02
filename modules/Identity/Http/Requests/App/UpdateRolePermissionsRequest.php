@@ -7,7 +7,6 @@ namespace Modules\Identity\Http\Requests\App;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Core\Enums\VisibilityLevel;
-use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\Role;
 
 final class UpdateRolePermissionsRequest extends FormRequest

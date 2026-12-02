@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Modules\Core\Enums\Portal;
+use Modules\Core\Enums\ScopeType;
+use Modules\Core\Enums\VisibilityLevel;
+use Modules\Identity\Actions\GrantPermissionOverride;
+use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
+use Modules\Identity\Enums\PermissionOverrideEffect;
 use Modules\Identity\Models\IdentityPermissionSuggestion;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\RolePermission;
+use Modules\Identity\Services\PermissionCache;
+use Modules\Identity\Services\PermissionResolver;
 use Modules\Identity\Support\PermissionRegistry;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
@@ -15,7 +22,7 @@ use Tests\Support\TwoTenantFixture;
 it('runs idempotently', function (): void {
     $fixture = TwoTenantFixture::create();
     ActsAsRole::ensurePermissionsSynced();
-    inTenant($fixture->orgA, static fn () => app(\Modules\Identity\Actions\SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
+    inTenant($fixture->orgA, static fn () => app(SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
 
     $first = Artisan::call('identity:sync-permissions');
     $second = Artisan::call('identity:sync-permissions');
@@ -26,7 +33,7 @@ it('runs idempotently', function (): void {
 it('grants newly registered keys to uncustomized template roles', function (): void {
     $fixture = TwoTenantFixture::create();
     ActsAsRole::ensurePermissionsSynced();
-    inTenant($fixture->orgA, static fn () => app(\Modules\Identity\Actions\SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
+    inTenant($fixture->orgA, static fn () => app(SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
 
     /** @var PermissionRegistry $registry */
     $registry = app(PermissionRegistry::class);
@@ -59,14 +66,14 @@ it('grants newly registered keys to uncustomized template roles', function (): v
 it('records suggestions for customized roles instead of auto-granting', function (): void {
     $fixture = TwoTenantFixture::create();
     ActsAsRole::ensurePermissionsSynced();
-    inTenant($fixture->orgA, static fn () => app(\Modules\Identity\Actions\SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
+    inTenant($fixture->orgA, static fn () => app(SeedRoleTemplatesForOrganization::class)->execute($fixture->orgA));
 
     inTenant($fixture->orgA, static function (): void {
         $role = Role::query()->where('slug', 'principal')->firstOrFail();
         $role->forceFill(['is_customized' => true])->save();
     });
 
-  /** @var PermissionRegistry $registry */
+    /** @var PermissionRegistry $registry */
     $registry = app(PermissionRegistry::class);
     $registry->register([
         'key' => 'core.custom_fixture.view',
@@ -124,25 +131,25 @@ it('stops granting deprecated permission keys', function (): void {
     $owner = actingAsRole('org_owner', organization: $fixture->orgA);
 
     inBranch($fixture->orgA, $branch, static function () use ($owner, $user, $permission, $branch): void {
-        app(\Modules\Identity\Actions\GrantPermissionOverride::class)->execute(
+        app(GrantPermissionOverride::class)->execute(
             actor: $owner,
             target: $user,
             permission: $permission,
-            effect: \Modules\Identity\Enums\PermissionOverrideEffect::Grant,
-            scopeType: \Modules\Core\Enums\ScopeType::Branch,
+            effect: PermissionOverrideEffect::Grant,
+            scopeType: ScopeType::Branch,
             scopeId: $branch->id,
-            visibility: \Modules\Core\Enums\VisibilityLevel::Branch,
+            visibility: VisibilityLevel::Branch,
             reason: 'Legacy grant before deprecation',
         );
     });
 
     test()->actingAs($user);
-    expect(app(\Modules\Identity\Services\PermissionResolver::class)->can($user, 'core.legacy_fixture.view', $branch->id))
+    expect(app(PermissionResolver::class)->can($user, 'core.legacy_fixture.view', $branch->id))
         ->toBeTrue();
 
     $permission->forceFill(['is_deprecated' => true])->save();
-    app(\Modules\Identity\Services\PermissionCache::class)->bumpUserVersion((int) $user->id);
+    app(PermissionCache::class)->bumpUserVersion((int) $user->id);
 
-    expect(app(\Modules\Identity\Services\PermissionResolver::class)->can($user, 'core.legacy_fixture.view', $branch->id))
+    expect(app(PermissionResolver::class)->can($user, 'core.legacy_fixture.view', $branch->id))
         ->toBeFalse();
 });

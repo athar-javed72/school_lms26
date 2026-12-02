@@ -8,9 +8,9 @@ use Modules\Identity\Models\User;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Institution;
 use Modules\Organization\Models\Organization;
+use Tests\Support\ActsAsRole;
 use Tests\Support\Assertions\AuditAssertions;
 use Tests\Support\Assertions\TenantAssertions;
-use Tests\Support\ActsAsRole;
 use Tests\Support\InTenant;
 
 require_once __DIR__.'/Assertions/AuditAssertions.php';
