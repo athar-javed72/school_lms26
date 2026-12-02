@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Modules\Core\Concerns\Auditable;
 use Modules\Core\Concerns\HasPublicUlid;
+use Modules\Core\Concerns\HasVisibilityScope;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Database\Factories\UserFactory;
@@ -58,6 +59,7 @@ final class User extends Authenticatable
     use HasFactory;
 
     use HasPublicUlid;
+    use HasVisibilityScope;
 
     protected $table = 'users';
 

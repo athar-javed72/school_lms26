@@ -50,7 +50,7 @@ final class UserController extends Controller
             email: $data['email'] ?? null,
             mobile: $data['mobile'] ?? null,
             username: $data['username'] ?? null,
-            preferredBranchId: isset($data['preferred_branch_id']) ? (int) $data['preferred_branch_id'] : null,
+            preferredBranchId: $this->resolvePreferredBranchId($data['preferred_branch_uuid'] ?? null),
             mustChangePassword: (bool) ($data['send_invite'] ?? true),
         );
 
@@ -80,7 +80,7 @@ final class UserController extends Controller
         $this->authorize('update', $user);
 
         return view('identity::app.users.edit', [
-            'user' => $user,
+            'user' => $user->loadMissing('preferredBranch'),
             'branches' => Branch::query()->orderBy('name')->get(),
         ]);
     }
@@ -89,10 +89,26 @@ final class UserController extends Controller
     {
         $data = $request->validated();
 
+        if (array_key_exists('preferred_branch_uuid', $data)) {
+            $data['preferred_branch_id'] = $this->resolvePreferredBranchId($data['preferred_branch_uuid']);
+            unset($data['preferred_branch_uuid']);
+        }
+
         $action->execute($user, $data, $data['reason'] ?? null);
 
         return redirect()
             ->route('app.identity.users.show', $user)
             ->with('toast', __('identity::screens.users.updated'));
+    }
+
+    private function resolvePreferredBranchId(mixed $branchUuid): ?int
+    {
+        if (! is_string($branchUuid) || $branchUuid === '') {
+            return null;
+        }
+
+        $branchId = Branch::query()->where('uuid', $branchUuid)->value('id');
+
+        return is_numeric($branchId) ? (int) $branchId : null;
     }
 }

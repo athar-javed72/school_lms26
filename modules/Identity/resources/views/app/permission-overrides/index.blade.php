@@ -3,10 +3,10 @@
 
     <form method="get" class="mb-6">
         <x-ui.field :label="__('identity::screens.permission_overrides.fields.user')">
-            <select name="user_id" class="w-full max-w-md rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <select name="user_uuid" class="w-full max-w-md rounded-md border border-border bg-surface px-3 py-2 text-sm">
                 <option value="">{{ __('ui.not_set') }}</option>
                 @foreach ($users as $user)
-                    <option value="{{ $user->id }}" @selected((int) $selectedUserId === $user->id)>{{ $user->name }}</option>
+                    <option value="{{ $user->uuid }}" @selected(($selectedUserUuid ?? '') === $user->uuid)>{{ $user->name }}</option>
                 @endforeach
             </select>
         </x-ui.field>
@@ -16,9 +16,9 @@
     <form method="post" action="{{ route('app.identity.permission_overrides.store') }}" class="mb-8 grid max-w-3xl gap-3 md:grid-cols-2">
         @csrf
         <x-ui.field :label="__('identity::screens.permission_overrides.fields.user')">
-            <select name="user_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
+            <select name="user_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
                 @foreach ($users as $user)
-                    <option value="{{ $user->id }}">{{ $user->name }}</option>
+                    <option value="{{ $user->uuid }}">{{ $user->name }}</option>
                 @endforeach
             </select>
         </x-ui.field>

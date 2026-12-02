@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Rules\TenantExists;
 use Modules\Identity\Models\Role;
 
 final class StoreRoleRequest extends FormRequest
@@ -26,7 +27,7 @@ final class StoreRoleRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'name_ur' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'template_role_id' => ['nullable', Rule::exists(Role::class, 'id')],
+            'template_role_uuid' => ['nullable', new TenantExists(Role::class)],
             'portal' => ['required', Rule::enum(Portal::class)],
             'default_visibility' => ['required', Rule::enum(VisibilityLevel::class)],
         ];

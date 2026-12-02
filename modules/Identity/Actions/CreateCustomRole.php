@@ -42,12 +42,12 @@ final class CreateCustomRole
                 'name' => $name,
                 'name_ur' => $nameUr,
                 'portal' => $portal,
-                'template_slug' => $template?->template_slug ?? $template?->slug,
-                'template_version' => $template?->template_version,
+                'template_slug' => $template !== null ? ($template->template_slug ?? $template->slug) : null,
+                'template_version' => $template !== null ? $template->template_version : null,
                 'is_customized' => true,
                 'is_locked' => false,
-                'default_visibility' => $template?->default_visibility ?? $defaultVisibility,
-                'requires_two_factor' => $template?->requires_two_factor ?? false,
+                'default_visibility' => $template !== null ? $template->default_visibility : $defaultVisibility,
+                'requires_two_factor' => $template !== null ? $template->requires_two_factor : false,
                 'description' => $description,
             ]);
 

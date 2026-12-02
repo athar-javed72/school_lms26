@@ -6,8 +6,8 @@ namespace Modules\Identity\Http\Requests\App;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Core\Rules\BranchExists;
 use Modules\Identity\Models\User;
-use Modules\Organization\Models\Branch;
 
 final class StoreStaffUserRequest extends FormRequest
 {
@@ -36,7 +36,7 @@ final class StoreStaffUserRequest extends FormRequest
             'mobile' => ['nullable', 'string', 'max:32'],
             'username' => ['nullable', 'string', 'max:64'],
             'locale' => ['required', Rule::in(['en', 'ur'])],
-            'preferred_branch_id' => ['nullable', Rule::exists(Branch::class, 'id')],
+            'preferred_branch_uuid' => ['nullable', new BranchExists],
             'send_invite' => ['sometimes', 'boolean'],
         ];
     }

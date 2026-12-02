@@ -7,10 +7,10 @@
         <x-ui.field :label="__('identity::screens.roles.fields.name_ur')"><x-ui.input name="name_ur" dir="rtl" /></x-ui.field>
         <x-ui.field :label="__('identity::screens.roles.fields.description')"><x-ui.input name="description" /></x-ui.field>
         <x-ui.field :label="__('identity::screens.roles.fields.template')">
-            <select name="template_role_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <select name="template_role_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
                 <option value="">{{ __('ui.not_set') }}</option>
                 @foreach ($templates as $template)
-                    <option value="{{ $template->id }}">{{ $template->localizedName() }}</option>
+                    <option value="{{ $template->uuid }}">{{ $template->localizedName() }}</option>
                 @endforeach
             </select>
         </x-ui.field>

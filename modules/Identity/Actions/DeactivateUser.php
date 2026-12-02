@@ -11,6 +11,7 @@ use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\User;
+use Modules\Identity\Queries\SessionAdminRepository;
 use Modules\Identity\Services\SubsetRuleChecker;
 
 final class DeactivateUser
@@ -18,6 +19,7 @@ final class DeactivateUser
     public function __construct(
         private readonly AuditRecorder $auditRecorder,
         private readonly SubsetRuleChecker $subsetRuleChecker,
+        private readonly SessionAdminRepository $sessionAdminRepository,
     ) {}
 
     public function execute(User $target, string $reason): User
@@ -45,7 +47,7 @@ final class DeactivateUser
                 $target->save();
             });
 
-            DB::table('sessions')->where('user_id', $target->id)->delete();
+            $this->sessionAdminRepository->deleteSessionsForUser((int) $target->id);
 
             $this->auditRecorder->record(new AuditEntry(
                 action: 'identity.user.deactivated',

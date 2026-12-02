@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Tenancy\TenantContext;
 use Modules\Identity\Enums\UserStatus;
+use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
+use Modules\Organization\Models\Branch;
 
 final class UserListQuery
 {
@@ -21,10 +23,11 @@ final class UserListQuery
      * @param  array{
      *     search?: string|null,
      *     status?: string|null,
-     *     role_id?: int|null,
-     *     branch_id?: int|null,
+     *     role_uuid?: string|null,
+     *     branch_uuid?: string|null,
      *     portal?: string|null,
      * }  $filters
+     * @return LengthAwarePaginator<int, User>
      */
     public function paginate(array $filters = [], int $perPage = 25): LengthAwarePaginator
     {
@@ -48,16 +51,21 @@ final class UserListQuery
             $query->where('status', UserStatus::from($filters['status']));
         }
 
-        if (is_numeric($filters['role_id'] ?? null)) {
-            $roleId = (int) $filters['role_id'];
-            $query->whereHas('roleAssignments', static function (Builder $assignments) use ($roleId): void {
-                $assignments->where('role_id', $roleId)->whereNull('ends_on');
-            });
+        if (is_string($filters['role_uuid'] ?? null) && $filters['role_uuid'] !== '') {
+            $roleId = Role::query()->where('uuid', $filters['role_uuid'])->value('id');
+            if (is_numeric($roleId)) {
+                $roleId = (int) $roleId;
+                $query->whereHas('roleAssignments', static function (Builder $assignments) use ($roleId): void {
+                    $assignments->where('role_id', $roleId)->whereNull('ends_on');
+                });
+            }
         }
 
-        if (is_numeric($filters['branch_id'] ?? null)) {
-            $branchId = (int) $filters['branch_id'];
-            $query->where('preferred_branch_id', $branchId);
+        if (is_string($filters['branch_uuid'] ?? null) && $filters['branch_uuid'] !== '') {
+            $branchId = Branch::query()->where('uuid', $filters['branch_uuid'])->value('id');
+            if (is_numeric($branchId)) {
+                $query->where('preferred_branch_id', (int) $branchId);
+            }
         }
 
         if (is_string($filters['portal'] ?? null) && $filters['portal'] !== '') {

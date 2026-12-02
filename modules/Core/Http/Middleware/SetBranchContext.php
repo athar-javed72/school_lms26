@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Modules\Core\Contracts\Authorization\BranchAccessResolver;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Tenancy\TenantContext;
-use Modules\Identity\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 final class SetBranchContext
@@ -58,7 +57,11 @@ final class SetBranchContext
         }
 
         $sessionBranchId = $request->session()->get(self::SESSION_ACTIVE_BRANCH);
-        $preferredBranchId = $user instanceof User ? $user->preferred_branch_id : null;
+        $preferredBranchId = null;
+        $rawPreferred = data_get($user, 'preferred_branch_id');
+        if (is_numeric($rawPreferred)) {
+            $preferredBranchId = (int) $rawPreferred;
+        }
 
         $activeBranchId = null;
 

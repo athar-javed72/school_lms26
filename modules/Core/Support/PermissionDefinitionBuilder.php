@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Identity\Support;
+namespace Modules\Core\Support;
 
 use Modules\Core\Enums\Portal;
 

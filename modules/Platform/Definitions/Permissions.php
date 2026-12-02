@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Platform\Definitions;
 
 use Modules\Core\Enums\Portal;
-use Modules\Identity\Support\PermissionDefinitionBuilder as P;
+use Modules\Core\Support\PermissionDefinitionBuilder as P;
 
 final class Permissions
 {

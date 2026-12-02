@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Definitions;
 
-use Modules\Identity\Support\PermissionDefinitionBuilder as P;
+use Modules\Core\Support\PermissionDefinitionBuilder as P;
 
 final class Permissions
 {

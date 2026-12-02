@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Http\Controllers\App;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Modules\Core\Enums\ScopeType;
@@ -49,15 +50,16 @@ final class RoleAssignmentController extends Controller
         $routeUser = $request->route('user');
         $target = $routeUser instanceof User
             ? $routeUser
-            : User::query()->findOrFail((int) $data['user_id']);
-        $role = Role::query()->findOrFail((int) $data['role_id']);
+            : User::query()->where('uuid', $data['user_uuid'])->firstOrFail();
+        $role = Role::query()->where('uuid', $data['role_uuid'])->firstOrFail();
+        $scopeType = ScopeType::from($data['scope_type']);
 
         $action->execute(
             actor: $actor,
             target: $target,
             role: $role,
-            scopeType: ScopeType::from($data['scope_type']),
-            scopeId: isset($data['scope_id']) ? (int) $data['scope_id'] : null,
+            scopeType: $scopeType,
+            scopeId: $this->resolveScopeId($scopeType, $data['scope_uuid'] ?? null),
             visibility: isset($data['visibility']) ? VisibilityLevel::from($data['visibility']) : null,
             startsOn: $request->startsOn(),
             endsOn: $request->endsOn(),
@@ -81,5 +83,28 @@ final class RoleAssignmentController extends Controller
         return redirect()
             ->route('app.identity.users.show', ['user' => $target, 'tab' => 'assignments'])
             ->with('toast', __('identity::screens.role_assignments.revoked'));
+    }
+
+    private function resolveScopeId(ScopeType $scopeType, mixed $scopeUuid): ?int
+    {
+        if (! is_string($scopeUuid) || $scopeUuid === '') {
+            return null;
+        }
+
+        return match ($scopeType) {
+            ScopeType::Branch => $this->idForUuid(Branch::query(), $scopeUuid),
+            ScopeType::Institution => $this->idForUuid(Institution::query(), $scopeUuid),
+            ScopeType::Organization => null,
+        };
+    }
+
+    /**
+     * @param  Builder<*>  $query
+     */
+    private function idForUuid(Builder $query, string $uuid): ?int
+    {
+        $id = $query->where('uuid', $uuid)->value('id');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 }

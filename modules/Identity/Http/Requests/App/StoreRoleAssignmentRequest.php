@@ -9,9 +9,12 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Rules\BranchExists;
+use Modules\Core\Rules\TenantExists;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Identity\Policies\UserRoleAssignmentPolicy;
+use Modules\Organization\Models\Institution;
 
 final class StoreRoleAssignmentRequest extends FormRequest
 {
@@ -26,8 +29,10 @@ final class StoreRoleAssignmentRequest extends FormRequest
         if ($routeUser instanceof User) {
             $target = $routeUser;
         } else {
-            $targetId = $this->input('user_id');
-            $target = is_numeric($targetId) ? User::query()->find((int) $targetId) : null;
+            $userUuid = $this->input('user_uuid');
+            $target = is_string($userUuid) && $userUuid !== ''
+                ? User::query()->where('uuid', $userUuid)->first()
+                : null;
         }
 
         return app(UserRoleAssignmentPolicy::class)->assign($actor, $target);
@@ -38,11 +43,18 @@ final class StoreRoleAssignmentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $scopeType = $this->input('scope_type');
+
         return [
-            'user_id' => ['required_without:user', Rule::exists(User::class, 'id')],
-            'role_id' => ['required', Rule::exists(Role::class, 'id')],
+            'user_uuid' => ['required_without:user', new TenantExists(User::class)],
+            'role_uuid' => ['required', new TenantExists(Role::class)],
             'scope_type' => ['required', Rule::enum(ScopeType::class)],
-            'scope_id' => ['nullable', 'integer', 'min:1'],
+            'scope_uuid' => array_merge(
+                ['nullable', 'string'],
+                $scopeType === ScopeType::Branch->value ? [new BranchExists] : (
+                    $scopeType === ScopeType::Institution->value ? [new TenantExists(Institution::class)] : []
+                ),
+            ),
             'visibility' => ['nullable', Rule::enum(VisibilityLevel::class)],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],

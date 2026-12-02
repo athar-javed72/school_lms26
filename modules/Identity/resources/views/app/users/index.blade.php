@@ -24,10 +24,10 @@
             </select>
         </x-ui.field>
         <x-ui.field :label="__('identity::screens.users.role')">
-            <select name="role_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <select name="role_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
                 <option value="">{{ __('ui.not_set') }}</option>
                 @foreach ($roles as $role)
-                    <option value="{{ $role->id }}" @selected((int) ($filters['role_id'] ?? 0) === $role->id)>
+                    <option value="{{ $role->uuid }}" @selected(($filters['role_uuid'] ?? '') === $role->uuid)>
                         {{ $role->localizedName() }}
                     </option>
                 @endforeach

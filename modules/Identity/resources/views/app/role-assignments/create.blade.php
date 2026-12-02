@@ -5,16 +5,16 @@
     <form method="post" action="{{ route('app.identity.role_assignments.store') }}" class="max-w-2xl space-y-4">
         @csrf
         <x-ui.field :label="__('identity::screens.role_assignments.fields.user')">
-            <select name="user_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
+            <select name="user_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
                 @foreach ($users as $user)
-                    <option value="{{ $user->id }}" @selected($preselectedUser?->id === $user->id)>{{ $user->name }}</option>
+                    <option value="{{ $user->uuid }}" @selected($preselectedUser?->uuid === $user->uuid)>{{ $user->name }}</option>
                 @endforeach
             </select>
         </x-ui.field>
         <x-ui.field :label="__('identity::screens.role_assignments.fields.role')">
-            <select name="role_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
+            <select name="role_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" required>
                 @foreach ($roles as $role)
-                    <option value="{{ $role->id }}">{{ $role->localizedName() }}</option>
+                    <option value="{{ $role->uuid }}">{{ $role->localizedName() }}</option>
                 @endforeach
             </select>
         </x-ui.field>
@@ -26,7 +26,19 @@
             </select>
         </x-ui.field>
         <x-ui.field :label="__('identity::screens.role_assignments.fields.scope_id')">
-            <x-ui.input name="scope_id" type="number" min="1" />
+            <select name="scope_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+                <option value="">{{ __('ui.not_set') }}</option>
+                <optgroup label="{{ __('core::enums.scope_type.branch') }}">
+                    @foreach ($branches as $branch)
+                        <option value="{{ $branch->uuid }}">{{ $branch->name }}</option>
+                    @endforeach
+                </optgroup>
+                <optgroup label="{{ __('core::enums.scope_type.institution') }}">
+                    @foreach ($institutions as $institution)
+                        <option value="{{ $institution->uuid }}">{{ $institution->name }}</option>
+                    @endforeach
+                </optgroup>
+            </select>
         </x-ui.field>
         <x-ui.field :label="__('identity::screens.role_assignments.fields.visibility')">
             <select name="visibility" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">

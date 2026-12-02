@@ -9,10 +9,13 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Rules\BranchExists;
+use Modules\Core\Rules\TenantExists;
 use Modules\Identity\Enums\PermissionOverrideEffect;
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\User;
 use Modules\Identity\Policies\UserPermissionOverridePolicy;
+use Modules\Organization\Models\Institution;
 
 final class StorePermissionOverrideRequest extends FormRequest
 {
@@ -23,8 +26,10 @@ final class StorePermissionOverrideRequest extends FormRequest
             return false;
         }
 
-        $targetId = $this->input('user_id');
-        $target = is_numeric($targetId) ? User::query()->find((int) $targetId) : null;
+        $userUuid = $this->input('user_uuid');
+        $target = is_string($userUuid) && $userUuid !== ''
+            ? User::query()->where('uuid', $userUuid)->first()
+            : null;
 
         return app(UserPermissionOverridePolicy::class)->create($actor, $target);
     }
@@ -34,12 +39,19 @@ final class StorePermissionOverrideRequest extends FormRequest
      */
     public function rules(): array
     {
+        $scopeType = $this->input('scope_type');
+
         return [
-            'user_id' => ['required', Rule::exists(User::class, 'id')],
-            'permission_id' => ['required', Rule::exists(Permission::class, 'id')],
+            'user_uuid' => ['required', new TenantExists(User::class)],
+            'permission_id' => ['required', new TenantExists(Permission::class, 'id')],
             'effect' => ['required', Rule::enum(PermissionOverrideEffect::class)],
             'scope_type' => ['required', Rule::enum(ScopeType::class)],
-            'scope_id' => ['nullable', 'integer', 'min:1'],
+            'scope_uuid' => array_merge(
+                ['nullable', 'string'],
+                $scopeType === ScopeType::Branch->value ? [new BranchExists] : (
+                    $scopeType === ScopeType::Institution->value ? [new TenantExists(Institution::class)] : []
+                ),
+            ),
             'visibility' => ['nullable', Rule::enum(VisibilityLevel::class)],
             'reason' => ['required', 'string', 'max:500'],
             'expires_at' => ['nullable', 'date'],

@@ -127,13 +127,12 @@ final class EffectivePermissionsQuery
                 continue;
             }
             foreach ($role->rolePermissions as $rolePermission) {
-                if ($rolePermission->permission?->key !== $key) {
+                $permission = $rolePermission->permission;
+                if ($permission === null || $permission->key !== $key) {
                     continue;
                 }
-                if ($permission = $rolePermission->permission) {
-                    if ($permission->org_scope_only && $assignment->scope_type !== ScopeType::Organization) {
-                        continue;
-                    }
+                if ($permission->org_scope_only && $assignment->scope_type !== ScopeType::Organization) {
+                    continue;
                 }
                 if (! $this->assignmentAppliesToBranch($assignment, $branchId, $organizationId)) {
                     continue;

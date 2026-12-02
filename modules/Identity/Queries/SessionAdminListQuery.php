@@ -16,6 +16,9 @@ final class SessionAdminListQuery
         private readonly TenantContext $tenantContext,
     ) {}
 
+    /**
+     * @return LengthAwarePaginator<int, object>
+     */
     public function paginate(int $perPage = 25): LengthAwarePaginator
     {
         $organizationId = $this->tenantContext->requireOrganization();

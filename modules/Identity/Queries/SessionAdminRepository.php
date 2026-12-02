@@ -5,25 +5,35 @@ declare(strict_types=1);
 namespace Modules\Identity\Queries;
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Tenancy\TenantContext;
+use Modules\Core\Tenancy\Tenancy;
 
 final class SessionAdminRepository
 {
-    public function __construct(
-        private readonly TenantContext $tenantContext,
-    ) {}
-
-    public function destroyForOrganization(string $sessionId): void
+    public function deleteSessionsForUser(int $userId): int
     {
-        $organizationId = $this->tenantContext->requireOrganization();
+        return DB::table('sessions')->where('user_id', $userId)->delete();
+    }
 
+    public function deleteSession(string $sessionId, int $organizationId): bool
+    {
         $userIds = DB::table('users')
             ->where('organization_id', $organizationId)
             ->pluck('id');
 
-        DB::table('sessions')
+        if ($userIds->isEmpty()) {
+            return false;
+        }
+
+        return DB::table('sessions')
             ->where('id', $sessionId)
             ->whereIn('user_id', $userIds)
-            ->delete();
+            ->delete() > 0;
+    }
+
+    public function destroyForOrganization(string $sessionId): bool
+    {
+        $organizationId = Tenancy::current()->requireOrganization();
+
+        return $this->deleteSession($sessionId, $organizationId);
     }
 }

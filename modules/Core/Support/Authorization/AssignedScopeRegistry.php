@@ -12,12 +12,12 @@ use InvalidArgumentException;
 final class AssignedScopeRegistry
 {
     /**
-     * @var array<string, Closure(Authenticatable, Builder): void>
+     * @var array<string, Closure(Authenticatable, Builder<*>): void>
      */
     private array $resolvers = [];
 
     /**
-     * @param  Closure(Authenticatable, Builder): void  $resolver
+     * @param  Closure(Authenticatable, Builder<*>): void  $resolver
      */
     public function register(string $resource, Closure $resolver): void
     {
@@ -29,7 +29,7 @@ final class AssignedScopeRegistry
     }
 
     /**
-     * @return Closure(Authenticatable, Builder): void|null
+     * @return (Closure(Authenticatable, Builder<*>): void)|null
      */
     public function resolver(string $resource): ?Closure
     {

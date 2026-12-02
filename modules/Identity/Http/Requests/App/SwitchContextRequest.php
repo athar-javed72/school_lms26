@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Http\Requests\App;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Rules\BranchExists;
 
 final class SwitchContextRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ final class SwitchContextRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'active_branch_id' => ['nullable', 'integer', 'min:1'],
+            'active_branch_uuid' => ['nullable', new BranchExists],
             'all_branches' => ['sometimes', 'boolean'],
         ];
     }

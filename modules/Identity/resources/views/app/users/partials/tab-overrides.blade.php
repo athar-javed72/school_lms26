@@ -1,4 +1,4 @@
-<x-ui.button class="mb-4" :href="route('app.identity.permission_overrides.index', ['user_id' => $user->id])" variant="secondary">
+<x-ui.button class="mb-4" :href="route('app.identity.permission_overrides.index', ['user_uuid' => $user->uuid])" variant="secondary">
     {{ __('identity::screens.permission_overrides.title') }}
 </x-ui.button>
 

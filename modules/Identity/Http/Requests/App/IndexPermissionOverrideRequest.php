@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Http\Requests\App;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Rules\TenantExists;
 use Modules\Identity\Models\User;
 use Modules\Identity\Policies\UserPermissionOverridePolicy;
 
@@ -26,7 +27,7 @@ final class IndexPermissionOverrideRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['nullable', 'integer', 'min:1'],
+            'user_uuid' => ['nullable', new TenantExists(User::class)],
         ];
     }
 }

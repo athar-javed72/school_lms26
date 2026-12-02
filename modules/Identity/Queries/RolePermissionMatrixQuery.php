@@ -10,6 +10,13 @@ use Modules\Identity\Support\PermissionRegistry;
 
 final class RolePermissionMatrixQuery
 {
+    /**
+     * @return array{
+     *     modules: array<string, array{resources: array<string, array{label: string, cells: array<string, array<string, mixed>>}>}>,
+     *     actions: list<string>,
+     *     users_affected: int
+     * }
+     */
     public function forRole(Role $role): array
     {
         $permissions = Permission::query()
@@ -46,7 +53,9 @@ final class RolePermissionMatrixQuery
                 'permission_id' => $permission->id,
                 'key' => $permission->key,
                 'granted' => $assignment !== null,
-                'visibility' => $assignment?->visibility?->value ?? $role->default_visibility->value,
+                'visibility' => ($assignment !== null && $assignment->visibility !== null)
+                    ? $assignment->visibility->value
+                    : $role->default_visibility->value,
                 'is_sensitive' => $permission->is_sensitive,
                 'org_scope_only' => $permission->org_scope_only,
                 'label' => $permission->localizedLabel(),

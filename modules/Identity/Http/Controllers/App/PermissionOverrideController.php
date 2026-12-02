@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Http\Controllers\App;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Modules\Core\Enums\ScopeType;
@@ -24,15 +25,16 @@ final class PermissionOverrideController extends Controller
 {
     public function index(IndexPermissionOverrideRequest $request): View
     {
-        $userId = $request->validated('user_id') ?? null;
+        $userUuid = $request->validated('user_uuid');
 
         $query = UserPermissionOverride::query()
             ->with(['permission', 'user', 'grantedByUser'])
             ->whereNull('revoked_at')
             ->orderByDesc('created_at');
 
-        if (is_numeric($userId)) {
-            $query->where('user_id', (int) $userId);
+        $selectedUserUuid = is_string($userUuid) && $userUuid !== '' ? $userUuid : null;
+        if ($selectedUserUuid !== null) {
+            $query->whereHas('user', static fn ($userQuery) => $userQuery->where('uuid', $selectedUserUuid));
         }
 
         return view('identity::app.permission-overrides.index', [
@@ -44,7 +46,7 @@ final class PermissionOverrideController extends Controller
             'visibilities' => VisibilityLevel::cases(),
             'branches' => Branch::query()->orderBy('name')->get(),
             'institutions' => Institution::query()->orderBy('name')->get(),
-            'selectedUserId' => $userId,
+            'selectedUserUuid' => $selectedUserUuid,
         ]);
     }
 
@@ -54,16 +56,17 @@ final class PermissionOverrideController extends Controller
         $actor = $request->user();
         $data = $request->validated();
 
-        $target = User::query()->findOrFail((int) $data['user_id']);
+        $target = User::query()->where('uuid', $data['user_uuid'])->firstOrFail();
         $permission = Permission::query()->findOrFail((int) $data['permission_id']);
+        $scopeType = ScopeType::from($data['scope_type']);
 
         $action->execute(
             actor: $actor,
             target: $target,
             permission: $permission,
             effect: PermissionOverrideEffect::from($data['effect']),
-            scopeType: ScopeType::from($data['scope_type']),
-            scopeId: isset($data['scope_id']) ? (int) $data['scope_id'] : null,
+            scopeType: $scopeType,
+            scopeId: $this->resolveScopeId($scopeType, $data['scope_uuid'] ?? null),
             visibility: isset($data['visibility']) ? VisibilityLevel::from($data['visibility']) : null,
             reason: $data['reason'],
             expiresAt: $request->expiresAt(),
@@ -88,5 +91,28 @@ final class PermissionOverrideController extends Controller
         $action->execute($actor, $target, $permission_override, (string) $request->validated('reason'));
 
         return back()->with('toast', __('identity::screens.permission_overrides.revoked'));
+    }
+
+    private function resolveScopeId(ScopeType $scopeType, mixed $scopeUuid): ?int
+    {
+        if (! is_string($scopeUuid) || $scopeUuid === '') {
+            return null;
+        }
+
+        return match ($scopeType) {
+            ScopeType::Branch => $this->idForUuid(Branch::query(), $scopeUuid),
+            ScopeType::Institution => $this->idForUuid(Institution::query(), $scopeUuid),
+            ScopeType::Organization => null,
+        };
+    }
+
+    /**
+     * @param  Builder<*>  $query
+     */
+    private function idForUuid(Builder $query, string $uuid): ?int
+    {
+        $id = $query->where('uuid', $uuid)->value('id');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 }

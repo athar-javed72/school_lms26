@@ -23,10 +23,10 @@
     </select>
 </x-ui.field>
 <x-ui.field :label="__('identity::screens.users.fields.preferred_branch')">
-    <select name="preferred_branch_id" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+    <select name="preferred_branch_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
         <option value="">{{ __('ui.not_set') }}</option>
         @foreach ($branches as $branch)
-            <option value="{{ $branch->id }}" @selected((int) old('preferred_branch_id', $user?->preferred_branch_id) === $branch->id)>
+            <option value="{{ $branch->uuid }}" @selected(old('preferred_branch_uuid', $user?->preferredBranch?->uuid) === $branch->uuid)>
                 {{ $branch->name }}
             </option>
         @endforeach

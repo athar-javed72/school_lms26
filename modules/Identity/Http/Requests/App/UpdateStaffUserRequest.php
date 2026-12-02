@@ -6,9 +6,9 @@ namespace Modules\Identity\Http\Requests\App;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Core\Rules\BranchExists;
 use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\User;
-use Modules\Organization\Models\Branch;
 
 final class UpdateStaffUserRequest extends FormRequest
 {
@@ -40,7 +40,7 @@ final class UpdateStaffUserRequest extends FormRequest
             'mobile' => ['nullable', 'string', 'max:32'],
             'username' => ['nullable', 'string', 'max:64'],
             'locale' => ['required', Rule::in(['en', 'ur'])],
-            'preferred_branch_id' => ['nullable', Rule::exists(Branch::class, 'id')],
+            'preferred_branch_uuid' => ['nullable', new BranchExists],
             'status' => ['sometimes', Rule::enum(UserStatus::class)],
             'reason' => ['nullable', 'string', 'max:500'],
         ];

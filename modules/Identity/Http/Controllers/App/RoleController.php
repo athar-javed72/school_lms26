@@ -51,8 +51,8 @@ final class RoleController extends Controller
     public function store(StoreRoleRequest $request, CreateCustomRole $action): RedirectResponse
     {
         $data = $request->validated();
-        $template = isset($data['template_role_id'])
-            ? Role::query()->find((int) $data['template_role_id'])
+        $template = isset($data['template_role_uuid']) && is_string($data['template_role_uuid']) && $data['template_role_uuid'] !== ''
+            ? Role::query()->where('uuid', $data['template_role_uuid'])->first()
             : null;
 
         $role = $action->execute(
