@@ -219,7 +219,7 @@ jobs:
         run: ./vendor/bin/pest --parallel --coverage-clover=coverage-php-${{ matrix.php }}.xml
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-php-${{ matrix.php }}
           path: coverage-php-${{ matrix.php }}.xml
@@ -327,7 +327,7 @@ jobs:
 
       - name: Upload Trivy scan summary artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-scan-summary
           path: trivy-summary.txt
@@ -350,7 +350,7 @@ jobs:
           ls -lh "${RUNNER_TEMP}/darsora-app.tar.gz"
 
       - name: Upload production image tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: darsora-app-image
           path: ${{ runner.temp }}/darsora-app.tar.gz
@@ -585,7 +585,7 @@ jobs:
 
       - name: Upload /internal/health/ready JSON artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: health-ready-json
           path: ${{ runner.temp }}/health-ready.json
