@@ -35,6 +35,9 @@ it('throws MissingTenantContext from requireOrganization when unset and tracks b
 });
 
 it('restores bypass state after callback completion or exception and records audit/security log', function (): void {
+    // Test security log fallback when AuditRecorder is not bound (before/without Audit binding)
+    app()->offsetUnset(AuditRecorder::class);
+
     $testHandler = new TestHandler;
     $monolog = Log::channel('security')->getLogger();
     if (method_exists($monolog, 'pushHandler')) {

@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Modules\Audit\Models\AuditLog;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Organization;
+use Tests\Support\Assertions\AuditAssertions;
 use Tests\Support\Assertions\TenantAssertions;
 use Tests\Support\InTenant;
 
+require_once __DIR__.'/Assertions/AuditAssertions.php';
 require_once __DIR__.'/Assertions/TenantAssertions.php';
 
 if (! function_exists('inTenant')) {
@@ -43,5 +46,15 @@ if (! function_exists('assertNotVisibleToOtherTenant')) {
         Branch|int|null $otherBranch = null,
     ): void {
         TenantAssertions::assertNotVisibleToOtherTenant($record, $otherOrganization, $otherBranch);
+    }
+}
+
+if (! function_exists('assertAudited')) {
+    function assertAudited(
+        string $action,
+        ?Model $model = null,
+        ?string $reason = null,
+    ): AuditLog {
+        return AuditAssertions::assertAudited($action, $model, $reason);
     }
 }
