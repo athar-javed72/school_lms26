@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'module' => 'شناخت',
+    'resources' => [
+        'user' => 'صارفین',
+        'role' => 'کردار',
+        'role_assignment' => 'کردار تقرریاں',
+        'permission_override' => 'اختیار اووررائیڈز',
+        'effective_permission' => 'مؤثر اختیارات',
+        'session' => 'سیشنز',
+        'api_token' => 'API ٹوکنز',
+        'trusted_device' => 'قابلِ اعتماد آلات',
+    ],
+    'actions' => [
+        'view' => 'دیکھیں',
+        'create' => 'بنائیں',
+        'update' => 'ترمیم',
+        'delete' => 'حذف',
+        'approve' => 'منظور',
+        'reject' => 'مسترد',
+        'export' => 'برآمد',
+        'import' => 'درآمد',
+        'print' => 'پرنٹ',
+        'assign' => 'تفویض',
+        'publish' => 'شائع',
+        'manage' => 'منظم',
+        'restore' => 'بحال',
+        'generate' => 'تیار کریں',
+        'mark' => 'نشان زد',
+        'submit' => 'جمع کرائیں',
+        'finalize' => 'حتمی',
+        'lock' => 'لاک',
+        'unlock' => 'کھولیں',
+        'convert' => 'تبدیل',
+        'issue' => 'جاری',
+        'verify' => 'تصدیق',
+        'reverse' => 'الٹ',
+        'process' => 'عمل',
+        'override_window' => 'ونڈو اووررائیڈ',
+        'update_protected' => 'محفوظ ترمیم',
+        'view_full' => 'مکمل دیکھیں',
+        'impersonate' => 'نمائندگی',
+    ],
+];

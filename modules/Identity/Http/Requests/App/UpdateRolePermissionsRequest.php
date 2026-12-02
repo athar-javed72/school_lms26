@@ -27,7 +27,18 @@ final class UpdateRolePermissionsRequest extends FormRequest
         return [
             'permissions' => ['required', 'array'],
             'permissions.*' => ['nullable', Rule::enum(VisibilityLevel::class)],
-            'reason' => ['required', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'reason.required' => __('identity::errors.reason_required'),
+            'reason.min' => __('identity::errors.reason_required'),
         ];
     }
 

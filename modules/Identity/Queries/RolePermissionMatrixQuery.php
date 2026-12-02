@@ -6,13 +6,19 @@ namespace Modules\Identity\Queries;
 
 use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\Role;
+use Modules\Identity\Support\PermissionCatalogLabels;
 use Modules\Identity\Support\PermissionRegistry;
 
 final class RolePermissionMatrixQuery
 {
     /**
      * @return array{
-     *     modules: array<string, array{resources: array<string, array{label: string, cells: array<string, array<string, mixed>>}>}>,
+     *     modules: array<string, array{
+     *         key: string,
+     *         label: string,
+     *         actions: list<string>,
+     *         resources: array<string, array{key: string, label: string, cells: array<string, array<string, mixed>>}>
+     *     }>,
      *     actions: list<string>,
      *     users_affected: int
      * }
@@ -31,17 +37,26 @@ final class RolePermissionMatrixQuery
             ->get()
             ->keyBy('permission_id');
 
-        $actions = PermissionRegistry::ALLOWED_ACTIONS;
-
+        $actionOrder = array_flip(PermissionRegistry::ALLOWED_ACTIONS);
         $grouped = [];
 
         foreach ($permissions as $permission) {
-            $module = strtoupper($permission->module);
+            $module = $permission->module;
             $resource = $permission->resource;
+
+            if (! isset($grouped[$module])) {
+                $grouped[$module] = [
+                    'key' => $module,
+                    'label' => PermissionCatalogLabels::module($module),
+                    'actions' => [],
+                    'resources' => [],
+                ];
+            }
 
             if (! isset($grouped[$module]['resources'][$resource])) {
                 $grouped[$module]['resources'][$resource] = [
-                    'label' => $permission->resource,
+                    'key' => $resource,
+                    'label' => PermissionCatalogLabels::resource($module, $resource),
                     'cells' => [],
                 ];
             }
@@ -52,6 +67,8 @@ final class RolePermissionMatrixQuery
             $row['cells'][$permission->action] = [
                 'permission_id' => $permission->id,
                 'key' => $permission->key,
+                'action' => $permission->action,
+                'action_label' => PermissionCatalogLabels::action($permission->action),
                 'granted' => $assignment !== null,
                 'visibility' => ($assignment !== null && $assignment->visibility !== null)
                     ? $assignment->visibility->value
@@ -61,12 +78,24 @@ final class RolePermissionMatrixQuery
                 'label' => $permission->localizedLabel(),
             ];
 
+            if (! in_array($permission->action, $grouped[$module]['actions'], true)) {
+                $grouped[$module]['actions'][] = $permission->action;
+            }
+
             unset($row);
         }
 
+        foreach ($grouped as &$moduleGroup) {
+            usort(
+                $moduleGroup['actions'],
+                static fn (string $left, string $right): int => ($actionOrder[$left] ?? 999) <=> ($actionOrder[$right] ?? 999),
+            );
+        }
+        unset($moduleGroup);
+
         return [
             'modules' => $grouped,
-            'actions' => $actions,
+            'actions' => PermissionRegistry::ALLOWED_ACTIONS,
             'users_affected' => $role->userAssignments()->whereNull('ends_on')->distinct('user_id')->count('user_id'),
         ];
     }
