@@ -161,22 +161,34 @@ if (app()->environment('local')) {
             ]);
         }
 
-        return match ($screen) {
-            'login' => view('identity::public.login', [
+        if ($screen === 'login') {
+            return view('identity::public.login', [
                 'organizationName' => $organization->display_name,
                 'platform' => false,
-            ]),
-            'otp-request' => view('identity::public.otp-request'),
-            'otp-verify' => view('identity::public.otp-verify', [
+            ]);
+        }
+
+        if ($screen === 'otp-request') {
+            return view('identity::public.otp-request');
+        }
+
+        if ($screen === 'otp-verify') {
+            return view('identity::public.otp-verify', [
                 'destination' => '+923001234567',
-            ]),
-            'password-request' => view('identity::public.password-request'),
-            'password-reset' => view('identity::public.password-reset', [
+            ]);
+        }
+
+        if ($screen === 'password-request') {
+            return view('identity::public.password-request');
+        }
+
+        if ($screen === 'password-reset') {
+            return view('identity::public.password-reset', [
                 'token' => 'screenshot-token',
-            ]),
-            'two-factor-challenge' => view('identity::public.two-factor-challenge'),
-            default => abort(404),
-        };
+            ]);
+        }
+
+        return view('identity::public.two-factor-challenge');
     })
         ->withoutMiddleware([ValidateCsrfToken::class])
         ->name('dev.p01_4');
