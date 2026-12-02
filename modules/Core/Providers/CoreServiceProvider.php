@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -26,8 +27,11 @@ use Modules\Core\Http\CspNonce;
 use Modules\Core\Http\Middleware\EnsureInternalNetwork;
 use Modules\Core\Routing\RouteMacros;
 use Modules\Core\Services\Formatting;
+use Modules\Core\Support\CorrelationId;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Registries\NavigationRegistryImpl;
+use Modules\Core\Support\TenantCache;
+use Modules\Core\Tenancy\TenantContext;
 
 final class CoreServiceProvider extends ModuleServiceProvider
 {
@@ -36,6 +40,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(CspNonce::class);
+        $this->app->singleton(TenantContext::class);
+        $this->app->singleton(TenantCache::class);
         $this->app->singleton(NavigationRegistry::class, NavigationRegistryImpl::class);
         $this->app->bind(VirusScanner::class, NullScanner::class);
     }
@@ -47,6 +53,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         BlueprintMacros::register();
         RouteMacros::register();
         $this->registerBladeDirectives();
+        $this->registerQueueTenantPayloadHook();
 
         Model::shouldBeStrict(! $this->app->isProduction());
 
@@ -76,6 +83,40 @@ final class CoreServiceProvider extends ModuleServiceProvider
     {
         Blade::directive('number', static function (string $expression): string {
             return '<?php echo \\'.Formatting::class."::renderNumber({$expression})->toHtml(); ?>";
+        });
+    }
+
+    private function registerQueueTenantPayloadHook(): void
+    {
+        Queue::createPayloadUsing(static function (?string $connection, ?string $queue, array $payload): array {
+            $command = $payload['data']['command'] ?? null;
+            if (is_object($command) && method_exists($command, 'captureTenantContext')) {
+                $command->captureTenantContext();
+            }
+
+            if (! app()->bound(TenantContext::class)) {
+                return [];
+            }
+
+            /** @var TenantContext $context */
+            $context = app(TenantContext::class);
+            if (! $context->hasOrganization()) {
+                return [];
+            }
+
+            return [
+                'darsora_tenant' => [
+                    'organization_id' => $context->organizationId,
+                    'organization_uuid' => $context->organizationUuid,
+                    'branch_id' => $context->activeBranchId,
+                    'allowed_branch_ids' => $context->allowedBranchIds,
+                    'user_id' => $context->userId,
+                    'correlation_id' => $context->correlationId ?? CorrelationId::current(),
+                    'locale' => $context->locale,
+                    'timezone' => $context->timezone,
+                    'read_only' => $context->readOnly,
+                ],
+            ];
         });
     }
 
