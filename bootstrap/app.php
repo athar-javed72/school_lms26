@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Core\Exceptions\ExceptionRenderer;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'auth' => Authenticate::class,
+            'idempotent' => CoreMw\IdempotencyGuard::class,
             'throttle' => ThrottleRequests::class,
         ]);
 
@@ -109,6 +111,7 @@ return Application::configure(basePath: dirname(__DIR__))
             StartSession::class,
             Authenticate::class,
             SubstituteBindings::class,
+            ValidateSignature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

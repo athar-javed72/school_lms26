@@ -18,7 +18,11 @@ class DomainRuleViolation extends RuntimeException
         protected readonly array $context = [],
         ?Throwable $previous = null,
     ) {
-        parent::__construct(__($this->translationKey, $this->context), 0, $previous);
+        $message = app()->bound('translator')
+            ? __($this->translationKey, $this->context)
+            : $this->errorCode;
+
+        parent::__construct($message, 0, $previous);
     }
 
     public function errorCode(): string
@@ -41,6 +45,8 @@ class DomainRuleViolation extends RuntimeException
 
     public function translatedMessage(): string
     {
-        return __($this->translationKey, $this->context);
+        return app()->bound('translator')
+            ? __($this->translationKey, $this->context)
+            : $this->errorCode;
     }
 }
