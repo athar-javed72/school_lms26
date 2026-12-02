@@ -76,7 +76,6 @@ final class AssignRole
             );
 
             $assignment = UserRoleAssignment::query()->create([
-                'organization_id' => $organizationId,
                 'user_id' => $target->id,
                 'role_id' => $role->id,
                 'scope_type' => $scopeType,

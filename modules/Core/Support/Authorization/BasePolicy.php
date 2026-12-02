@@ -22,7 +22,7 @@ abstract class BasePolicy
     {
         $branchId = $this->recordBranchId($record);
 
-        if (! $this->permissions->can($user, $key, $branchId, $record)) {
+        if (! $this->permissions->can($user, $key, $branchId)) {
             return false;
         }
 

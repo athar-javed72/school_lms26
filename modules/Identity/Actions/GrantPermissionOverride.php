@@ -72,7 +72,6 @@ final class GrantPermissionOverride
             $organizationId = (int) $target->organization_id;
 
             $override = UserPermissionOverride::query()->create([
-                'organization_id' => $organizationId,
                 'user_id' => $target->id,
                 'permission_id' => $permission->id,
                 'effect' => $effect,
