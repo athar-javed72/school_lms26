@@ -13,7 +13,7 @@
         <a href="?locale=ur" class="underline-offset-2 hover:underline" @if(app()->getLocale() === 'ur') aria-current="true" @endif>اردو</a>
     </x-slot:localeSwitch>
 
-    <h2 class="text-lg font-semibold text-ink">{{ __('identity::auth.login.heading') }}</h2>
+    <h2 class="break-words text-lg font-semibold text-ink">{{ __('identity::auth.login.heading') }}</h2>
 
     @if (session('status'))
         <x-ui.alert tone="success" class="mt-4">{{ session('status') }}</x-ui.alert>

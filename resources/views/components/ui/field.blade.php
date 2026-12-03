@@ -14,14 +14,14 @@
     $describedBy = trim(implode(' ', array_filter([$helpId, $errorId])));
 @endphp
 
-<div {{ $attributes->merge(['class' => $inline ? 'flex items-start justify-between gap-4' : 'flex flex-col gap-1.5']) }}>
+<div {{ $attributes->merge(['class' => $inline ? 'flex min-w-0 w-full items-start justify-between gap-4' : 'flex min-w-0 w-full flex-col gap-1.5']) }}>
     @if ($label)
         <x-ui.label :for="$fieldId" :required="$required">
             {{ $label }}
         </x-ui.label>
     @endif
 
-    <div>
+    <div class="min-w-0 w-full">
         {{ $slot }}
     </div>
 

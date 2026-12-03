@@ -112,8 +112,14 @@ PHP;
         $numbers = [];
         foreach ($processes as $process) {
             $process->wait();
-            expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
-            $numbers[] = trim($process->getOutput());
+            $combined = trim($process->getErrorOutput()."\n".$process->getOutput());
+            expect($process->isSuccessful())->toBeTrue($combined);
+
+            $number = trim($process->getOutput());
+            // Refuse treating SQL/exception dumps as allocated numbers (e.g. deadlock text on stdout).
+            expect($number)->toMatch('/^ALPHA-B1-2026-\d{6}$/')
+                ->and($process->getExitCode())->toBe(0);
+            $numbers[] = $number;
         }
 
         sort($numbers);

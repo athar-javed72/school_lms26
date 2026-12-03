@@ -32,7 +32,7 @@
     );
 @endphp
 
-<div @class(['flex flex-col gap-1.5' => (bool) $label])>
+<div @class(['flex w-full min-w-0 flex-col gap-1.5' => (bool) $label, 'w-full min-w-0' => ! $label])>
     @if ($label)
         <x-ui.label :for="$resolvedId" :required="$required">
             {{ $label }}
@@ -40,7 +40,7 @@
     @endif
 
     <div
-        class="relative flex items-center"
+        class="relative flex min-w-0 w-full items-center"
         @if ($isPassword) x-data="passwordReveal" @endif
     >
         @if ($prefix)
@@ -65,7 +65,7 @@
             @if ($disabled) disabled @endif
             @if ($required) required @endif
             {{ $attributes->merge([
-                'class' => "w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus {$stateClasses} {$inputPadding}",
+                'class' => "box-border max-w-full min-w-0 w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus {$stateClasses} {$inputPadding}",
             ]) }}
         />
 

@@ -80,28 +80,42 @@ final class NumberingService
 
         $resolvedPeriodKey = $periodKey ?? $this->resolvePeriodKey($definition->resetPolicy, $targetDate, $fyStartMonth);
 
-        $sequence = $this->lockOrCreateSequence(
-            organizationId: $organizationId,
-            sequenceKey: $sequenceKey,
-            scope: $scope,
-            periodKey: $resolvedPeriodKey,
-            definition: $definition,
-            userId: $context->userId,
+        // Serialize allocators for the same sequence across connections so concurrent
+        // insertOrIgnore + SELECT FOR UPDATE races cannot deadlock (MySQL 1213).
+        $advisoryLock = $this->advisoryLockName(
+            $organizationId,
+            $sequenceKey,
+            $scope,
+            $resolvedPeriodKey,
         );
+        $this->acquireAdvisoryLock($advisoryLock);
 
-        $currentValue = $sequence->next_value;
-        $sequence->next_value = $currentValue + 1;
-        $sequence->updated_by = $context->userId;
-        $sequence->save();
+        try {
+            $sequence = $this->lockOrCreateSequence(
+                organizationId: $organizationId,
+                sequenceKey: $sequenceKey,
+                scope: $scope,
+                periodKey: $resolvedPeriodKey,
+                definition: $definition,
+                userId: $context->userId,
+            );
 
-        return $this->formatNumber(
-            format: $sequence->format,
-            defaultPadding: $sequence->padding,
-            value: $currentValue,
-            date: $targetDate,
-            fyStartMonth: $fyStartMonth,
-            codes: $codes,
-        );
+            $currentValue = $sequence->next_value;
+            $sequence->next_value = $currentValue + 1;
+            $sequence->updated_by = $context->userId;
+            $sequence->save();
+
+            return $this->formatNumber(
+                format: $sequence->format,
+                defaultPadding: $sequence->padding,
+                value: $currentValue,
+                date: $targetDate,
+                fyStartMonth: $fyStartMonth,
+                codes: $codes,
+            );
+        } finally {
+            $this->releaseAdvisoryLock($advisoryLock);
+        }
     }
 
     private function lockOrCreateSequence(
@@ -120,37 +134,79 @@ final class NumberingService
             'period_key' => $periodKey,
         ];
 
-        $existing = NumberingSequence::query()
+        /** @var NumberingSequence|null $locked */
+        $locked = NumberingSequence::query()
             ->where($criteria)
-            ->exists();
+            ->lockForUpdate()
+            ->first();
 
-        if (! $existing) {
-            $now = now();
-            NumberingSequence::query()->insertOrIgnore([
-                'organization_id' => $organizationId,
-                'sequence_key' => $sequenceKey,
-                'scope_type' => $scope->type->value,
-                'scope_id' => $scope->id,
-                'period_key' => $periodKey,
-                'format' => $definition->format,
-                'next_value' => 1,
-                'padding' => $definition->padding,
-                'is_gapless' => $definition->isGapless,
-                'reset_policy' => $definition->resetPolicy->value,
-                'created_by' => $userId,
-                'updated_by' => $userId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+        if ($locked !== null) {
+            return $locked;
         }
 
-        /** @var NumberingSequence $locked */
-        $locked = NumberingSequence::query()
+        $now = now();
+        NumberingSequence::query()->insertOrIgnore([
+            'organization_id' => $organizationId,
+            'sequence_key' => $sequenceKey,
+            'scope_type' => $scope->type->value,
+            'scope_id' => $scope->id,
+            'period_key' => $periodKey,
+            'format' => $definition->format,
+            'next_value' => 1,
+            'padding' => $definition->padding,
+            'is_gapless' => $definition->isGapless,
+            'reset_policy' => $definition->resetPolicy->value,
+            'created_by' => $userId,
+            'updated_by' => $userId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        /** @var NumberingSequence $created */
+        $created = NumberingSequence::query()
             ->where($criteria)
             ->lockForUpdate()
             ->firstOrFail();
 
-        return $locked;
+        return $created;
+    }
+
+    private function advisoryLockName(
+        int $organizationId,
+        string $sequenceKey,
+        ScopeRef $scope,
+        string $periodKey,
+    ): string {
+        // MySQL GET_LOCK names are capped at 64 characters.
+        $raw = implode(':', [
+            'nsq',
+            (string) $organizationId,
+            $sequenceKey,
+            $scope->type->value,
+            (string) $scope->id,
+            $periodKey,
+        ]);
+
+        return strlen($raw) <= 64 ? $raw : 'nsq:'.hash('sha256', $raw);
+    }
+
+    private function acquireAdvisoryLock(string $name): void
+    {
+        $row = DB::selectOne('select get_lock(?, 10) as acquired', [$name]);
+        $acquired = (int) ($row->acquired ?? 0);
+
+        if ($acquired !== 1) {
+            throw new DomainRuleViolation(
+                errorCode: 'core.numbering_lock_timeout',
+                translationKey: 'core::errors.numbering_lock_timeout',
+                context: ['lock' => $name],
+            );
+        }
+    }
+
+    private function releaseAdvisoryLock(string $name): void
+    {
+        DB::selectOne('select release_lock(?) as released', [$name]);
     }
 
     /**
