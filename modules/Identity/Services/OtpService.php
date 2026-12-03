@@ -11,8 +11,11 @@ use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Contracts\OtpDelivery;
 use Modules\Identity\Enums\OtpChannel;
 use Modules\Identity\Enums\OtpPurpose;
+use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\OneTimePassword;
 use Modules\Identity\Models\User;
+use Modules\Organization\Enums\OrganizationStatus;
+use Modules\Organization\Models\Organization;
 
 final class OtpService
 {
@@ -42,6 +45,13 @@ final class OtpService
         $normalizedDestination = $this->normalizeDestination($destination);
         $resolvedChannel = $channel ?? $this->detectChannel($normalizedDestination);
         $now = CarbonImmutable::now();
+
+        if ($user !== null && ! $this->mayReceiveOtp($user)) {
+            return [
+                'issued' => false,
+                'retry_after' => null,
+            ];
+        }
 
         $recent = OneTimePassword::query()
             ->where('destination', $normalizedDestination)
@@ -84,7 +94,7 @@ final class OtpService
             'channel' => $resolvedChannel,
             'destination' => $normalizedDestination,
             'purpose' => $purpose,
-            'code_hash' => $this->hashCode($code),
+            'code_hash' => $this->hashCode($normalizedDestination, $purpose, $code),
             'attempts' => 0,
             'expires_at' => $now->addMinutes(self::TTL_MINUTES),
             'consumed_at' => null,
@@ -136,7 +146,7 @@ final class OtpService
             $otp->attempts++;
             $otp->save();
 
-            if (! hash_equals($otp->code_hash, $this->hashCode($normalizedCode))) {
+            if (! hash_equals($otp->code_hash, $this->hashCode($normalizedDestination, $purpose, $normalizedCode))) {
                 return false;
             }
 
@@ -158,14 +168,44 @@ final class OtpService
             ->delete();
     }
 
+    public function hashCode(string $destination, OtpPurpose $purpose, string $code): string
+    {
+        $normalizedDestination = $this->normalizeDestination($destination);
+        $normalizedCode = preg_replace('/\s+/', '', trim($code)) ?? '';
+        $payload = $normalizedDestination.'|'.$purpose->value.'|'.$normalizedCode;
+
+        return hash_hmac('sha256', $payload, $this->otpPepper());
+    }
+
+    private function mayReceiveOtp(User $user): bool
+    {
+        if ($user->status !== UserStatus::Active || $user->deactivated_at !== null) {
+            return false;
+        }
+
+        if ($user->organization_id === null) {
+            return true;
+        }
+
+        $organization = Organization::query()->find($user->organization_id);
+        if ($organization === null) {
+            return false;
+        }
+
+        return $organization->status !== OrganizationStatus::Suspended
+            && $organization->status !== OrganizationStatus::Archived;
+    }
+
+    private function otpPepper(): string
+    {
+        $appKey = (string) config('app.key');
+
+        return hash_hmac('sha256', 'identity.otp', $appKey);
+    }
+
     private function generateCode(): string
     {
         return str_pad((string) random_int(0, 999999), self::CODE_LENGTH, '0', STR_PAD_LEFT);
-    }
-
-    private function hashCode(string $code): string
-    {
-        return hash('sha256', $code);
     }
 
     private function normalizeDestination(string $destination): string

@@ -43,8 +43,8 @@
                 @endforeach
             </select>
         </x-ui.field>
-        <x-ui.field :label="__('ui.reason')">
-            <x-ui.input name="reason" required />
+        <x-ui.field :label="__('ui.reason')" for="override_reason">
+            <x-ui.input name="reason" id="override_reason" required />
         </x-ui.field>
         <div class="md:col-span-2">
             <x-ui.button type="submit" variant="primary">{{ __('ui.confirm') }}</x-ui.button>

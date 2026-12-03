@@ -14,6 +14,7 @@ use Modules\Identity\Enums\OtpChannel;
 use Modules\Identity\Http\Requests\Auth\PasswordResetRequestRequest;
 use Modules\Identity\Http\Requests\Auth\PasswordResetSubmitRequest;
 use Modules\Identity\Notifications\PasswordResetMail;
+use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
 use Modules\Identity\Services\OrganizationPasswordBroker;
 use Modules\Identity\Services\UserLookupByDestination;
 use Modules\Identity\Support\AuthRoutes;
@@ -23,6 +24,7 @@ final class PasswordResetController extends Controller
     public function __construct(
         private readonly OrganizationPasswordBroker $broker,
         private readonly UserLookupByDestination $userLookup,
+        private readonly ApplyPasswordChangeSideEffects $passwordChangeSideEffects,
     ) {}
 
     public function showRequest(): View
@@ -81,7 +83,11 @@ final class PasswordResetController extends Controller
         ])->save();
 
         $this->broker->markUsed($token);
-        $this->broker->invalidateForUser($user);
+        $this->passwordChangeSideEffects->handle(
+            user: $user,
+            keepSessionId: null,
+            portal: $this->isPlatformHost($request) ? 'platform' : 'app',
+        );
 
         return redirect()
             ->route(AuthRoutes::loginRouteName($request))

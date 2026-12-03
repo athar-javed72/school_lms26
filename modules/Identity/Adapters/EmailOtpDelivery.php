@@ -10,6 +10,7 @@ use Modules\Identity\Enums\OtpChannel;
 use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Models\User;
 use Modules\Identity\Notifications\OtpMail;
+use Modules\Identity\Notifications\PasswordChangedMail;
 
 final class EmailOtpDelivery implements OtpDelivery
 {
@@ -21,6 +22,12 @@ final class EmailOtpDelivery implements OtpDelivery
         ?User $user = null,
     ): void {
         if ($channel !== OtpChannel::Email) {
+            return;
+        }
+
+        if ($purpose === OtpPurpose::PasswordChanged) {
+            Mail::to($destination)->send(new PasswordChangedMail($user));
+
             return;
         }
 

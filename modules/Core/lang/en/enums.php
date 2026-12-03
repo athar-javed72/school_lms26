@@ -9,6 +9,7 @@ return [
         'logout' => 'Logout',
         'lockout' => 'Account Locked Out',
         'password_reset' => 'Password Reset',
+        'password_changed' => 'Password Changed',
         'two_factor_failed' => 'Two-Factor Verification Failed',
         'tenant_mismatch' => 'Tenant Mismatch',
         'impersonation_started' => 'Impersonation Started',

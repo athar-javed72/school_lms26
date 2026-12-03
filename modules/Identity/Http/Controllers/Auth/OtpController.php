@@ -12,6 +12,7 @@ use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Http\Requests\Auth\OtpRequestRequest;
 use Modules\Identity\Http\Requests\Auth\OtpVerifyRequest;
+use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
 use Modules\Identity\Services\CompleteAuthenticatedSession;
 use Modules\Identity\Services\DeviceTokenCookie;
 use Modules\Identity\Services\HomeRedirector;
@@ -28,6 +29,7 @@ final class OtpController extends Controller
         private readonly CompleteAuthenticatedSession $completeSession,
         private readonly DeviceTokenCookie $deviceTokenCookie,
         private readonly HomeRedirector $homeRedirector,
+        private readonly ApplyPasswordChangeSideEffects $passwordChangeSideEffects,
     ) {}
 
     public function showRequest(): View
@@ -91,12 +93,25 @@ final class OtpController extends Controller
 
         $user->forceFill($updates)->save();
 
+        $portal = $platformHost ? 'platform' : 'app';
+
         if ($request->boolean('login_after')) {
             $deviceToken = $this->completeSession->complete($request, $user);
+            $this->passwordChangeSideEffects->handle(
+                user: $user,
+                keepSessionId: $request->session()->getId(),
+                portal: $portal,
+            );
             $redirect = redirect()->intended($this->homeRedirector->url($user));
 
             return $redirect->withCookie($this->deviceTokenCookie->makeCookie($deviceToken));
         }
+
+        $this->passwordChangeSideEffects->handle(
+            user: $user,
+            keepSessionId: null,
+            portal: $portal,
+        );
 
         return redirect()
             ->route(AuthRoutes::loginRouteName($request))

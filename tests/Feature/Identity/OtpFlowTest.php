@@ -11,6 +11,7 @@ use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Models\OneTimePassword;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\OtpService;
+use Modules\Organization\Enums\OrganizationStatus;
 use Tests\Support\CaptureOtpDelivery;
 use Tests\Support\TwoTenantFixture;
 
@@ -67,7 +68,7 @@ it('verifies an OTP once and rejects expired or over-attempt codes', function ()
         'channel' => OtpChannel::Email,
         'destination' => $destination,
         'purpose' => OtpPurpose::Activation,
-        'code_hash' => hash('sha256', '111111'),
+        'code_hash' => $otp->hashCode($destination, OtpPurpose::Activation, '111111'),
         'attempts' => 0,
         'expires_at' => CarbonImmutable::now()->subMinute(),
         'consumed_at' => null,
@@ -83,7 +84,7 @@ it('verifies an OTP once and rejects expired or over-attempt codes', function ()
         'channel' => OtpChannel::Email,
         'destination' => 'maxed@alpha.darsora.test',
         'purpose' => OtpPurpose::Activation,
-        'code_hash' => hash('sha256', '222222'),
+        'code_hash' => $otp->hashCode('maxed@alpha.darsora.test', OtpPurpose::Activation, '222222'),
         'attempts' => OtpService::MAX_ATTEMPTS,
         'expires_at' => CarbonImmutable::now()->addMinutes(3),
         'consumed_at' => null,
@@ -120,4 +121,47 @@ it('enforces resend and hourly OTP send limits', function (): void {
         ->toThrow(DomainRuleViolation::class);
 
     CarbonImmutable::setTestNow();
+});
+
+it('stores distinct HMAC hashes for the same code on different destinations', function (): void {
+    /** @var OtpService $otp */
+    $otp = app(OtpService::class);
+
+    $hashA = $otp->hashCode('one@example.test', OtpPurpose::Activation, '123456');
+    $hashB = $otp->hashCode('two@example.test', OtpPurpose::Activation, '123456');
+
+    expect($hashA)->not->toBe($hashB)
+        ->and($hashA)->toHaveLength(64);
+});
+
+it('skips OTP delivery for inactive users and suspended organizations with a uniform response', function (): void {
+    $fixture = TwoTenantFixture::create();
+    $host = $fixture->tenantA['domain']->domain;
+
+    $inactive = User::factory()->inOrganization($fixture->orgA)->inactive()->create([
+        'email' => 'inactive-otp@alpha.darsora.test',
+    ]);
+
+    $this->get("http://{$host}/otp");
+    $inactiveResponse = $this->post("http://{$host}/otp", ['destination' => (string) $inactive->email]);
+    $unknownResponse = $this->post("http://{$host}/otp", ['destination' => 'ghost-skip@alpha.darsora.test']);
+
+    $inactiveResponse->assertRedirect(route('auth.otp.verify.show', absolute: false))
+        ->assertSessionHas('status', __('identity::auth.otp.sent'));
+    $unknownResponse->assertRedirect(route('auth.otp.verify.show', absolute: false))
+        ->assertSessionHas('status', __('identity::auth.otp.sent'));
+
+    expect($this->captureOtp->sent)->toHaveCount(0);
+
+    $fixture->orgA->forceFill(['status' => OrganizationStatus::Suspended])->save();
+    $activeOnSuspended = User::factory()->inOrganization($fixture->orgA)->create([
+        'email' => 'active-on-suspended@alpha.darsora.test',
+    ]);
+
+    $this->captureOtp->reset();
+    $this->post("http://{$host}/otp", ['destination' => (string) $activeOnSuspended->email])
+        ->assertRedirect(route('auth.otp.verify.show', absolute: false))
+        ->assertSessionHas('status', __('identity::auth.otp.sent'));
+
+    expect($this->captureOtp->sent)->toHaveCount(0);
 });

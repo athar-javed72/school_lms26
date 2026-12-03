@@ -133,15 +133,15 @@ final class AuthenticateUser
 
     private function recordFailure(User $user, string $identifier, bool $isPlatformHost): void
     {
-        $user->failed_login_count = (int) $user->failed_login_count + 1;
-
-        $windowStart = CarbonImmutable::now()->subMinutes(15);
-        $recentFailures = (int) $user->failed_login_count;
+        $recentFailures = (int) $user->failed_login_count + 1;
+        $updates = [
+            'failed_login_count' => $recentFailures,
+        ];
 
         if ($recentFailures >= 10) {
-            $user->locked_until = CarbonImmutable::now()->addMinutes(15);
-            $user->status = UserStatus::Locked;
-            $user->save();
+            $updates['locked_until'] = CarbonImmutable::now()->addMinutes(15);
+            $updates['status'] = UserStatus::Locked;
+            $user->forceFill($updates)->save();
 
             $this->loginEventRecorder->record(new LoginEventEntry(
                 event: LoginEventType::Lockout,
@@ -161,14 +161,12 @@ final class AuthenticateUser
                 );
             }
 
-            $minutes = 15;
-
             throw ValidationException::withMessages([
-                'identifier' => [__('identity::auth.locked', ['minutes' => $minutes])],
+                'identifier' => [__('identity::auth.locked', ['minutes' => 15])],
             ]);
         }
 
-        $user->save();
+        $user->forceFill($updates)->save();
     }
 
     private function isPlatformHost(Request $request): bool

@@ -16,4 +16,10 @@ return [
         'action' => 'Reset password',
         'footer' => 'If you did not request a reset, you can ignore this email.',
     ],
+    'password_changed' => [
+        'subject' => 'Your :product password was changed',
+        'heading' => 'Password changed',
+        'body' => 'Your password was changed. If you did not make this change, reset your password immediately and contact support.',
+        'footer' => 'This is a security notice from :product.',
+    ],
 ];

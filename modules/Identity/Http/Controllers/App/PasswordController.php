@@ -9,14 +9,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Modules\Identity\Http\Requests\App\UpdatePasswordRequest;
 use Modules\Identity\Models\User;
-use Modules\Identity\Queries\SessionAdminRepository;
-use Modules\Identity\Services\OrganizationPasswordBroker;
+use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
 
 final class PasswordController extends Controller
 {
     public function __construct(
-        private readonly OrganizationPasswordBroker $broker,
-        private readonly SessionAdminRepository $sessions,
+        private readonly ApplyPasswordChangeSideEffects $passwordChangeSideEffects,
     ) {}
 
     public function edit(): View
@@ -42,11 +40,11 @@ final class PasswordController extends Controller
             'password_changed_at' => CarbonImmutable::now(),
         ])->save();
 
-        $this->broker->invalidateForUser($user);
-
-        if ($request->boolean('logout_other_sessions')) {
-            $this->sessions->deleteOtherSessionsForUser((int) $user->id, $request->session()->getId());
-        }
+        $this->passwordChangeSideEffects->handle(
+            user: $user,
+            keepSessionId: $request->session()->getId(),
+            portal: 'app',
+        );
 
         return back()->with('toast', __('identity::screens.password.updated'));
     }

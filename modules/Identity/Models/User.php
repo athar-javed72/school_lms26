@@ -93,16 +93,8 @@ final class User extends Authenticatable
         'locale',
         'status',
         'must_change_password',
-        'email_verified_at',
-        'mobile_verified_at',
-        'failed_login_count',
-        'locked_until',
-        'password_changed_at',
-        'last_login_at',
-        'last_login_ip',
         'preferred_branch_id',
         'preferred_portal',
-        'deactivated_at',
     ];
 
     /**

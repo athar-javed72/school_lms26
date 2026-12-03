@@ -8,11 +8,13 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
 use Modules\Identity\Models\User;
+use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
 
 final class ForcePasswordChange
 {
     public function __construct(
         private readonly AuditRecorder $auditRecorder,
+        private readonly ApplyPasswordChangeSideEffects $passwordChangeSideEffects,
     ) {}
 
     public function execute(User $target, ?string $reason = null): User
@@ -38,6 +40,12 @@ final class ForcePasswordChange
                     'organization_id' => $target->organization_id,
                 ],
             ));
+
+            $this->passwordChangeSideEffects->handle(
+                user: $target,
+                keepSessionId: null,
+                portal: 'app',
+            );
 
             return $target->fresh() ?? $target;
         });

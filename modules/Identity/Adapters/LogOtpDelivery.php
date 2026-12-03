@@ -35,6 +35,17 @@ final class LogOtpDelivery implements OtpDelivery
             $this->emailDelivery->send($destination, $code, $purpose, $channel, $user);
         }
 
+        if ($purpose === OtpPurpose::PasswordChanged) {
+            Log::channel('security')->info('[DEV-ONLY] Password changed notice', [
+                'destination' => $destination,
+                'purpose' => $purpose->value,
+                'channel' => $channel->value,
+                'user_id' => $user?->id,
+            ]);
+
+            return;
+        }
+
         Log::channel('security')->info('[DEV-ONLY] OTP issued', [
             'destination' => $destination,
             'purpose' => $purpose->value,
