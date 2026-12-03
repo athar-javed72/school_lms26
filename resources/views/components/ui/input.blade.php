@@ -9,6 +9,8 @@
     'invalid' => false,
     'readonly' => false,
     'disabled' => false,
+    'label' => null,
+    'required' => false,
 ])
 
 @php
@@ -30,48 +32,57 @@
     );
 @endphp
 
-<div
-    class="relative flex items-center"
-    @if ($isPassword) x-data="passwordReveal" @endif
->
-    @if ($prefix)
-        <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-sm text-ink-muted">
-            {{ $prefix }}
-        </span>
+<div @class(['flex w-full min-w-0 flex-col gap-1.5' => (bool) $label, 'w-full min-w-0' => ! $label])>
+    @if ($label)
+        <x-ui.label :for="$resolvedId" :required="$required">
+            {{ $label }}
+        </x-ui.label>
     @endif
 
-    <input
-        @if ($resolvedId) id="{{ $resolvedId }}" @endif
-        @if ($name) name="{{ $name }}" @endif
-        @if ($isPassword)
-            type="password"
-            x-bind:type="inputType"
-        @else
-            type="{{ $type }}"
+    <div
+        class="relative flex min-w-0 w-full items-center"
+        @if ($isPassword) x-data="passwordReveal" @endif
+    >
+        @if ($prefix)
+            <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-sm text-ink-muted">
+                {{ $prefix }}
+            </span>
         @endif
-        @if ($resolvedDir) dir="{{ $resolvedDir }}" @endif
-        @if ($inputmode) inputmode="{{ $inputmode }}" @endif
-        @if ($invalid) aria-invalid="true" @endif
-        @if ($readonly) readonly @endif
-        @if ($disabled) disabled @endif
-        {{ $attributes->merge([
-            'class' => "w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus {$stateClasses} {$inputPadding}",
-        ]) }}
-    />
 
-    @if ($isPassword)
-        <button
-            type="button"
-            x-on:click="toggle"
-            class="absolute inset-y-0 end-0 flex items-center px-3 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus rounded-e-md"
-            aria-label="{{ __('ui.toggle_password') }}"
-        >
-            <span x-show="isHidden"><x-ui.icon name="eye" size="size-4" /></span>
-            <span x-show="isVisible" x-cloak><x-ui.icon name="eye-off" size="size-4" /></span>
-        </button>
-    @elseif ($suffix)
-        <span class="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-3 text-sm text-ink-muted">
-            {{ $suffix }}
-        </span>
-    @endif
+        <input
+            @if ($resolvedId) id="{{ $resolvedId }}" @endif
+            @if ($name) name="{{ $name }}" @endif
+            @if ($isPassword)
+                type="password"
+                x-bind:type="inputType"
+            @else
+                type="{{ $type }}"
+            @endif
+            @if ($resolvedDir) dir="{{ $resolvedDir }}" @endif
+            @if ($inputmode) inputmode="{{ $inputmode }}" @endif
+            @if ($invalid) aria-invalid="true" @endif
+            @if ($readonly) readonly @endif
+            @if ($disabled) disabled @endif
+            @if ($required) required @endif
+            {{ $attributes->merge([
+                'class' => "box-border max-w-full min-w-0 w-full h-11 md:h-10 rounded-md border py-2 text-base md:text-sm placeholder:text-ink-subtle shadow-xs transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus {$stateClasses} {$inputPadding}",
+            ]) }}
+        />
+
+        @if ($isPassword)
+            <button
+                type="button"
+                x-on:click="toggle"
+                class="absolute inset-y-0 end-0 flex items-center px-3 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus rounded-e-md"
+                aria-label="{{ __('ui.toggle_password') }}"
+            >
+                <span x-show="isHidden"><x-ui.icon name="eye" size="size-4" /></span>
+                <span x-show="isVisible" x-cloak><x-ui.icon name="eye-off" size="size-4" /></span>
+            </button>
+        @elseif ($suffix)
+            <span class="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-3 text-sm text-ink-muted">
+                {{ $suffix }}
+            </span>
+        @endif
+    </div>
 </div>

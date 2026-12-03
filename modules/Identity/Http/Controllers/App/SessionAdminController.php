@@ -18,7 +18,7 @@ final class SessionAdminController extends Controller
 {
     public function index(IndexSessionAdminRequest $request, SessionAdminListQuery $query): View
     {
-        return view('identity::app.sessions.index', [
+        return view('identity::app.sessions-admin.index', [
             'sessions' => $query->paginate(),
         ]);
     }

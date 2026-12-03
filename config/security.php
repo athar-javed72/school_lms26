@@ -62,4 +62,26 @@ return [
         'include_subdomains' => (bool) env('SECURITY_HSTS_INCLUDE_SUBDOMAINS', true),
         'preload' => (bool) env('SECURITY_HSTS_PRELOAD', true),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Session idle and absolute lifetimes (DEC-189)
+    |--------------------------------------------------------------------------
+    |
+    | Idle timeout defaults per audience. Organization settings may only
+    | tighten these values. Guardian and student defaults are applied when
+    | those portals ship in PH-04.
+    |
+    */
+    'session' => [
+        'idle_minutes' => [
+            'staff' => (int) env('SECURITY_SESSION_IDLE_STAFF', 30),
+            'sensitive' => (int) env('SECURITY_SESSION_IDLE_SENSITIVE', 15),
+            'platform' => (int) env('SECURITY_SESSION_IDLE_PLATFORM', 15),
+        ],
+        'absolute_hours' => [
+            'staff' => (int) env('SECURITY_SESSION_ABSOLUTE_STAFF', 12),
+            'platform' => (int) env('SECURITY_SESSION_ABSOLUTE_PLATFORM', 8),
+        ],
+    ],
 ];

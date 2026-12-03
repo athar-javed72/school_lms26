@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use Illuminate\Support\Facades\Artisan;
 use InvalidArgumentException;
+use Laravel\Fortify\Fortify;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Tenancy\Tenancy;
@@ -93,7 +94,19 @@ final class ActsAsRole
             $context->activeBranchId = $user->preferred_branch_id ?? $context->allowedBranchIds[0];
         }
 
-        test()->actingAs($user);
+        // Sensitive-permission roles require confirmed 2FA (DEC-63). Enrol a Fortify-encrypted
+        // test secret and mark the session so portal middleware does not redirect to setup/challenge.
+        if (($user->attributes['two_factor_secret'] ?? null) === null) {
+            $encrypter = Fortify::currentEncrypter();
+            $user->forceFill([
+                'two_factor_secret' => $encrypter->encrypt('test-two-factor-secret'),
+                'two_factor_recovery_codes' => $encrypter->encrypt(json_encode(['RECOVERY-TEST-1'], JSON_THROW_ON_ERROR)),
+                'two_factor_confirmed_at' => now(),
+            ])->save();
+            $user->refresh();
+        }
+
+        test()->withSession(['auth.two_factor_confirmed' => true])->actingAs($user);
 
         return $user;
     }

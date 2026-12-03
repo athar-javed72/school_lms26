@@ -10,11 +10,11 @@
     </x-ui.page-header>
 
     <form method="get" class="mb-6 grid gap-3 md:grid-cols-4">
-        <x-ui.field :label="__('identity::screens.users.search')">
-            <x-ui.input name="search" :value="$filters['search'] ?? ''" />
+        <x-ui.field :label="__('identity::screens.users.search')" for="search">
+            <x-ui.input name="search" id="search" :value="$filters['search'] ?? ''" />
         </x-ui.field>
-        <x-ui.field :label="__('identity::screens.users.status')">
-            <select name="status" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+        <x-ui.field :label="__('identity::screens.users.status')" for="status">
+            <select name="status" id="status" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
                 <option value="">{{ __('ui.not_set') }}</option>
                 @foreach (\Modules\Identity\Enums\UserStatus::cases() as $status)
                     <option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>
@@ -23,8 +23,8 @@
                 @endforeach
             </select>
         </x-ui.field>
-        <x-ui.field :label="__('identity::screens.users.role')">
-            <select name="role_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+        <x-ui.field :label="__('identity::screens.users.role')" for="role_uuid">
+            <select name="role_uuid" id="role_uuid" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
                 <option value="">{{ __('ui.not_set') }}</option>
                 @foreach ($roles as $role)
                     <option value="{{ $role->uuid }}" @selected(($filters['role_uuid'] ?? '') === $role->uuid)>

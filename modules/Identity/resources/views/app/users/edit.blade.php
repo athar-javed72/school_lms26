@@ -5,8 +5,8 @@
         @csrf
         @method('PUT')
         @include('identity::app.users.partials.form-fields', ['user' => $user, 'branches' => $branches])
-        <x-ui.field :label="__('identity::screens.roles.reason')">
-            <x-ui.input name="reason" />
+        <x-ui.field :label="__('identity::screens.roles.reason')" for="reason">
+            <x-ui.input name="reason" id="reason" />
         </x-ui.field>
         <x-ui.button type="submit" variant="primary">{{ __('ui.confirm') }}</x-ui.button>
     </form>

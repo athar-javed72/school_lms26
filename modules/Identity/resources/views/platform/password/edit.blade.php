@@ -1,0 +1,1 @@
+@include('identity::app.password.edit', ['portal' => 'platform'])

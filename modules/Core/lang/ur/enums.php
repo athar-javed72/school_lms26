@@ -9,6 +9,7 @@ return [
         'logout' => 'لاگ آؤٹ',
         'lockout' => 'اکاؤنٹ عارضی طور پر بند',
         'password_reset' => 'پاس ورڈ ری سیٹ',
+        'password_changed' => 'پاس ورڈ تبدیل ہوا',
         'two_factor_failed' => 'دو مرحلہ تصدیق ناکام',
         'tenant_mismatch' => 'ٹیننٹ عدم مطابقت',
         'impersonation_started' => 'سپورٹ رسائی شروع',

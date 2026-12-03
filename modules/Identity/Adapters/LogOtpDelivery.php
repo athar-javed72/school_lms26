@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Adapters;
+
+use Illuminate\Support\Facades\Log;
+use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Identity\Contracts\OtpDelivery;
+use Modules\Identity\Enums\OtpChannel;
+use Modules\Identity\Enums\OtpPurpose;
+use Modules\Identity\Models\User;
+
+final class LogOtpDelivery implements OtpDelivery
+{
+    public function __construct(
+        private readonly EmailOtpDelivery $emailDelivery,
+    ) {}
+
+    public function send(
+        string $destination,
+        string $code,
+        OtpPurpose $purpose,
+        OtpChannel $channel,
+        ?User $user = null,
+    ): void {
+        if (app()->environment('production')) {
+            throw new DomainRuleViolation(
+                errorCode: 'identity.otp_log_delivery_forbidden',
+                translationKey: 'identity::errors.otp_log_delivery_forbidden',
+            );
+        }
+
+        if ($channel === OtpChannel::Email) {
+            $this->emailDelivery->send($destination, $code, $purpose, $channel, $user);
+        }
+
+        if ($purpose === OtpPurpose::PasswordChanged) {
+            Log::channel('security')->info('[DEV-ONLY] Password changed notice', [
+                'destination' => $destination,
+                'purpose' => $purpose->value,
+                'channel' => $channel->value,
+                'user_id' => $user?->id,
+            ]);
+
+            return;
+        }
+
+        Log::channel('security')->info('[DEV-ONLY] OTP issued', [
+            'destination' => $destination,
+            'purpose' => $purpose->value,
+            'channel' => $channel->value,
+            'otp' => $code,
+            'user_id' => $user?->id,
+        ]);
+    }
+}

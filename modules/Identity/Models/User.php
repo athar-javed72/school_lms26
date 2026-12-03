@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Fortify\Fortify;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 use Modules\Core\Concerns\Auditable;
 use Modules\Core\Concerns\HasPublicUlid;
 use Modules\Core\Concerns\HasVisibilityScope;
@@ -60,6 +62,7 @@ final class User extends Authenticatable
 
     use HasPublicUlid;
     use HasVisibilityScope;
+    use TwoFactorAuthenticatable;
 
     protected $table = 'users';
 
@@ -90,16 +93,8 @@ final class User extends Authenticatable
         'locale',
         'status',
         'must_change_password',
-        'email_verified_at',
-        'mobile_verified_at',
-        'failed_login_count',
-        'locked_until',
-        'password_changed_at',
-        'last_login_at',
-        'last_login_ip',
         'preferred_branch_id',
         'preferred_portal',
-        'deactivated_at',
     ];
 
     /**
@@ -147,8 +142,6 @@ final class User extends Authenticatable
             'status' => UserStatus::class,
             'must_change_password' => 'boolean',
             'failed_login_count' => 'integer',
-            'two_factor_secret' => 'encrypted',
-            'two_factor_recovery_codes' => 'encrypted',
             'two_factor_confirmed_at' => 'immutable_datetime',
             'email_verified_at' => 'immutable_datetime',
             'mobile_verified_at' => 'immutable_datetime',
@@ -162,6 +155,21 @@ final class User extends Authenticatable
     public function isPlatformUser(): bool
     {
         return $this->organization_id === null;
+    }
+
+    /**
+     * Safe under Model::shouldBeStrict() when factory-built models lack unloaded columns.
+     */
+    public function hasEnabledTwoFactorAuthentication(): bool
+    {
+        $secret = $this->attributes['two_factor_secret'] ?? null;
+        $confirmedAt = $this->attributes['two_factor_confirmed_at'] ?? null;
+
+        if (Fortify::confirmsTwoFactorAuthentication()) {
+            return $secret !== null && $confirmedAt !== null;
+        }
+
+        return $secret !== null;
     }
 
     /**

@@ -13,6 +13,8 @@ final class ContextSwitchController extends Controller
 {
     public function __invoke(SwitchContextRequest $request): RedirectResponse
     {
+        $request->session()->regenerate();
+
         if ($request->boolean('all_branches')) {
             $request->session()->put(SetBranchContext::SESSION_ALL_BRANCHES, true);
             $request->session()->forget(SetBranchContext::SESSION_ACTIVE_BRANCH);

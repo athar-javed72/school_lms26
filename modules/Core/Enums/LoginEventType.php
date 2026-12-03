@@ -11,6 +11,7 @@ enum LoginEventType: string
     case Logout = 'logout';
     case Lockout = 'lockout';
     case PasswordReset = 'password_reset';
+    case PasswordChanged = 'password_changed';
     case TwoFactorFailed = 'two_factor_failed';
     case TenantMismatch = 'tenant_mismatch';
     case ImpersonationStarted = 'impersonation_started';

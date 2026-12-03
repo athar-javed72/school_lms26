@@ -36,4 +36,20 @@ final class SessionAdminRepository
 
         return $this->deleteSession($sessionId, $organizationId);
     }
+
+    public function deleteOtherSessionsForUser(int $userId, string $currentSessionId): int
+    {
+        return DB::table('sessions')
+            ->where('user_id', $userId)
+            ->where('id', '!=', $currentSessionId)
+            ->delete();
+    }
+
+    public function deleteSessionForUser(string $sessionId, int $userId): bool
+    {
+        return DB::table('sessions')
+            ->where('id', $sessionId)
+            ->where('user_id', $userId)
+            ->delete() > 0;
+    }
 }

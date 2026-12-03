@@ -424,4 +424,46 @@ final class PermissionResolver implements PermissionChecker
     {
         return $this->permissionCache->bumpOrgRoleVersion();
     }
+
+    public function hasSensitivePermission(Authenticatable $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($user->isPlatformUser()) {
+            return true;
+        }
+
+        $resolved = $this->resolveEffectiveKeys($user);
+
+        if ($resolved === []) {
+            return false;
+        }
+
+        return Permission::query()
+            ->whereIn('key', $resolved)
+            ->where('is_sensitive', true)
+            ->exists();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveEffectiveKeys(User $user): array
+    {
+        $keys = [];
+
+        foreach (Permission::query()->where('is_deprecated', false)->pluck('key') as $key) {
+            if (! is_string($key)) {
+                continue;
+            }
+
+            if ($this->visibility($user, $key) !== null) {
+                $keys[] = $key;
+            }
+        }
+
+        return $keys;
+    }
 }

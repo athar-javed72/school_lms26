@@ -1,0 +1,1 @@
+@include('identity::app.two-factor.edit', ['portal' => 'platform'])

@@ -22,6 +22,7 @@ return [
     'transaction_required' => 'This operation must execute inside an active database transaction.',
     'numbering_sequence_not_registered' => 'The numbering sequence (:key) is not registered.',
     'numbering_sequence_not_gapless' => 'The numbering sequence (:key) is not configured as gapless.',
+    'numbering_lock_timeout' => 'Could not acquire the numbering lock in time. Please try again.',
     'svg_not_allowed' => 'SVG uploads are not permitted for security reasons.',
     'invalid_file_type' => 'The uploaded file type does not match the allowed formats for this purpose.',
     'file_too_large' => 'The uploaded file exceeds the maximum allowed size.',

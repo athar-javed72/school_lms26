@@ -14,6 +14,7 @@ use Modules\Identity\Http\Requests\App\UpdateStaffUserRequest;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Identity\Queries\UserListQuery;
+use Modules\Identity\Queries\UserSessionListQuery;
 use Modules\Organization\Models\Branch;
 
 final class UserController extends Controller
@@ -59,7 +60,7 @@ final class UserController extends Controller
             ->with('toast', __('identity::screens.users.created'));
     }
 
-    public function show(User $user): View
+    public function show(User $user, UserSessionListQuery $sessionQuery): View
     {
         $this->authorize('view', $user);
 
@@ -69,9 +70,15 @@ final class UserController extends Controller
             'preferredBranch',
         ]);
 
+        $tab = request()->query('tab', 'assignments');
+        $sessions = $tab === 'sessions'
+            ? $sessionQuery->forUser((int) $user->id)
+            : collect();
+
         return view('identity::app.users.show', [
             'user' => $user,
-            'tab' => request()->query('tab', 'assignments'),
+            'tab' => $tab,
+            'sessions' => $sessions,
         ]);
     }
 

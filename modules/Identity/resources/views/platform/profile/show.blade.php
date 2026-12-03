@@ -1,0 +1,1 @@
+@include('identity::app.profile.show', ['portal' => 'platform'])
