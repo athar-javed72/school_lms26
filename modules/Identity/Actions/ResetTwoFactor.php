@@ -8,16 +8,19 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Services\ImpersonationGuard;
 use Modules\Identity\Models\User;
 
 final class ResetTwoFactor
 {
     public function __construct(
         private readonly AuditRecorder $auditRecorder,
+        private readonly ImpersonationGuard $impersonation,
     ) {}
 
     public function execute(User $target, string $reason): User
     {
+        $this->impersonation->assertCanChangeSecurity();
         $reason = $this->requireReason($reason);
 
         return DB::transaction(function () use ($target, $reason): User {

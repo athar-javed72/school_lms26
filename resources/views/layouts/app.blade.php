@@ -27,6 +27,30 @@
         {{ __('ui.skip_to_content') }}
     </a>
 
+    @if (! empty($chromeReadOnly))
+        <x-ui.banner tone="warning">{{ __('core::errors.tenant_suspended') }}</x-ui.banner>
+    @endif
+
+    @if (! empty($chromeImpersonating))
+        <x-ui.banner tone="impersonation">
+            {{ $chromeImpersonationMessage }}
+            <x-slot:actions>
+                <form method="post" action="{{ route('app.platform.impersonation.end') }}">
+                    @csrf
+                    <x-ui.button type="submit" size="sm" variant="secondary">{{ __('organization::screens.end_session') }}</x-ui.button>
+                </form>
+            </x-slot:actions>
+        </x-ui.banner>
+    @endif
+
+    @if (! empty($chromeAllBranches))
+        <x-ui.banner tone="all-branches" />
+    @endif
+
+    @foreach (($chromeAnnouncements ?? []) as $announcement)
+        <x-ui.banner>{{ $announcement->title }}</x-ui.banner>
+    @endforeach
+
     @isset($banner)
         {{ $banner }}
     @endisset
@@ -49,11 +73,13 @@
                     <span class="truncate text-base font-semibold text-ink">{{ config('darsora.product_name') }}</span>
                 @endisset
 
-                @isset($scopeLine)
-                    <div class="hidden items-center gap-2 border-s border-border ps-3 text-sm text-ink-muted md:flex">
+                <div class="hidden min-w-0 items-center gap-2 border-s border-border ps-3 text-sm text-ink-muted md:flex">
+                    @isset($scopeLine)
                         {{ $scopeLine }}
-                    </div>
-                @endisset
+                    @else
+                        <x-organization.branch-switcher />
+                    @endisset
+                </div>
             </div>
 
             <div class="flex items-center gap-2">
@@ -63,11 +89,13 @@
             </div>
         </div>
 
-        @isset($scopeLine)
-            <div class="flex h-9 items-center gap-2 border-t border-border bg-surface-muted px-4 text-xs text-ink-muted md:hidden">
+        <div class="flex h-9 items-center gap-2 border-t border-border bg-surface-muted px-4 text-xs text-ink-muted md:hidden">
+            @isset($scopeLine)
                 {{ $scopeLine }}
-            </div>
-        @endisset
+            @else
+                <x-organization.branch-switcher />
+            @endisset
+        </div>
     </header>
 
     <div class="flex min-h-[calc(100vh-3.5rem)]">

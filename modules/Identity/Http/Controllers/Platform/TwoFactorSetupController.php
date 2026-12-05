@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
+use Modules\Core\Services\ImpersonationGuard;
 use Modules\Identity\Http\Requests\App\ConfirmTwoFactorRequest;
 use Modules\Identity\Http\Requests\App\EnableTwoFactorSetupRequest;
 use Modules\Identity\Http\Requests\App\RegenerateRecoveryCodesRequest;
@@ -53,8 +54,10 @@ final class TwoFactorSetupController extends Controller
         ]);
     }
 
-    public function enable(EnableTwoFactorSetupRequest $request): RedirectResponse
+    public function enable(EnableTwoFactorSetupRequest $request, ImpersonationGuard $impersonation): RedirectResponse
     {
+        $impersonation->assertCanChangeSecurity();
+
         /** @var User $user */
         $user = auth()->user();
         ($this->enable)($user);
@@ -62,8 +65,10 @@ final class TwoFactorSetupController extends Controller
         return redirect()->route('platform.identity.two_factor.edit', ['step' => 2]);
     }
 
-    public function confirm(ConfirmTwoFactorRequest $request): RedirectResponse
+    public function confirm(ConfirmTwoFactorRequest $request, ImpersonationGuard $impersonation): RedirectResponse
     {
+        $impersonation->assertCanChangeSecurity();
+
         /** @var User $user */
         $user = auth()->user();
 
@@ -74,8 +79,10 @@ final class TwoFactorSetupController extends Controller
         return redirect()->route('platform.identity.two_factor.edit', ['step' => 3]);
     }
 
-    public function downloadRecovery(RegenerateRecoveryCodesRequest $request): RedirectResponse
+    public function downloadRecovery(RegenerateRecoveryCodesRequest $request, ImpersonationGuard $impersonation): RedirectResponse
     {
+        $impersonation->assertCanChangeSecurity();
+
         /** @var User $user */
         $user = auth()->user();
 

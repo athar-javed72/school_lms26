@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Tenancy\Tenancy;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
@@ -16,6 +17,7 @@ it('defines every listed screen route and returns success for authorized users',
     $host = $fixture->tenantA['domain']->domain;
 
     ActsAsRole::ensureTenantRbacReady($fixture->orgA);
+    platformCoverageAdmin();
 
     /** @var list<array<string, mixed>> $screens */
     $screens = require __DIR__.'/../../Fixtures/screens.php';
@@ -42,6 +44,19 @@ it('defines every listed screen route and returns success for authorized users',
             'auth.password.reset.show',
             'auth.platform.login',
         ], true);
+
+        if (($screen['portal'] ?? '') === 'platform') {
+            Tenancy::current()->reset();
+            $actor = platformCoverageAdmin();
+            $platformHost = (string) config('darsora.hosts.platform');
+
+            test()->withSession(['auth.two_factor_confirmed' => true])
+                ->actingAs($actor)
+                ->get("http://{$platformHost}{$path}")
+                ->assertSuccessful();
+
+            continue;
+        }
 
         if ($isGuestAuth) {
             $url = $screen['route'] === 'auth.platform.login'
@@ -72,7 +87,8 @@ it('defines every listed screen route and returns success for authorized users',
                     'identity.effective_permission.view' => 'org_admin',
                     'identity.session.manage' => 'it_admin',
                     'identity.trusted_device.view' => 'it_admin',
-                    default => 'org_admin',
+                    'platform.support_access.approve', 'organization.branch.manage', 'organization.onboarding.manage' => 'org_owner',
+                    default => str_starts_with((string) ($screen['permission'] ?? ''), 'organization.') ? 'org_owner' : 'org_admin',
                 },
                 organization: $fixture->orgA,
                 branch: $branch,

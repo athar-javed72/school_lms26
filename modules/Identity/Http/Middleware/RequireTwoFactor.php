@@ -37,6 +37,7 @@ final class RequireTwoFactor
             '*.identity.two_factor.edit',
             '*.identity.two_factor.*',
             '*.identity.password.edit',
+            '*.identity.password.update',
         )) {
             return $next($request);
         }
@@ -47,7 +48,7 @@ final class RequireTwoFactor
 
         $portal = $this->resolvePortal($user);
 
-        if ($user->must_change_password && ! $request->routeIs('*.identity.password.edit')) {
+        if ($user->must_change_password && ! $request->routeIs('*.identity.password.edit', '*.identity.password.update')) {
             return redirect()->route("{$portal}.identity.password.edit");
         }
 

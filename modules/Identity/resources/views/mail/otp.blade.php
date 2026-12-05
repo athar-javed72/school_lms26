@@ -7,5 +7,9 @@
 **{{ $code }}**
 @endcomponent
 
+@if (! empty($activationUrl))
+{{ $activationUrl }}
+@endif
+
 {{ __('identity::mail.otp.footer', ['product' => config('darsora.product_name')]) }}
 @endcomponent

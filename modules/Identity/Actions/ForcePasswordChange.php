@@ -7,6 +7,7 @@ namespace Modules\Identity\Actions;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
+use Modules\Core\Services\ImpersonationGuard;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
 
@@ -15,10 +16,13 @@ final class ForcePasswordChange
     public function __construct(
         private readonly AuditRecorder $auditRecorder,
         private readonly ApplyPasswordChangeSideEffects $passwordChangeSideEffects,
+        private readonly ImpersonationGuard $impersonation,
     ) {}
 
     public function execute(User $target, ?string $reason = null): User
     {
+        $this->impersonation->assertCanChangeSecurity();
+
         return DB::transaction(function () use ($target, $reason): User {
             $oldValues = ['must_change_password' => $target->must_change_password];
 

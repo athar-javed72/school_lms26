@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Models\User;
+use Modules\Identity\Services\ActivationLink;
 
 final class OtpMail extends Mailable
 {
@@ -41,6 +42,9 @@ final class OtpMail extends Mailable
                 'purpose' => $this->purpose,
                 'user' => $this->user,
                 'ttlMinutes' => 5,
+                'activationUrl' => $this->purpose === OtpPurpose::Activation
+                    ? app(ActivationLink::class)->forUser($this->user)
+                    : null,
             ],
         );
     }

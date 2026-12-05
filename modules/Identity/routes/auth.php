@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Identity\Http\Controllers\Auth\ImpersonationConsumeController;
 use Modules\Identity\Http\Controllers\Auth\LoginController;
 use Modules\Identity\Http\Controllers\Auth\OtpController;
 use Modules\Identity\Http\Controllers\Auth\PasswordResetController;
@@ -44,4 +45,8 @@ Route::middleware(['tenant.guest'])->group(function (): void {
         Route::get('two-factor-challenge', [TwoFactorChallengeController::class, 'show'])->name('two_factor.challenge');
         Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'verify'])->name('two_factor.challenge.verify');
     });
+
+    Route::get('impersonate/{token}', ImpersonationConsumeController::class)
+        ->middleware('signed')
+        ->name('impersonate.consume');
 });

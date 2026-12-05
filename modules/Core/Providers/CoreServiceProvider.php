@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,7 +26,11 @@ use Modules\Core\Console\Commands\SmokeQueueCommand;
 use Modules\Core\Contracts\Authorization\BranchAccessResolver;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
 use Modules\Core\Contracts\EntitlementChecker;
+use Modules\Core\Contracts\ImpersonationHandoff;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
+use Modules\Core\Contracts\OrganizationSettingsApplicator;
+use Modules\Core\Contracts\PlanLimitChecker;
+use Modules\Core\Contracts\TenantHostResolver;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
 use Modules\Core\Http\Controllers\App\FileController;
@@ -46,6 +51,11 @@ use Modules\Core\Services\DefaultEntitlementChecker;
 use Modules\Core\Services\FileStorageService;
 use Modules\Core\Services\Formatting;
 use Modules\Core\Services\ImageProcessor;
+use Modules\Core\Services\ImpersonationGuard;
+use Modules\Core\Services\NullImpersonationHandoff;
+use Modules\Core\Services\NullOrganizationSettingsApplicator;
+use Modules\Core\Services\NullPlanLimitChecker;
+use Modules\Core\Services\NullTenantHostResolver;
 use Modules\Core\Services\NumberingService;
 use Modules\Core\Services\PeriodLockService;
 use Modules\Core\Services\PhoneNumberNormalizer;
@@ -74,7 +84,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(NumberingFormatRegistry::class);
         $this->app->singleton(AssignedScopeRegistry::class);
         $this->app->singleton(SeparationOfDuties::class);
+        $this->app->singleton(ImpersonationGuard::class);
         $this->app->singleton(PiiMasker::class);
+        $this->app->singleton(OrganizationSettingsApplicator::class, NullOrganizationSettingsApplicator::class);
+        $this->app->singleton(TenantHostResolver::class, NullTenantHostResolver::class);
+        $this->app->singleton(ImpersonationHandoff::class, NullImpersonationHandoff::class);
+        $this->app->singleton(PlanLimitChecker::class, NullPlanLimitChecker::class);
 
         $this->app->singleton(ImageProcessor::class);
         $this->app->singleton(NumberingService::class);
@@ -112,6 +127,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         $this->registerPolicyAndFactoryGuessers();
+        $this->registerPermissionGates();
         $this->registerRateLimiters();
         $this->registerSystemRoutes();
         $this->registerAboutCommandSection();
@@ -217,6 +233,25 @@ final class CoreServiceProvider extends ModuleServiceProvider
             $factory = 'Database\\Factories\\'.class_basename($modelName).'Factory';
 
             return $factory;
+        });
+    }
+
+    private function registerPermissionGates(): void
+    {
+        Gate::before(static function (?Authenticatable $user, string $ability): ?bool {
+            if ($ability === 'platform.impersonation.end') {
+                return $user !== null && session()->has('impersonator_id');
+            }
+
+            if (! str_starts_with($ability, 'platform.') && ! str_starts_with($ability, 'organization.')) {
+                return null;
+            }
+
+            if ($user === null) {
+                return false;
+            }
+
+            return app(PermissionChecker::class)->can($user, $ability);
         });
     }
 

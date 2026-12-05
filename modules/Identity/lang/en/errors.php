@@ -17,4 +17,5 @@ return [
     'otp_send_limit' => 'Too many codes were sent. Try again later.',
     'otp_log_delivery_forbidden' => 'Log OTP delivery is not allowed in production.',
     'trusted_device_destination_missing' => 'A mobile number or email is required to trust this device.',
+    'platform_role_invalid' => 'Choose one of the three platform roles.',
 ];

@@ -18,6 +18,8 @@ use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\LoginIdentifierNormalizer;
+use Modules\Organization\Enums\OrganizationStatus;
+use Modules\Organization\Models\Organization;
 
 final class AuthenticateUser
 {
@@ -79,6 +81,13 @@ final class AuthenticateUser
         if (! $isPlatformHost) {
             $organizationId = Tenancy::current()->organizationId;
             if ($organizationId === null || (int) $user->organization_id !== (int) $organizationId) {
+                throw ValidationException::withMessages([
+                    'identifier' => [__('identity::auth.failed')],
+                ]);
+            }
+
+            $organization = Organization::query()->find($organizationId);
+            if ($organization instanceof Organization && $organization->status === OrganizationStatus::Archived) {
                 throw ValidationException::withMessages([
                     'identifier' => [__('identity::auth.failed')],
                 ]);

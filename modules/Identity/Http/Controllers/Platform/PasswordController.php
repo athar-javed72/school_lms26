@@ -7,6 +7,7 @@ namespace Modules\Identity\Http\Controllers\Platform;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Modules\Core\Services\ImpersonationGuard;
 use Modules\Identity\Http\Requests\App\UpdatePasswordRequest;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\ApplyPasswordChangeSideEffects;
@@ -29,8 +30,10 @@ final class PasswordController extends Controller
         ]);
     }
 
-    public function update(UpdatePasswordRequest $request): RedirectResponse
+    public function update(UpdatePasswordRequest $request, ImpersonationGuard $impersonation): RedirectResponse
     {
+        $impersonation->assertCanChangeSecurity();
+
         /** @var User $user */
         $user = auth()->user();
 
@@ -45,6 +48,14 @@ final class PasswordController extends Controller
             keepSessionId: $request->session()->getId(),
             portal: 'platform',
         );
+
+        $user->refresh();
+
+        if (! $user->hasEnabledTwoFactorAuthentication()) {
+            return redirect()
+                ->route('platform.identity.two_factor.edit')
+                ->with('toast', __('identity::screens.password.updated'));
+        }
 
         return back()->with('toast', __('identity::screens.password.updated'));
     }

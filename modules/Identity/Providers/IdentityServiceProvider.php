@@ -18,6 +18,7 @@ use Modules\Identity\Console\Commands\CreatePlatformAdminCommand;
 use Modules\Identity\Console\Commands\PruneOtpsCommand;
 use Modules\Identity\Console\Commands\SyncPermissionsCommand;
 use Modules\Identity\Contracts\OtpDelivery;
+use Modules\Identity\Contracts\TenantIdentitySetup;
 use Modules\Identity\Definitions\Navigation;
 use Modules\Identity\Models\IdentityPermissionSuggestion;
 use Modules\Identity\Models\OneTimePassword;
@@ -33,6 +34,7 @@ use Modules\Identity\Services\OrganizationPasswordBroker;
 use Modules\Identity\Services\PermissionCache;
 use Modules\Identity\Services\PermissionResolver;
 use Modules\Identity\Services\PortalAccessResolver;
+use Modules\Identity\Services\TenantIdentitySetup as TenantIdentitySetupService;
 use Modules\Identity\Support\PermissionRegistry;
 
 final class IdentityServiceProvider extends ModuleServiceProvider
@@ -53,6 +55,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         $this->app->bind(BranchAccessResolver::class, IdentityBranchAccessResolver::class);
 
         $this->app->singleton(OrganizationPasswordBroker::class);
+        $this->app->bind(TenantIdentitySetup::class, TenantIdentitySetupService::class);
 
         $this->app->bind(OtpDelivery::class, static function (): OtpDelivery {
             if (app()->environment(['local', 'staging'])) {
