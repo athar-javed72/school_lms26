@@ -1,9 +1,12 @@
 @component('layouts.app', ['title' => __('organization::screens.onboarding.title')])
     <x-ui.page-header :title="__('organization::screens.onboarding.title')" />
     <p class="mb-4 text-sm text-ink-muted">{{ __('organization::screens.onboarding.intro') }}</p>
-    <ol class="mb-8 space-y-1 text-sm">
+    <ol class="mb-8 space-y-2 text-sm">
         @foreach ($steps as $step)
-            <li>{{ __($step['label_key']) }} — {{ $step['completed'] ? __('ui.yes') : __('ui.no') }}</li>
+            <li class="flex flex-wrap items-center gap-2">
+                <span>{{ __($step['label_key']) }}</span>
+                <x-ui.status-pill :status="$step['completed'] ? 'completed' : 'pending'" />
+            </li>
         @endforeach
     </ol>
 

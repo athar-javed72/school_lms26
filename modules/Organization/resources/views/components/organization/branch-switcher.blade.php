@@ -3,9 +3,10 @@
     $single = (bool) ($chromeSingleBranch ?? true);
     $active = $chromeActiveBranch ?? null;
     $all = (bool) ($chromeAllBranches ?? false);
+    $currentName = $active?->name ?? $branches->first()?->name;
     $label = $all
         ? __('organization::screens.all_branches')
-        : ($active->name ?? ($branches->first()->name ?? __('organization::screens.branch')));
+        : ($currentName ?: __('organization::screens.no_branch_yet'));
 @endphp
 
 <div class="flex min-w-0 items-center gap-2">

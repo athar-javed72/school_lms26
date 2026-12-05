@@ -7,6 +7,8 @@ return [
 
     'device_token_cookie' => env('IDENTITY_DEVICE_TOKEN_COOKIE', 'darsora_device'),
 
+    'breached_password_check' => (bool) env('IDENTITY_BREACHED_PASSWORD_CHECK', true),
+
     'otp' => [
         'ttl_minutes' => 5,
         'max_attempts' => 5,

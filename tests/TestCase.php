@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeAdapters;
 
 abstract class TestCase extends BaseTestCase
@@ -18,5 +19,6 @@ abstract class TestCase extends BaseTestCase
         }
 
         FakeAdapters::bind($this->app);
+        Http::preventStrayRequests();
     }
 }

@@ -21,7 +21,7 @@ final class Navigation
             new NavigationItem('app', 'settings', 'organization::navigation.bank_accounts', 'app.organization.bank_accounts.index', 'organization.bank_account.view', 'organization', 204, 'wallet'),
             new NavigationItem('app', 'settings', 'organization::navigation.departments', 'app.organization.departments.index', 'organization.department.view', 'organization', 205, 'users'),
             new NavigationItem('app', 'settings', 'organization::navigation.shifts', 'app.organization.shifts.index', 'organization.shift.view', 'organization', 206, 'clock'),
-            new NavigationItem('app', 'settings', 'organization::navigation.rooms', 'app.organization.rooms.index', 'organization.room.view', 'organization', 207, 'layout-dashboard'),
+            new NavigationItem('app', 'settings', 'organization::navigation.rooms', 'app.organization.rooms.index', 'organization.room.view', 'organization', 207, 'door-open'),
         ];
     }
 }

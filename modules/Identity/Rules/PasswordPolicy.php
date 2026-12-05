@@ -6,12 +6,10 @@ namespace Modules\Identity\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
+use Modules\Identity\Contracts\BreachedPasswordChecker;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\PermissionResolver;
-use Throwable;
 
 final class PasswordPolicy implements ValidationRule
 {
@@ -56,17 +54,6 @@ final class PasswordPolicy implements ValidationRule
         $min = $this->minimumLength();
         $rule = Password::min($min);
 
-        if ($this->requiresUncompromisedCheck()) {
-            try {
-                Http::timeout(3)->get('https://api.pwnedpasswords.com/range/00000')->throw();
-                $rule = $rule->uncompromised();
-            } catch (Throwable $e) {
-                Log::channel('security')->warning('Breached-password check unreachable; failing open', [
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
         $validator = validator(
             [$attribute => $value],
             [$attribute => [$rule]],
@@ -76,6 +63,17 @@ final class PasswordPolicy implements ValidationRule
             foreach ($validator->errors()->get($attribute) as $message) {
                 $fail($message);
             }
+
+            return;
+        }
+
+        if (! $this->requiresUncompromisedCheck() || ! (bool) config('identity.breached_password_check', true)) {
+            return;
+        }
+
+        $compromised = app(BreachedPasswordChecker::class)->isCompromised($value);
+        if ($compromised === true) {
+            $fail(__('validation.password.uncompromised'));
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'branch' => 'Branch',
+    'no_branch_yet' => 'No branch yet',
     'all_branches' => 'All branches',
     'switch_branch' => 'Switch',
     'end_session' => 'End session',

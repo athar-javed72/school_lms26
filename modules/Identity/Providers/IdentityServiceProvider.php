@@ -13,10 +13,12 @@ use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Identity\Adapters\EmailOtpDelivery;
+use Modules\Identity\Adapters\HibpBreachedPasswordChecker;
 use Modules\Identity\Adapters\LogOtpDelivery;
 use Modules\Identity\Console\Commands\CreatePlatformAdminCommand;
 use Modules\Identity\Console\Commands\PruneOtpsCommand;
 use Modules\Identity\Console\Commands\SyncPermissionsCommand;
+use Modules\Identity\Contracts\BreachedPasswordChecker;
 use Modules\Identity\Contracts\OtpDelivery;
 use Modules\Identity\Contracts\TenantIdentitySetup;
 use Modules\Identity\Definitions\Navigation;
@@ -64,6 +66,8 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
             return app(EmailOtpDelivery::class);
         });
+
+        $this->app->singleton(BreachedPasswordChecker::class, HibpBreachedPasswordChecker::class);
 
         $this->app->when(PermissionResolver::class)
             ->needs(CacheRepository::class)

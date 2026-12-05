@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'branch' => 'شاخ',
+    'no_branch_yet' => 'ابھی کوئی شاخ نہیں',
     'all_branches' => 'تمام شاخیں',
     'switch_branch' => 'تبدیل کریں',
     'end_session' => 'سیشن ختم کریں',
