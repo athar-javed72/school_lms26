@@ -27,10 +27,22 @@
     foreach ($items as $item) {
         $grouped[$item->group][] = $item;
     }
+
+    $groupOrder = ['home', 'my_work', 'students', 'academics', 'attendance', 'exams', 'learning', 'finance', 'people', 'communication', 'operations', 'reports', 'settings', 'platform'];
+    $ordered = [];
+    foreach ($groupOrder as $groupKey) {
+        if (isset($grouped[$groupKey])) {
+            $ordered[$groupKey] = $grouped[$groupKey];
+            unset($grouped[$groupKey]);
+        }
+    }
+    foreach ($grouped as $groupKey => $groupItems) {
+        $ordered[$groupKey] = $groupItems;
+    }
 @endphp
 
 <nav aria-label="{{ __('ui.main_navigation') }}" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-    @foreach ($grouped as $groupKey => $groupItems)
+    @foreach ($ordered as $groupKey => $groupItems)
         <div>
             @if ($groupKey !== 'home')
                 <p

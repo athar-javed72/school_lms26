@@ -7,6 +7,20 @@
 @php
     /** @var \Modules\Core\Contracts\Navigation\NavigationRegistry $registry */
     $registry = app(\Modules\Core\Contracts\Navigation\NavigationRegistry::class);
+    $entitlements = app(\Modules\Core\Contracts\EntitlementChecker::class);
+    $permissions = app(\Modules\Core\Contracts\Authorization\PermissionChecker::class);
+    $context = app(\Modules\Core\Tenancy\TenantContext::class);
+    $navUser = auth()->user();
+    $isEntitled = $isEntitled ?? static function (string $moduleKey) use ($entitlements, $context): bool {
+        if (! $context->hasOrganization()) {
+            return true;
+        }
+
+        return $entitlements->isEnabled($context->requireOrganization(), $moduleKey);
+    };
+    $hasPermission = $hasPermission ?? static function (string $permission) use ($permissions, $navUser): bool {
+        return $navUser !== null && $permissions->can($navUser, $permission);
+    };
     $items = array_slice($registry->forPortal($portal, $isEntitled, $hasPermission), 0, 5);
     $gridColsClass = match (count($items)) {
         2 => 'grid-cols-2',

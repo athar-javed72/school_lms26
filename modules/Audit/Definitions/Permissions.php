@@ -31,6 +31,7 @@ final class Permissions
             P::perm('audit', 'log', 'export', 'Export audit log', 'آڈٹ لاگ برآمد کریں', P::roles(['org_owner', 'it_admin']), sensitive: true),
 
             P::perm('audit', 'record_history', 'view', 'View record history', 'ریکارڈ تاریخ دیکھیں', P::roles([...P::MGT, 'accountant', 'hr_manager', 'exam_controller'])),
+            P::perm('audit', 'login_history', 'view', 'View login history', 'لاگ ان کی تاریخ دیکھیں', P::roles(['org_owner', 'org_admin', 'it_admin']), sensitive: true),
         ]);
     }
 }

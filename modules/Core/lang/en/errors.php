@@ -33,4 +33,6 @@ return [
     'separation_of_duties' => 'Separation of duties (:rule): :explanation',
     'impersonation_security_blocked' => 'Password, two-factor, and profile security changes are not allowed during a support session.',
     'impersonation_approval_blocked' => 'Money approvals are not allowed during a support session.',
+    'numbering_counter_reduced' => 'A numbering counter cannot be reduced.',
+    'period_open_items' => 'This period still has open items and cannot be locked. :items',
 ];

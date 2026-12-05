@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Modules\Core\Services\ImpersonationGuard;
 use Modules\Core\Tenancy\TenantContext;
+use Modules\Identity\Contracts\UserPreferenceStore;
 use Modules\Identity\Models\User;
 use Modules\Organization\Enums\BranchStatus;
 use Modules\Organization\Models\Branch;
@@ -23,6 +24,7 @@ final class ShareAppChrome
         private readonly TenantContext $context,
         private readonly ImpersonationGuard $impersonation,
         private readonly ActiveAnnouncementQuery $announcements,
+        private readonly UserPreferenceStore $preferences,
     ) {}
 
     /**
@@ -62,7 +64,18 @@ final class ShareAppChrome
         View::share('chromeAllBranches', $this->context->isAllBranchesMode() && ! $single);
         View::share('chromeImpersonating', $this->impersonation->isImpersonating());
         View::share('chromeImpersonationMessage', $message);
-        View::share('chromeAnnouncements', $this->announcements->forCurrentOrganization());
+        $announcements = $this->announcements->forCurrentOrganization();
+        $user = $request->user();
+        if ($user instanceof User) {
+            $dismissed = $this->preferences->get($user, 'dismissed_announcements', []);
+            if (is_array($dismissed) && $dismissed !== []) {
+                $announcements = $announcements->reject(
+                    static fn (mixed $announcement): bool => in_array($announcement->uuid, $dismissed, true)
+                )->values();
+            }
+        }
+
+        View::share('chromeAnnouncements', $announcements);
         View::share('chromeReadOnly', $this->context->isReadOnly());
 
         return $next($request);

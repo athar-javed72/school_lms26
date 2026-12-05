@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
+use Modules\Audit\Definitions\Navigation;
 use Modules\Audit\Listeners\RecordAuthenticationEvent;
 use Modules\Audit\Masking\ValueMasker;
 use Modules\Audit\Models\AuditLog;
@@ -17,6 +18,7 @@ use Modules\Audit\Services\AuditWriter;
 use Modules\Audit\Services\LoginEventRecorder;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Contracts\Audit\LoginEventRecorder as LoginEventRecorderContract;
+use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Support\ModuleServiceProvider;
 
 final class AuditServiceProvider extends ModuleServiceProvider
@@ -32,7 +34,13 @@ final class AuditServiceProvider extends ModuleServiceProvider
 
     protected function routeFiles(): array
     {
-        return [];
+        return ['app', 'platform'];
+    }
+
+    protected function contributions(): void
+    {
+        $this->app->make(NavigationRegistry::class)
+            ->addMany(Navigation::items());
     }
 
     protected function listeners(): array

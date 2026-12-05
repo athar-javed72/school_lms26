@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Audit\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Modules\Audit\Masking\ValueMasker;
 use Modules\Audit\Models\AuditLog;
 use Modules\Core\Contracts\Audit\AuditRecorder;
@@ -61,6 +62,7 @@ final class AuditWriter implements AuditRecorder
         $userAgent = $requestObj?->userAgent();
 
         AuditLog::query()->create([
+            'uuid' => (string) Str::ulid(),
             'organization_id' => $organizationId,
             'branch_id' => $branchId,
             'user_id' => $userId,

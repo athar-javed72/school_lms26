@@ -8,6 +8,8 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Contracts\SettingReader;
+use Modules\Core\Tenancy\TenantContext;
 use Modules\Identity\Models\User;
 use Modules\Identity\Services\PermissionResolver;
 use Modules\Identity\Support\AuthRoutes;
@@ -79,11 +81,19 @@ final class IdleTimeout
             return (int) ($idle['platform'] ?? 15);
         }
 
-        if ($this->permissionResolver->hasSensitivePermission($user)) {
-            return (int) ($idle['sensitive'] ?? 15);
+        $ceilingKey = $this->permissionResolver->hasSensitivePermission($user) ? 'sensitive' : 'staff';
+        $settingKey = $ceilingKey === 'sensitive'
+            ? 'security.idle_minutes_sensitive'
+            : 'security.idle_minutes_staff';
+        $ceiling = (int) ($idle[$ceilingKey] ?? ($ceilingKey === 'sensitive' ? 15 : 30));
+
+        if (! app(TenantContext::class)->hasOrganization()) {
+            return $ceiling;
         }
 
-        return (int) ($idle['staff'] ?? 30);
+        $resolved = app(SettingReader::class)->get($settingKey, $ceiling);
+
+        return min($ceiling, (int) $resolved);
     }
 
     private function absoluteLimitHours(User $user): int

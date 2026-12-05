@@ -6,4 +6,5 @@ return [
     'users' => 'صارفین',
     'roles' => 'کردار',
     'platform_users' => 'پلیٹ فارم صارفین',
+    'profile' => 'میری پروفائل',
 ];

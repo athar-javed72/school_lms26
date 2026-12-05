@@ -33,4 +33,6 @@ return [
     'separation_of_duties' => 'فرائض کی علیحدگی (:rule): :explanation',
     'impersonation_security_blocked' => 'معاون سیشن کے دوران پاس ورڈ، دو مرحلہ تصدیق، اور پروفائل کی حفاظتی تبدیلیاں نہیں ہو سکتیں۔',
     'impersonation_approval_blocked' => 'معاون سیشن کے دوران رقم کی منظوری نہیں دی جا سکتی۔',
+    'numbering_counter_reduced' => 'نمبرنگ کا شمار کم نہیں کیا جا سکتا۔',
+    'period_open_items' => 'اس مدت میں کھلی اشیاء باقی ہیں، اس لیے اسے مقفل نہیں کیا جا سکتا۔ :items',
 ];

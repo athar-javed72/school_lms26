@@ -16,5 +16,6 @@ final readonly class NavigationItem
         public int $sortOrder = 100,
         public ?string $icon = null,
         public ?string $badgeKey = null,
+        public bool $baseline = false,
     ) {}
 }

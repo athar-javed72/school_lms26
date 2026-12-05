@@ -43,6 +43,12 @@ final class NavigationRegistryImpl implements NavigationRegistry
                 continue;
             }
 
+            if ($item->baseline) {
+                $filtered[] = $item;
+
+                continue;
+            }
+
             if ($isEntitled !== null && ! $isEntitled($item->moduleKey)) {
                 continue;
             }

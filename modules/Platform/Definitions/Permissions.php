@@ -57,6 +57,8 @@ final class Permissions
             P::perm('platform', 'announcement', 'delete', 'Delete platform announcements', 'اعلانات حذف کریں', P::roles($sa), Portal::Platform),
             P::perm('platform', 'announcement', 'publish', 'Publish platform announcements', 'اعلانات شائع کریں', P::roles($sa), Portal::Platform),
 
+            P::perm('platform', 'audit', 'view', 'View platform audit', 'پلیٹ فارم آڈٹ دیکھیں', P::roles($sa), Portal::Platform, sensitive: true),
+
             P::perm('platform', 'usage', 'view', 'View platform usage', 'استعمال دیکھیں', P::roles($saBilling), Portal::Platform),
             P::perm('platform', 'usage', 'export', 'Export platform usage', 'استعمال برآمد کریں', P::roles($saBilling), Portal::Platform),
 

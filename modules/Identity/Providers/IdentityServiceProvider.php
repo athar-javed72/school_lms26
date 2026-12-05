@@ -21,6 +21,7 @@ use Modules\Identity\Console\Commands\SyncPermissionsCommand;
 use Modules\Identity\Contracts\BreachedPasswordChecker;
 use Modules\Identity\Contracts\OtpDelivery;
 use Modules\Identity\Contracts\TenantIdentitySetup;
+use Modules\Identity\Contracts\UserPreferenceStore;
 use Modules\Identity\Definitions\Navigation;
 use Modules\Identity\Models\IdentityPermissionSuggestion;
 use Modules\Identity\Models\OneTimePassword;
@@ -31,6 +32,7 @@ use Modules\Identity\Models\TrustedDevice;
 use Modules\Identity\Models\User;
 use Modules\Identity\Models\UserPermissionOverride;
 use Modules\Identity\Models\UserRoleAssignment;
+use Modules\Identity\Services\DatabaseUserPreferenceStore;
 use Modules\Identity\Services\IdentityBranchAccessResolver;
 use Modules\Identity\Services\OrganizationPasswordBroker;
 use Modules\Identity\Services\PermissionCache;
@@ -56,6 +58,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         $this->app->bind(PermissionChecker::class, PermissionResolver::class);
         $this->app->bind(BranchAccessResolver::class, IdentityBranchAccessResolver::class);
 
+        $this->app->singleton(UserPreferenceStore::class, DatabaseUserPreferenceStore::class);
         $this->app->singleton(OrganizationPasswordBroker::class);
         $this->app->bind(TenantIdentitySetup::class, TenantIdentitySetupService::class);
 

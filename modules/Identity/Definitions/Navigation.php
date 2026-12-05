@@ -16,6 +16,16 @@ final class Navigation
         return [
             new NavigationItem(
                 portal: 'app',
+                group: 'my_work',
+                labelKey: 'identity::navigation.profile',
+                route: 'app.identity.profile.show',
+                moduleKey: 'identity',
+                sortOrder: 20,
+                icon: 'users',
+                baseline: true,
+            ),
+            new NavigationItem(
+                portal: 'app',
                 group: 'settings',
                 labelKey: 'identity::navigation.users',
                 route: 'app.identity.users.index',
