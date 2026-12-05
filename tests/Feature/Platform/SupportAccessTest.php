@@ -61,8 +61,8 @@ it('approves support access, starts impersonation, masks restricted data, and re
         ])
         ->put("http://{$host}/app/identity/password", [
             'current_password' => 'Password123!',
-            'password' => 'NewPassword123!',
-            'password_confirmation' => 'NewPassword123!',
+            'password' => 'Terrace-Lamp-Quartz-47!',
+            'password_confirmation' => 'Terrace-Lamp-Quartz-47!',
         ])
         ->assertRedirect()
         ->assertSessionHas('error_code', 'core.impersonation_security_blocked');
