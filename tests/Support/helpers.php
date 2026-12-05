@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Fortify;
 use Modules\Audit\Models\AuditLog;
+use Modules\Core\Tenancy\Tenancy;
+use Modules\Identity\Models\PlatformUserRole;
+use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Institution;
@@ -100,5 +104,51 @@ if (! function_exists('postLogin')) {
             'password' => $password,
             'remember' => $remember,
         ]);
+    }
+}
+
+if (! function_exists('platformCoverageAdmin')) {
+    function platformCoverageAdmin(): User
+    {
+        static $user = null;
+
+        if ($user instanceof User) {
+            $stillThere = Tenancy::bypass(
+                static fn () => User::query()->whereKey($user->id)->exists(),
+                'Confirm screen coverage platform admin',
+            );
+            if ($stillThere) {
+                return $user;
+            }
+        }
+
+        ActsAsRole::ensurePermissionsSynced();
+
+        $user = Tenancy::bypass(static function (): User {
+            $role = Role::query()->withoutGlobalScopes()->where('slug', 'platform_super_admin')->first();
+            if (! $role instanceof Role) {
+                Artisan::call('identity:sync-permissions');
+                $role = Role::query()->withoutGlobalScopes()->where('slug', 'platform_super_admin')->firstOrFail();
+            }
+            $encrypter = Fortify::currentEncrypter();
+            $created = User::factory()->platformUser()->create([
+                'must_change_password' => false,
+                'two_factor_secret' => $encrypter->encrypt('test-two-factor-secret'),
+                'two_factor_recovery_codes' => $encrypter->encrypt(json_encode(['RECOVERY-TEST-1'], JSON_THROW_ON_ERROR)),
+                'two_factor_confirmed_at' => now(),
+            ]);
+
+            PlatformUserRole::query()->create([
+                'user_id' => $created->id,
+                'role_id' => $role->id,
+                'assigned_by' => $created->id,
+                'reason' => 'Screen coverage',
+                'created_at' => now(),
+            ]);
+
+            return $created;
+        }, 'screen coverage platform admin');
+
+        return $user;
     }
 }

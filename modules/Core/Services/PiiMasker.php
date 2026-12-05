@@ -6,6 +6,31 @@ namespace Modules\Core\Services;
 
 final class PiiMasker
 {
+    public function __construct(
+        private readonly ImpersonationGuard $impersonation,
+    ) {}
+
+    /**
+     * Reveal a restricted value only when the caller is allowed and the session is not impersonating.
+     */
+    public function display(?string $value, string $type, bool $allowed): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        if ($allowed && ! $this->impersonation->masksRestricted()) {
+            return $value;
+        }
+
+        return match ($type) {
+            'cnic' => $this->maskCnic($value),
+            'phone' => $this->maskPhone($value),
+            'account' => $this->maskGeneric($value, 0, 4),
+            default => $this->maskGeneric($value, 0, 0),
+        };
+    }
+
     public function maskCnic(?string $value): ?string
     {
         if ($value === null || $value === '') {

@@ -31,4 +31,6 @@ return [
     'period_unlock_invalid_due_at' => 'مدت کھولنے کی میعاد مستقبل میں ہونی چاہیے۔',
     'idempotency_key_required' => 'اس درخواست کے لیے idempotency key درکار ہے۔',
     'separation_of_duties' => 'فرائض کی علیحدگی (:rule): :explanation',
+    'impersonation_security_blocked' => 'معاون سیشن کے دوران پاس ورڈ، دو مرحلہ تصدیق، اور پروفائل کی حفاظتی تبدیلیاں نہیں ہو سکتیں۔',
+    'impersonation_approval_blocked' => 'معاون سیشن کے دوران رقم کی منظوری نہیں دی جا سکتی۔',
 ];

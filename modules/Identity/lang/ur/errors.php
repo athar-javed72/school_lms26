@@ -17,4 +17,5 @@ return [
     'otp_send_limit' => 'بہت زیادہ کوڈ بھیجے جا چکے ہیں۔ بعد میں کوشش کریں۔',
     'otp_log_delivery_forbidden' => 'پروڈکشن میں لاگ OTP ترسیل کی اجازت نہیں۔',
     'trusted_device_destination_missing' => 'اس آلے پر اعتماد کے لیے موبائل نمبر یا ای میل درکار ہے۔',
+    'platform_role_invalid' => 'تین پلیٹ فارم کرداروں میں سے ایک منتخب کریں۔',
 ];

@@ -33,6 +33,42 @@ it('redirects sensitive-permission holders without confirmed two-factor to setup
         ->assertRedirect(route('app.identity.two_factor.edit'));
 });
 
+it('allows platform users with must_change_password to submit the password update form', function (): void {
+    $platformHost = (string) config('darsora.hosts.platform');
+    $user = User::factory()->platformUser()->create([
+        'email' => 'must-change@darsora.test',
+        'password' => Hash::make('Password123!'),
+        'must_change_password' => true,
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => null,
+        'two_factor_confirmed_at' => null,
+    ]);
+
+    $role = Role::query()->withoutGlobalScopes()->where('slug', 'platform_super_admin')->firstOrFail();
+    PlatformUserRole::query()->create([
+        'user_id' => $user->id,
+        'role_id' => $role->id,
+        'assigned_by' => $user->id,
+        'reason' => 'must change password test',
+        'created_at' => now(),
+    ]);
+
+    $authUser = User::query()->withoutGlobalScopes()->findOrFail($user->id);
+
+    $this->withServerVariables(['HTTP_HOST' => $platformHost])
+        ->actingAs($authUser)
+        ->put('http://'.$platformHost.'/platform/identity/password', [
+            'current_password' => 'Password123!',
+            'password' => 'BrandNew-Local-456!',
+            'password_confirmation' => 'BrandNew-Local-456!',
+        ])
+        ->assertRedirect(route('platform.identity.two_factor.edit'));
+
+    $authUser->refresh();
+    expect($authUser->must_change_password)->toBeFalse()
+        ->and(Hash::check('BrandNew-Local-456!', $authUser->password))->toBeTrue();
+});
+
 it('always challenges platform users until two-factor is confirmed', function (): void {
     $platformHost = (string) config('darsora.hosts.platform');
     $user = User::factory()->platformUser()->create([

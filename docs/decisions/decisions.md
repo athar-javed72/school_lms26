@@ -80,3 +80,6 @@
 | DEC-189 | `IdleTimeout` enforces per-class idle and absolute session lifetimes from `config/security.php` with `auth.authenticated_at` / `auth.last_activity_at` session keys. | D04 | P01.4 |
 | DEC-239 | `OtpDelivery` contract bound to `LogOtpDelivery` in local/staging and `EmailOtpDelivery` elsewhere; OTP mail uses `identity::mail.otp`. | D14 | P01.4 |
 | DEC-240 | `identity:create-platform-admin` interactively creates the first (or `--additional`) platform super admin with `must_change_password`. | D14 | P01.4 |
+| DEC-04 | Hierarchy is platform, organization (tenant), institution, and branch. An academic session is a time dimension owned by the institution, not a container under the branch. | D01 | P01.5 |
+| DEC-49 | Preparation only: `students.current_branch_id` will be a denormalized pointer to the branch of the active enrollment, written only by Student enrollment actions. `CurrentBranchPointer` records the rule; the students table does not exist yet. | D04 | P01.5 |
+| DEC-51 | Preparation only: tenant deletion will run through `TenantDataPurgerRegistry`, module by module in reverse dependency order, and only after export and the contractual retention period. The registry accepts registrations; no purge runs in this step. | D04 | P01.5 |

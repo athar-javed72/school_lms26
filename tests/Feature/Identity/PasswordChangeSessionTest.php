@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Audit\Models\LoginEvent;
 use Modules\Core\Enums\LoginEventType;
@@ -38,9 +37,6 @@ beforeEach(function (): void {
     ensureIdentityPermissionsSynced();
     $this->captureOtp = new CaptureOtpDelivery;
     $this->app->instance(OtpDelivery::class, $this->captureOtp);
-    Http::fake([
-        'https://api.pwnedpasswords.com/range/*' => Http::response("00000\n", 200),
-    ]);
 });
 
 it('revokes other sessions and remember tokens after self-service password change', function (): void {

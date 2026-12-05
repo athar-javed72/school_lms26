@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'skip_to_content' => 'اصل مواد پر جائیں',
     'not_set' => 'درج نہیں',
+    'yes' => 'ہاں',
+    'no' => 'نہیں',
     'loading' => 'لوڈ ہو رہا ہے',
     'close' => 'بند کریں',
     'cancel' => 'منسوخ کریں',

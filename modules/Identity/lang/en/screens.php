@@ -190,4 +190,15 @@ return [
         'remove_device' => 'Remove',
         'device_revoked' => 'Trusted device removed.',
     ],
+    'platform_users' => [
+        'title' => 'Platform users',
+        'name' => 'Full name',
+        'email' => 'Email',
+        'role' => 'Platform role',
+        'reason' => 'Reason',
+        'save' => 'Save platform user',
+        'saved' => 'Platform user saved.',
+        'empty' => 'No platform users yet.',
+        'two_factor' => 'Two-factor authentication is required for every platform role.',
+    ],
 ];

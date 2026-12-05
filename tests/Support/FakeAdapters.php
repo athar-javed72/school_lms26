@@ -8,6 +8,8 @@ use Illuminate\Contracts\Foundation\Application;
 use Modules\Document\Adapters\Pdf\FakePdfRenderer;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
+use Modules\Identity\Adapters\FakeBreachedPasswordChecker;
+use Modules\Identity\Contracts\BreachedPasswordChecker;
 
 final class FakeAdapters
 {
@@ -17,6 +19,9 @@ final class FakeAdapters
 
         $container->singleton(FakePdfRenderer::class, static fn (): FakePdfRenderer => new FakePdfRenderer);
         $container->bind(PdfRenderer::class, FakePdfRenderer::class);
+
+        $container->singleton(FakeBreachedPasswordChecker::class, static fn (): FakeBreachedPasswordChecker => new FakeBreachedPasswordChecker);
+        $container->bind(BreachedPasswordChecker::class, FakeBreachedPasswordChecker::class);
     }
 
     public static function useRealPdfRenderer(?Application $app = null): GotenbergPdfRenderer

@@ -31,4 +31,6 @@ return [
     'period_unlock_invalid_due_at' => 'Period unlock expiry must be in the future.',
     'idempotency_key_required' => 'An idempotency key is required for this request.',
     'separation_of_duties' => 'Separation of duties (:rule): :explanation',
+    'impersonation_security_blocked' => 'Password, two-factor, and profile security changes are not allowed during a support session.',
+    'impersonation_approval_blocked' => 'Money approvals are not allowed during a support session.',
 ];

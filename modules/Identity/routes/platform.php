@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Http\Controllers\Platform\PasswordController;
+use Modules\Identity\Http\Controllers\Platform\PlatformUserController;
 use Modules\Identity\Http\Controllers\Platform\ProfileController;
 use Modules\Identity\Http\Controllers\Platform\SessionController;
 use Modules\Identity\Http\Controllers\Platform\TwoFactorSetupController;
 use Modules\Identity\Models\TrustedDevice;
+
+Route::get('platform-users', [PlatformUserController::class, 'index'])->name('platform_users.index');
+Route::post('platform-users', [PlatformUserController::class, 'store'])->name('platform_users.store');
 
 Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
 Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -17,6 +17,8 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Core\Exceptions\ExceptionRenderer;
 use Modules\Core\Http\Middleware as CoreMw;
 use Modules\Identity\Http\Middleware as IdentityMw;
+use Modules\Platform\Http\Middleware\RestoreImpersonation;
+use Modules\Platform\Http\Middleware\ShareAppChrome;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -91,6 +93,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 IdentityMw\IdleTimeout::class,
                 "portal:{$portal}",
                 CoreMw\SetBranchContext::class,
+                RestoreImpersonation::class,
+                ShareAppChrome::class,
+                CoreMw\ReadOnlyTenant::class,
                 CoreMw\SetLocale::class,
                 SubstituteBindings::class,
             ]);

@@ -10,11 +10,13 @@ use Modules\Identity\Contracts\OtpDelivery;
 use Modules\Identity\Enums\OtpChannel;
 use Modules\Identity\Enums\OtpPurpose;
 use Modules\Identity\Models\User;
+use Modules\Identity\Services\ActivationLink;
 
 final class LogOtpDelivery implements OtpDelivery
 {
     public function __construct(
         private readonly EmailOtpDelivery $emailDelivery,
+        private readonly ActivationLink $activationLink,
     ) {}
 
     public function send(
@@ -46,12 +48,29 @@ final class LogOtpDelivery implements OtpDelivery
             return;
         }
 
+        $activationUrl = $purpose === OtpPurpose::Activation ? $this->activationLink->forUser($user) : null;
+
         Log::channel('security')->info('[DEV-ONLY] OTP issued', [
             'destination' => $destination,
             'purpose' => $purpose->value,
             'channel' => $channel->value,
             'otp' => $code,
             'user_id' => $user?->id,
+            'activation_url' => $activationUrl,
         ]);
+
+        if (app()->environment('local')) {
+            file_put_contents(
+                storage_path('logs/dev-otp.log'),
+                json_encode([
+                    'at' => now()->toIso8601String(),
+                    'destination' => $destination,
+                    'purpose' => $purpose->value,
+                    'otp' => $code,
+                    'activation_url' => $activationUrl,
+                ], JSON_UNESCAPED_SLASHES).PHP_EOL,
+                FILE_APPEND,
+            );
+        }
     }
 }

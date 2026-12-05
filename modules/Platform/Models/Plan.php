@@ -8,6 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Core\Casts\MoneyCast;
 
+/**
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property string|null $description
+ * @property string $currency
+ * @property int|null $max_active_students
+ * @property int|null $max_branches
+ * @property int|null $storage_gb
+ * @property int|null $sms_credits_monthly
+ * @property bool $is_public
+ * @property bool $is_active
+ */
 final class Plan extends Model
 {
     protected $table = 'plans';
