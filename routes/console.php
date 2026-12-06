@@ -24,3 +24,13 @@ Schedule::command('identity:prune-otps')
     ->hourly()
     ->onOneServer()
     ->withoutOverlapping();
+
+Schedule::command('approvals:daily-digest')
+    ->dailyAt('08:00')
+    ->onOneServer()
+    ->withoutOverlapping();
+
+Schedule::command('core:relock-periods')
+    ->everyFifteenMinutes()
+    ->onOneServer()
+    ->withoutOverlapping();

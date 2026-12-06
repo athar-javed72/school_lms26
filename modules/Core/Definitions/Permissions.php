@@ -32,7 +32,7 @@ final class Permissions
 
             P::perm('core', 'period_lock', 'view', 'View period locks', 'دورانیہ لاک دیکھیں', P::roles(['org_owner', 'org_admin', 'principal', 'accountant', 'hr_manager'])),
             P::perm('core', 'period_lock', 'lock', 'Lock periods', 'دورانیہ لاک کریں', P::roles(['principal', 'hr_manager', 'accountant'])),
-            P::perm('core', 'period_lock', 'unlock', 'Unlock periods', 'دورانیہ کھولیں', P::roles(['org_owner', 'org_admin'])),
+            P::perm('core', 'period_lock', 'unlock', 'Unlock periods', 'دورانیہ کھولیں', P::roles(['org_owner', 'org_admin', 'principal'])),
 
             P::perm('core', 'pii', 'view_full', 'View full PII', 'مکمل ذاتی معلومات دیکھیں', P::roles(['org_owner', 'org_admin', 'principal', 'branch_manager', 'admission_officer', 'hr_manager']), sensitive: true),
 

@@ -678,4 +678,107 @@ return [
         'method' => 'GET',
         'route_params' => static fn () => [],
     ],
+    [
+        'id' => 'SCR-APR-001',
+        'route' => 'app.approval.inbox.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-002',
+        'route' => 'app.approval.requests.show',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            $admin = \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            \Tests\Support\ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
+            \Tests\Support\RegistersTestApprovalType::register();
+            \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $request = app(\Modules\Approval\Actions\SubmitApprovalRequest::class)->execute(
+                requester: $admin,
+                requestType: 'test_approval',
+                payload: ['note' => 'Screen coverage'],
+                title: 'Coverage',
+                branchId: $fixture->tenantA['branch1']->id,
+            );
+
+            return ['request' => $request->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-APR-003',
+        'route' => 'app.approval.my_requests.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-004',
+        'route' => 'app.approval.requests.index',
+        'permission' => 'approval.request.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-005',
+        'route' => 'app.approval.requests.bulk_approve',
+        'permission' => 'approval.request.approve',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'POST',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-006',
+        'route' => 'app.approval.workflows.index',
+        'permission' => 'approval.workflow.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-007',
+        'route' => 'app.approval.workflows.edit',
+        'permission' => 'approval.workflow.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            \Tests\Support\RegistersTestApprovalType::register();
+            $admin = \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $workflow = app(\Modules\Approval\Services\WorkflowResolver::class)
+                ->resolve('test_approval', null);
+
+            return ['workflow' => $workflow->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-APR-008',
+        'route' => 'app.approval.delegations.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-CORE-003',
+        'route' => 'app.core.period_locks.unlock_request',
+        'permission' => 'core.period_lock.lock',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'POST',
+        'route_params' => static fn () => [],
+    ],
 ];
