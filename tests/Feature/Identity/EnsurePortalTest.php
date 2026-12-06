@@ -11,6 +11,7 @@ beforeEach(function (): void {
     $fixture = TwoTenantFixture::create();
     $this->fixture = $fixture;
     $this->host = $fixture->tenantA['domain']->domain;
+    Tests\Support\ActsAsRole::ensureTenantRbacReady($fixture->orgA);
 
     Route::middleware('portal.guardian')->get('/_test/portal/guardian', static fn () => response('guardian-ok'));
     Route::middleware('portal.student')->get('/_test/portal/student', static fn () => response('student-ok'));

@@ -111,6 +111,15 @@ final class ActsAsRole
         return $user;
     }
 
+    /**
+     * Clear process-local caches between RefreshDatabase transactions.
+     */
+    public static function reset(): void
+    {
+        self::$permissionsSynced = false;
+        self::$seededOrganizationIds = [];
+    }
+
     public static function ensurePermissionsSynced(): void
     {
         if (self::$permissionsSynced) {
