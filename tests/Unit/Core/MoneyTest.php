@@ -124,3 +124,34 @@ it('casts DECIMAL strings and Money objects in MoneyCast and rejects floats', fu
         ->and($cast->set($model, 'amount', null, []))->toBeNull()
         ->and(fn () => $cast->set($model, 'amount', 12.34, []))->toThrow(InvalidArgumentException::class);
 });
+
+it('covers Currency helpers and zero-decimal money paths', function (): void {
+    expect(Currency::fromCode('usd')->code)->toBe('USD')
+        ->and(Currency::fromCode('GBP')->symbol)->toBe('£')
+        ->and(Currency::fromCode('EUR')->displaySymbol())->toBe('€')
+        ->and(Currency::fromCode('SAR')->code)->toBe('SAR')
+        ->and(Currency::fromCode('AED')->code)->toBe('AED')
+        ->and(Currency::fromCode('JPY')->code)->toBe('JPY')
+        ->and(Currency::fromCode('JPY')->displaySymbol())->toBe('JPY')
+        ->and((string) Currency::pkr())->toBe('PKR')
+        ->and(Currency::pkr()->equals(Currency::fromCode('PKR')))->toBeTrue()
+        ->and(Currency::pkr()->equals(Currency::fromCode('USD')))->toBeFalse();
+
+    expect(fn () => new Currency('pk'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Currency('PKR', 5))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Currency('PKR', -1))->toThrow(InvalidArgumentException::class);
+
+    $jpy = new Currency('JPY', 0, '¥');
+    expect(Money::fromDecimalString('100', $jpy)->toDecimalString())->toBe('100')
+        ->and(Money::fromDecimalString('100.4', $jpy)->toDecimalString())->toBe('100')
+        ->and(Money::fromDecimalString('100.5', $jpy)->toDecimalString())->toBe('101')
+        ->and(Money::of(250, $jpy)->amount)->toBe(250)
+        ->and(Money::zero('USD')->currency->code)->toBe('USD');
+
+    $pkr = Money::fromDecimalString('100.00');
+    expect($pkr->greaterThan(Money::fromDecimalString('99.99')))->toBeTrue()
+        ->and($pkr->greaterThanOrEqual(Money::fromDecimalString('100.00')))->toBeTrue()
+        ->and($pkr->lessThan(Money::fromDecimalString('100.01')))->toBeTrue()
+        ->and($pkr->lessThanOrEqual(Money::fromDecimalString('100.00')))->toBeTrue()
+        ->and(Money::fromDecimalString('0')->format())->toBe('Rs 0');
+});
