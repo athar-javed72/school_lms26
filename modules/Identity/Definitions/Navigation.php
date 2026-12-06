@@ -21,7 +21,7 @@ final class Navigation
                 route: 'app.identity.profile.show',
                 moduleKey: 'identity',
                 sortOrder: 20,
-                icon: 'users',
+                icon: 'id-card',
                 baseline: true,
             ),
             new NavigationItem(

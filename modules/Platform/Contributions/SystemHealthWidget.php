@@ -90,10 +90,6 @@ final class SystemHealthWidget implements DashboardWidget
                             ? __('reporting::widgets.health_ok')
                             : __('reporting::widgets.health_unavailable'),
                     ],
-                    [
-                        'label' => __('reporting::widgets.health_webhooks'),
-                        'value' => (string) $snapshot['webhook_failures'],
-                    ],
                 ],
             ],
         ];

@@ -58,7 +58,7 @@
                     @php
                         $isActive = \Illuminate\Support\Facades\Route::currentRouteName() === $item->route;
                         $href = \Illuminate\Support\Facades\Route::has($item->route) ? route($item->route) : '#';
-                        $iconName = $item->icon ?? 'layout-dashboard';
+                        $iconName = filled($item->icon) ? $item->icon : 'home';
                     @endphp
                     <li>
                         <a

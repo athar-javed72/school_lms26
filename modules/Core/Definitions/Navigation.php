@@ -20,7 +20,7 @@ final class Navigation
                 labelKey: 'core::navigation.home',
                 route: 'app.home',
                 baseline: true,
-                icon: 'layout-dashboard',
+                icon: 'home',
                 sortOrder: 10,
             ),
             new NavigationItem(
@@ -29,7 +29,7 @@ final class Navigation
                 labelKey: 'core::navigation.home',
                 route: 'guardian.home',
                 baseline: true,
-                icon: 'layout-dashboard',
+                icon: 'home',
                 sortOrder: 10,
             ),
             new NavigationItem(
@@ -38,7 +38,7 @@ final class Navigation
                 labelKey: 'core::navigation.home',
                 route: 'student.home',
                 baseline: true,
-                icon: 'layout-dashboard',
+                icon: 'home',
                 sortOrder: 10,
             ),
             new NavigationItem(
@@ -47,7 +47,7 @@ final class Navigation
                 labelKey: 'core::navigation.home',
                 route: 'platform.home',
                 baseline: true,
-                icon: 'layout-dashboard',
+                icon: 'home',
                 sortOrder: 5,
             ),
             new NavigationItem(

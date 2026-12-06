@@ -217,7 +217,7 @@ async function shootBoth(ws, sessionId, name, reloadUrl, actorEmail) {
     const url = new URL(reloadUrl);
     url.searchParams.set('locale', locale);
     await navigate(ws, sessionId, url.toString());
-    await sleep(1500);
+    await sleep(2500);
     for (const width of [1280, 360]) {
       await setWidth(ws, sessionId, width);
       await sleep(250);

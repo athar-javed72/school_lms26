@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Modules\Audit\Models\AuditLog;
 use Modules\Audit\Services\AuditWriter;
+use Modules\Core\Contracts\Dashboard\DashboardWidgetRegistry;
 use Modules\Core\Contracts\Navigation\NavigationItem;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Data\AuditEntry;
@@ -116,6 +117,7 @@ it('keeps baseline navigation and hides an unentitled module item', function ():
         permission: null,
         moduleKey: 'library',
         sortOrder: 900,
+        icon: 'library',
     ));
 
     $this->withSession(['auth.two_factor_confirmed' => true])
@@ -125,6 +127,23 @@ it('keeps baseline navigation and hides an unentitled module item', function ():
         ->assertSee(__('core::navigation.home'))
         ->assertSee(__('identity::navigation.profile'))
         ->assertDontSee('library::navigation.hidden_probe');
+});
+
+it('renders home and period lock icons with intact svg shapes', function (): void {
+    $fixture = TwoTenantFixture::create();
+    $user = actingAsRole('org_owner', $fixture->orgA, $fixture->tenantA['branch1']);
+
+    $html = $this->withSession(['auth.two_factor_confirmed' => true])
+        ->actingAs($user)
+        ->get('http://'.$fixture->tenantA['domain']->domain.'/app')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8')
+        ->toContain('M7 11V7a5 5 0 0 1 10 0v4')
+        ->toContain('width="18"')
+        ->toContain('height="11"');
 });
 
 it('guards widget data and hides the onboarding checklist after completion', function (): void {
@@ -148,7 +167,9 @@ it('guards widget data and hides the onboarding checklist after completion', fun
         ->actingAs($owner)
         ->get($host.'/app')
         ->assertOk()
-        ->assertSee(__('reporting::widgets.onboarding'));
+        ->assertSee(__('reporting::widgets.onboarding'))
+        ->assertSee(__('ui.statuses.pending'))
+        ->assertSee(route('app.organization.profile.show'), false);
 
     inTenant($fixture->orgA, function () use ($owner): void {
         $registry = app(OnboardingStepRegistry::class);
@@ -241,6 +262,31 @@ it('returns platform home for a platform administrator', function (): void {
         ->get("http://{$platformHost}/platform")
         ->assertOk()
         ->assertSee(__('reporting::widgets.tenants_by_state'));
+});
+
+it('formats widget stamps without ISO 8601 timestamps in the body', function (): void {
+    $admin = platformCoverageAdmin();
+
+    $this->withSession(['auth.two_factor_confirmed' => true])
+        ->actingAs($admin);
+
+    /** @var DashboardWidgetRegistry $registry */
+    $registry = app(DashboardWidgetRegistry::class);
+    $iso = '/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/';
+
+    foreach ($registry->forPortal('platform') as $widget) {
+        $payload = $widget->payload();
+        $encoded = json_encode($payload['body'] ?? [], JSON_THROW_ON_ERROR);
+        expect($encoded)->not->toMatch($iso);
+
+        if (isset($payload['as_of']) && is_string($payload['as_of']) && $payload['as_of'] !== '') {
+            expect($payload['as_of'])->not->toMatch($iso);
+        }
+    }
+
+    $health = $registry->find('platform.system_health')?->payload();
+    $healthBody = json_encode($health['body'] ?? [], JSON_THROW_ON_ERROR);
+    expect($healthBody)->not->toContain(__('reporting::widgets.health_webhooks'));
 });
 
 it('records an audit entry when a setting changes', function (): void {

@@ -14,7 +14,7 @@ return [
     'result' => 'نتیجہ',
     'homework' => 'ہوم ورک',
     'admission' => 'داخلہ',
-    'branch' => 'برانچ',
+    'branch' => 'شاخ',
     'principal' => 'پرنسپل',
     'announcement' => 'اعلان',
 ];

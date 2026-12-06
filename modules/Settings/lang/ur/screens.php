@@ -17,12 +17,12 @@ return [
     'scopes' => [
         'organization' => 'ادارہ',
         'institution' => 'ادارہ تعلیمی',
-        'branch' => 'برانچ',
+        'branch' => 'شاخ',
     ],
     'sources' => [
         'organization' => 'ادارہ',
         'institution' => 'ادارہ تعلیمی',
-        'branch' => 'برانچ',
+        'branch' => 'شاخ',
         'platform' => 'پلیٹ فارم',
         'default' => 'طے شدہ',
     ],

@@ -30,7 +30,7 @@ final class RoleTemplates
             self::template('org_admin', 'Organization Admin', 'تنظیمی منتظم', Portal::App, ScopeType::Organization, VisibilityLevel::Organization, true, false),
             self::template('principal', 'Principal', 'پرنسپل', Portal::App, ScopeType::Branch, VisibilityLevel::Branch, true, false),
             self::template('vice_principal', 'Vice Principal', 'وائس پرنسپل', Portal::App, ScopeType::Branch, VisibilityLevel::Branch, false, false),
-            self::template('branch_manager', 'Branch Manager', 'برانچ مینیجر', Portal::App, ScopeType::Branch, VisibilityLevel::Branch, false, false),
+            self::template('branch_manager', 'Branch Manager', 'شاخ مینیجر', Portal::App, ScopeType::Branch, VisibilityLevel::Branch, false, false),
             self::template('hod', 'Head of Department', 'شعبہ سربراہ', Portal::App, ScopeType::Branch, VisibilityLevel::Assigned, false, false),
             self::template('academic_coordinator', 'Academic Coordinator', 'تعلیمی کوآرڈینیٹر', Portal::App, ScopeType::Branch, VisibilityLevel::Branch, false, false),
             self::template('class_teacher', 'Class Teacher', 'کلاس ٹیچر', Portal::App, ScopeType::Branch, VisibilityLevel::Assigned, false, false),

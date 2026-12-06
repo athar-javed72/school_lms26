@@ -6,6 +6,7 @@ namespace Modules\Platform\Contributions;
 
 use Carbon\CarbonImmutable;
 use Modules\Core\Contracts\Dashboard\DashboardWidget;
+use Modules\Core\Services\Formatting;
 
 final class UsageLimitsWidget implements DashboardWidget
 {
@@ -60,7 +61,7 @@ final class UsageLimitsWidget implements DashboardWidget
             'key' => $this->key(),
             'title' => __($this->titleKey()),
             'visible' => true,
-            'as_of' => CarbonImmutable::now()->toIso8601String(),
+            'as_of' => Formatting::date(CarbonImmutable::now(), 'datetime'),
             'empty' => true,
             'body' => ['message' => __('reporting::widgets.usage_empty')],
         ];

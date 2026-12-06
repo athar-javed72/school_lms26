@@ -7,7 +7,7 @@ return [
     'org_admin' => 'منتظم',
     'principal' => 'پرنسپل',
     'vice_principal' => 'وائس پرنسپل',
-    'branch_manager' => 'برانچ مینیجر',
+    'branch_manager' => 'شاخ مینیجر',
     'accountant' => 'حساب دار',
     'hr_manager' => 'انسانی وسائل مینیجر',
     'exam_controller' => 'امتحانات کنٹرولر',

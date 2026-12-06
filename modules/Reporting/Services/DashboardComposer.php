@@ -35,7 +35,14 @@ final class DashboardComposer
     ) {}
 
     /**
-     * @return array{portal: string, scope_line: string, widgets: list<array{key: string, title: string, url: string}>, roles: list<string>, active_role: string|null}
+     * @return array{
+     *     portal: string,
+     *     scope_line: string,
+     *     widgets: list<array{key: string, title: string, url: string}>,
+     *     onboarding_steps: list<array{key: string, label: string, completed: bool, href: string}>|null,
+     *     roles: list<string>,
+     *     active_role: string|null
+     * }
      */
     public function compose(string $portal, Authenticatable $user): array
     {
@@ -50,8 +57,31 @@ final class DashboardComposer
         }
 
         $cards = [];
+        $onboardingSteps = null;
         foreach ($this->widgets->forPortal($portal) as $widget) {
             if (! $this->allowed($widget, $user, $activeRole)) {
+                continue;
+            }
+
+            if ($widget->key() === 'organization.onboarding_checklist') {
+                $payload = $widget->payload();
+                $body = $payload['body'] ?? null;
+                $steps = is_array($body) ? ($body['steps'] ?? null) : null;
+                $onboardingSteps = [];
+                if (is_array($steps)) {
+                    foreach ($steps as $step) {
+                        if (! is_array($step)) {
+                            continue;
+                        }
+                        $onboardingSteps[] = [
+                            'key' => (string) ($step['key'] ?? ''),
+                            'label' => (string) ($step['label'] ?? ''),
+                            'completed' => (bool) ($step['completed'] ?? false),
+                            'href' => (string) ($step['href'] ?? '#'),
+                        ];
+                    }
+                }
+
                 continue;
             }
 
@@ -70,6 +100,7 @@ final class DashboardComposer
             'portal' => $portal,
             'scope_line' => $this->scopeLine($portal),
             'widgets' => $cards,
+            'onboarding_steps' => $onboardingSteps,
             'roles' => $roles,
             'active_role' => $activeRole,
         ];

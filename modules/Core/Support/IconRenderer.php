@@ -70,8 +70,18 @@ final class IconRenderer
             throw new InvalidArgumentException("Unable to read icon [{$name}].");
         }
 
-        // Remove any existing class/width/height/aria attributes so caller size classes apply cleanly.
-        $normalized = preg_replace('/\s+(?:class|width|height|aria-hidden)="[^"]*"/i', '', trim($contents));
+        // Strip sizing and class attributes from the root <svg> only. Child shapes may
+        // legitimately use width/height (for example lock and calendar-check).
+        $normalized = preg_replace_callback(
+            '/<svg\b([^>]*)>/i',
+            static function (array $matches): string {
+                $attributes = preg_replace('/\s+(?:class|width|height|aria-hidden)="[^"]*"/i', '', $matches[1]);
+
+                return '<svg'.($attributes ?? $matches[1]).'>';
+            },
+            trim($contents),
+            1,
+        );
         $normalized = str_replace(['stroke="#000"', 'stroke="#000000"'], 'stroke="currentColor"', $normalized ?? $contents);
 
         return self::$cache[$name] = $normalized;
