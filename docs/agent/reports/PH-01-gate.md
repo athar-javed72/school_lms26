@@ -5,12 +5,12 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 | # | Check | Status | Evidence |
 |---|---|---|---|
 | G-1 | Every step's acceptance criteria from its D14 prompt are met | PASS (owner signs D15) | P01.1–P01.7 reports under `docs/agent/reports/P01.*.md`. UG-1 (P01.7) met in CI/image; staging items pending P00.5b (DEC-326). |
-| G-2 | CI green on every stage, including nightly | PASS | PR #21 CI https://github.com/athar-javed72/school_lms26/actions/runs/47651112491 (PHP 8.4/8.5); Nightly https://github.com/athar-javed72/school_lms26/actions/runs/47651112457 (gotenberg + browser). |
+| G-2 | CI green on every stage, including nightly | PASS | PR #21 CI https://github.com/athar-javed72/school_lms26/actions/runs/47651764220 (PHP 8.4/8.5); Nightly https://github.com/athar-javed72/school_lms26/actions/runs/47651764267 (gotenberg + browser). |
 | G-3 | Isolation tests cover every new tenant model and route | PASS | Architecture/isolation suite green in P01.1–P01.6; P01.7 added no tenant models. |
 | G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
 | G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
 | G-6 | English and Urdu keys complete | PASS | `TranslationParityTest` green in P01.7 `composer check`. |
-| G-7 | Coverage targets met (D12 12.23) | PASS (CI artifacts) | CI uploads coverage clover for PHP 8.4 and 8.5 on PR #21 run 47651112491. |
+| G-7 | Coverage targets met (D12 12.23) | PASS (CI artifacts) | CI uploads coverage clover for PHP 8.4 and 8.5 on PR #21 run 47651764220. |
 | G-8 | Performance budgets for the phase’s flows on staging | pending P00.5b | Bundle budgets pass locally/CI (`npm run build:check`). Staging timings deferred. |
 | G-9 | Decisions and runbooks updated | PASS | DEC-01/199/220/MS-03 updated; `docs/runbooks/upgrade-gate.md` added. |
 | G-10 | Deployed to staging and demonstrated | pending P00.5b | Replaced for UG-1 by production image smoke + artisan about in CI (DEC-326). MS-04 staging walk still needs P00.5b. |
