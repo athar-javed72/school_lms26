@@ -104,7 +104,7 @@ jobs:
           CACHE_STORE: array
           QUEUE_CONNECTION: sync
           SESSION_DRIVER: array
-        run: ./vendor/bin/pest --group=browser
+        run: ./vendor/bin/pest --configuration=phpunit.browser.xml --group=browser
 
   gotenberg:
     name: Nightly Gotenberg Rendering (PHP 8.4)
