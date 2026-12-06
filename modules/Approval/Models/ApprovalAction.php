@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Approval\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Approval\Database\Factories\ApprovalActionFactory;
 use Modules\Approval\Enums\ApprovalActionType;
 use Modules\Core\Tenancy\BelongsToOrganization;
 use Modules\Identity\Models\User;
@@ -31,6 +33,9 @@ use Modules\Identity\Models\User;
 final class ApprovalAction extends Model
 {
     use BelongsToOrganization;
+
+    /** @use HasFactory<ApprovalActionFactory> */
+    use HasFactory;
 
     protected $table = 'approval_actions';
 

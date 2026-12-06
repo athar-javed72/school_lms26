@@ -6,9 +6,11 @@ namespace Modules\Approval\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Approval\Database\Factories\ApprovalRequestStepFactory;
 use Modules\Approval\Enums\ApprovalStepMode;
 use Modules\Approval\Enums\ApprovalStepStatus;
 use Modules\Core\Tenancy\BelongsToOrganization;
@@ -36,6 +38,9 @@ use Modules\Core\Tenancy\BelongsToOrganization;
 final class ApprovalRequestStep extends Model
 {
     use BelongsToOrganization;
+
+    /** @use HasFactory<ApprovalRequestStepFactory> */
+    use HasFactory;
 
     protected $table = 'approval_request_steps';
 

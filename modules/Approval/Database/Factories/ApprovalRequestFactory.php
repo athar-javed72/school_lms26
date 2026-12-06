@@ -22,19 +22,24 @@ final class ApprovalRequestFactory extends Factory
      */
     public function definition(): array
     {
+        $type = 'test_'.fake()->unique()->bothify('????_##');
+
         return [
             'branch_id' => null,
             'request_no' => 'APR-'.fake()->unique()->numerify('2026-#####'),
-            'request_type' => 'period_unlock',
-            'approval_workflow_id' => ApprovalWorkflow::factory(),
+            'request_type' => $type,
+            'approval_workflow_id' => ApprovalWorkflow::factory()->state([
+                'request_type' => $type,
+                'name' => 'Workflow '.$type,
+            ]),
             'workflow_version' => 1,
             'requester_user_id' => User::factory(),
             'subject_type' => null,
             'subject_id' => null,
             'subject_version' => null,
-            'title' => 'Period unlock request',
+            'title' => 'Approval request',
             'description' => null,
-            'payload' => ['module' => 'attendance', 'duration_days' => 1, 'reason' => 'Correction'],
+            'payload' => ['note' => 'Factory payload', 'amount' => 100],
             'status' => ApprovalRequestStatus::Pending,
             'current_step_order' => 1,
             'submitted_at' => now(),

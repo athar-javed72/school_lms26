@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Approval\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Approval\Database\Factories\ApprovalWorkflowStepFactory;
 use Modules\Approval\Enums\ApprovalStepMode;
 use Modules\Core\Tenancy\BelongsToOrganization;
 
@@ -32,6 +34,9 @@ use Modules\Core\Tenancy\BelongsToOrganization;
 final class ApprovalWorkflowStep extends Model
 {
     use BelongsToOrganization;
+
+    /** @use HasFactory<ApprovalWorkflowStepFactory> */
+    use HasFactory;
 
     protected $table = 'approval_workflow_steps';
 

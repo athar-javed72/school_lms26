@@ -19,10 +19,13 @@ final class ApprovalWorkflowFactory extends Factory
      */
     public function definition(): array
     {
+        // Unique request_type so isolation tests can create multiple active rows per org.
+        $type = 'test_'.fake()->unique()->bothify('????_##');
+
         return [
-            'request_type' => 'period_unlock',
+            'request_type' => $type,
             'branch_id' => null,
-            'name' => 'Period unlock',
+            'name' => 'Workflow '.$type,
             'version' => 1,
             'is_active' => true,
         ];
