@@ -27,6 +27,7 @@ use Modules\Core\Enums\PeriodLockModule;
 use Modules\Core\Enums\PeriodLockStatus;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Services\PeriodLockService;
+use Modules\Core\Tenancy\Tenancy;
 use Tests\Support\ActsAsRole;
 use Tests\Support\RegistersTestApprovalType;
 use Tests\Support\TwoTenantFixture;
@@ -172,6 +173,7 @@ it('runs digest, attention, bulk/revoke actions, resolvers and period unlock edg
         ->update(['created_at' => now()->subDays(2)]);
 
     ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
+    Tenancy::current()->userId = (int) $principal->id;
     expect(app(PendingApprovalsAttentionProvider::class)->items())->not->toBeEmpty();
 
     $this->artisan('approvals:daily-digest')->assertSuccessful();
@@ -278,7 +280,7 @@ it('runs digest, attention, bulk/revoke actions, resolvers and period unlock edg
 
     $lock = inBranch($fixture->orgA, $fixture->tenantA['branch1']->id, function () use ($accountant, $fixture) {
         return app(PeriodLockService::class)->lock(
-            PeriodLockModule::Fee,
+            PeriodLockModule::Attendance,
             $fixture->tenantA['branch1']->id,
             now()->startOfMonth()->toDateString(),
             now()->endOfMonth()->toDateString(),
@@ -287,31 +289,35 @@ it('runs digest, attention, bulk/revoke actions, resolvers and period unlock edg
     });
 
     ActsAsRole::perform('accountant', $fixture->orgA, $fixture->tenantA['branch1'], user: $accountant);
-    $feeUnlock = app(SubmitApprovalRequest::class)->execute(
+    $unlock = app(SubmitApprovalRequest::class)->execute(
         requester: $accountant,
         requestType: 'period_unlock',
         payload: [
-            'module' => 'fee',
+            'module' => 'attendance',
+            'period_lock_uuid' => $lock->uuid,
             'period_start' => $lock->period_start->toDateString(),
             'period_end' => $lock->period_end->toDateString(),
             'duration_days' => 2,
-            'reason' => 'Fee correction window for coverage',
+            'reason' => 'Attendance correction window for paths',
         ],
-        title: 'Unlock fee',
+        title: 'Unlock attendance',
         branchId: $fixture->tenantA['branch1']->id,
     );
-    expect($feeUnlock->status)->toBe(ApprovalRequestStatus::Pending);
+    expect($unlock->status)->toBe(ApprovalRequestStatus::Pending);
 
     $handler = app(PeriodUnlockHandler::class);
     expect($handler->type())->toBe('period_unlock');
-    expect($handler->summary($feeUnlock)['module'])->toBe('fee');
+    expect($handler->summary($unlock)['module'])->toBe('attendance');
     expect($handler->bulkApprovable())->toBeFalse();
     expect($handler->allowsExpiry())->toBeFalse();
     expect($handler->isMoneyType())->toBeFalse();
     expect($handler->harmlessChanges())->toBe([]);
+    $handler->onReturned($unlock);
+    $handler->onRejected($unlock);
+    $handler->onWithdrawn($unlock);
 
     expect(static fn () => $handler->validateSubmission($accountant, [
-        'module' => 'attendance',
+        'module' => 'fee',
         'period_lock_uuid' => $lock->uuid,
         'duration_days' => 1,
         'reason' => 'Mismatch module path',
@@ -321,11 +327,13 @@ it('runs digest, attention, bulk/revoke actions, resolvers and period unlock edg
         $lock->forceFill(['status' => PeriodLockStatus::Unlocked])->save();
     });
     expect(static fn () => $handler->validateSubmission($accountant, [
-        'module' => 'fee',
+        'module' => 'attendance',
         'period_lock_uuid' => $lock->uuid,
         'duration_days' => 1,
         'reason' => 'Already unlocked path',
     ], $fixture->tenantA['branch1']->id))->toThrow(DomainRuleViolation::class);
 
+    ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
+    Tenancy::current()->userId = (int) $principal->id;
     expect(app(PendingApprovalsAttentionProvider::class)->items())->toBeArray();
 });
