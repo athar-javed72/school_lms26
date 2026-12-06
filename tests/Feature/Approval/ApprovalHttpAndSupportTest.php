@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Modules\Approval\Actions\BulkApprove;
+use Modules\Approval\Actions\DecideApprovalStep;
 use Modules\Approval\Actions\DelegateApprovals;
 use Modules\Approval\Actions\RevokeDelegation;
 use Modules\Approval\Actions\SaveWorkflowVersion;
@@ -17,6 +19,7 @@ use Modules\Approval\Enums\ApprovalStepMode;
 use Modules\Approval\Enums\ApprovalStepStatus;
 use Modules\Approval\Events\ApprovalDigestQueued;
 use Modules\Approval\Models\ApprovalDelegation;
+use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalStepAssignee;
 use Modules\Approval\Models\ApprovalWorkflow;
 use Modules\Approval\Services\ConditionEvaluator;
@@ -336,4 +339,157 @@ it('runs digest, attention, bulk/revoke actions, resolvers and period unlock edg
     ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
     Tenancy::current()->userId = (int) $principal->id;
     expect(app(PendingApprovalsAttentionProvider::class)->items())->toBeArray();
+});
+
+it('covers mode-all decide, reject, delegation guards, enums and factory states', function (): void {
+    $fixture = TwoTenantFixture::create();
+    $admin = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+    $principalA = ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
+    $principalB = ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
+    $owner = ActsAsRole::perform('org_owner', $fixture->orgA, $fixture->tenantA['branch1']);
+
+    ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+    app(SaveWorkflowVersion::class)->execute(
+        actor: $admin,
+        requestType: 'test_approval',
+        steps: [
+            [
+                'name' => 'All principals',
+                'resolver_type' => 'principal_of_branch',
+                'mode' => 'all',
+            ],
+        ],
+        branchId: null,
+    );
+
+    $request = app(SubmitApprovalRequest::class)->execute(
+        requester: $admin,
+        requestType: 'test_approval',
+        payload: ['note' => 'Mode all'],
+        title: 'All',
+        branchId: $fixture->tenantA['branch1']->id,
+    );
+
+    ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principalA);
+    $mid = app(DecideApprovalStep::class)->execute($request, $principalA, ApprovalActionType::Approved);
+    expect($mid->status)->toBe(ApprovalRequestStatus::Pending);
+
+    ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principalB);
+    $done = app(DecideApprovalStep::class)->execute($mid->fresh(), $principalB, ApprovalActionType::Approved);
+    expect($done->status)->toBe(ApprovalRequestStatus::Approved);
+
+    ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+    app(SaveWorkflowVersion::class)->execute(
+        actor: $admin,
+        requestType: 'test_approval',
+        steps: [['name' => 'P', 'resolver_type' => 'principal_of_branch', 'mode' => 'any']],
+        branchId: null,
+    );
+    $rejectable = app(SubmitApprovalRequest::class)->execute(
+        requester: $admin,
+        requestType: 'test_approval',
+        payload: ['note' => 'Reject path'],
+        title: 'Reject',
+        branchId: $fixture->tenantA['branch1']->id,
+    );
+    ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principalA);
+    $rejected = app(DecideApprovalStep::class)->execute($rejectable, $principalA, ApprovalActionType::Rejected, 'No');
+    expect($rejected->status)->toBe(ApprovalRequestStatus::Rejected);
+
+    expect(static fn () => app(DecideApprovalStep::class)->execute($rejected, $principalA, ApprovalActionType::Approved))
+        ->toThrow(DomainRuleViolation::class);
+
+    expect(static fn () => app(DelegateApprovals::class)->execute(
+        $principalA,
+        $principalA,
+        now()->toImmutable()->startOfDay(),
+        now()->toImmutable()->addDay()->startOfDay(),
+        'x',
+    ))->toThrow(DomainRuleViolation::class);
+
+    expect(static fn () => app(DelegateApprovals::class)->execute(
+        $principalA,
+        $owner,
+        now()->toImmutable()->addDays(3)->startOfDay(),
+        now()->toImmutable()->startOfDay(),
+        'bad dates',
+    ))->toThrow(DomainRuleViolation::class);
+
+    expect(static fn () => app(DelegateApprovals::class)->execute(
+        $principalA,
+        $owner,
+        now()->toImmutable()->startOfDay(),
+        now()->toImmutable()->addDay()->startOfDay(),
+        '   ',
+    ))->toThrow(DomainRuleViolation::class);
+
+    $openDelegation = ApprovalDelegation::factory()->forTypes(['test_approval'])->create([
+        'delegator_user_id' => $principalA->id,
+        'delegate_user_id' => $owner->id,
+    ]);
+    expect($openDelegation->coversType('test_approval'))->toBeTrue()
+        ->and($openDelegation->coversType('other'))->toBeFalse()
+        ->and($openDelegation->isActiveOn(now()->toImmutable()))->toBeTrue();
+
+    ApprovalDelegation::factory()->revoked()->create([
+        'delegator_user_id' => $principalA->id,
+        'delegate_user_id' => $owner->id,
+    ]);
+
+    ApprovalWorkflow::factory()->forType('custom_type')->inactive()->forBranch($fixture->tenantA['branch1']->id)->create();
+    ApprovalRequest::factory()->pending()->create(['requester_user_id' => $admin->id]);
+    ApprovalRequest::factory()->returned()->create(['requester_user_id' => $admin->id]);
+    ApprovalRequest::factory()->approved()->create(['requester_user_id' => $admin->id]);
+
+    foreach (ApprovalRequestStatus::cases() as $status) {
+        expect($status->label())->toBeString();
+        expect($status->isTerminal())->toBeIn([true, false]);
+        expect($status->canWithdraw())->toBeIn([true, false]);
+    }
+
+    $accountant = ActsAsRole::perform('accountant', $fixture->orgA, $fixture->tenantA['branch1']);
+    $feeLock = inBranch($fixture->orgA, $fixture->tenantA['branch1']->id, function () use ($accountant, $fixture) {
+        return app(PeriodLockService::class)->lock(
+            PeriodLockModule::Fee,
+            $fixture->tenantA['branch1']->id,
+            now()->startOfMonth()->toDateString(),
+            now()->endOfMonth()->toDateString(),
+            $accountant->id,
+        );
+    });
+    ActsAsRole::perform('accountant', $fixture->orgA, $fixture->tenantA['branch1'], user: $accountant);
+    $notBulkable = app(SubmitApprovalRequest::class)->execute(
+        requester: $accountant,
+        requestType: 'period_unlock',
+        payload: [
+            'module' => 'fee',
+            'period_lock_uuid' => $feeLock->uuid,
+            'period_start' => $feeLock->period_start->toDateString(),
+            'period_end' => $feeLock->period_end->toDateString(),
+            'duration_days' => 1,
+            'reason' => 'Not bulkable period unlock attempt',
+        ],
+        title: 'No bulk',
+        branchId: $fixture->tenantA['branch1']->id,
+    );
+    expect(app(BulkApprove::class)->execute($owner, [$notBulkable->uuid])['failed'])->not->toBeEmpty();
+
+    expect(Gate::forUser($admin)->allows('viewAny', ApprovalWorkflow::class))->toBeTrue();
+    expect(Gate::forUser($admin)->allows('create', ApprovalWorkflow::class))->toBeTrue();
+    $wf = ApprovalWorkflow::query()->where('request_type', 'test_approval')->where('is_active', true)->firstOrFail();
+    expect(Gate::forUser($admin)->allows('update', $wf))->toBeTrue();
+    expect(Gate::forUser($admin)->allows('delete', $wf))->toBeTrue();
+    expect(Gate::forUser($admin)->allows('view', $wf))->toBeTrue();
+
+    expect(static fn () => app(SaveWorkflowVersion::class)->execute(
+        actor: $admin,
+        requestType: 'test_approval',
+        steps: [['name' => 'Bad', 'resolver_type' => 'not_registered', 'mode' => 'any']],
+    ))->toThrow(DomainRuleViolation::class);
+
+    expect(static fn () => app(SaveWorkflowVersion::class)->execute(
+        actor: $admin,
+        requestType: 'test_approval',
+        steps: [],
+    ))->toThrow(DomainRuleViolation::class);
 });
