@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Context;
 use Modules\Core\Contracts\Tenancy\ResolvedTenant;
 use Modules\Core\Exceptions\DomainRuleViolation;
@@ -12,10 +11,6 @@ use Modules\Organization\Enums\OrganizationStatus;
 use Modules\Organization\Enums\RoomType;
 use Modules\Organization\Models\Room;
 use Tests\Support\TwoTenantFixture;
-use Tests\TestCase;
-
-uses(TestCase::class);
-uses(RefreshDatabase::class);
 
 it('activates tenant context from ids, models, ResolvedTenant and branch objects', function (): void {
     $fixture = TwoTenantFixture::create();

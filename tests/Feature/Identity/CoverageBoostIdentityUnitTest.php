@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Identity\Enums\OtpChannel;
 use Modules\Identity\Models\User;
 use Modules\Identity\Notifications\PasswordResetMail;
-use Tests\TestCase;
-
-uses(TestCase::class, RefreshDatabase::class);
 
 it('localizes OTP channel enum labels', function (): void {
     expect(OtpChannel::cases())->toHaveCount(2)
