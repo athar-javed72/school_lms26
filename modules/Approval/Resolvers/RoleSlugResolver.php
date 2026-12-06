@@ -28,7 +28,7 @@ abstract class RoleSlugResolver implements ApproverResolver
             return [];
         }
 
-        $today = CarbonImmutable::now()->toDateString();
+        $today = CarbonImmutable::now()->startOfDay();
         $branchId = $request->branch_id;
         $institutionId = null;
 
@@ -39,14 +39,13 @@ abstract class RoleSlugResolver implements ApproverResolver
 
         $assignments = UserRoleAssignment::query()
             ->where('role_id', $role->id)
-            ->whereDate('starts_on', '<=', $today)
-            ->where(static function ($q) use ($today): void {
-                $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today);
-            })
             ->get();
 
         $userIds = [];
         foreach ($assignments as $assignment) {
+            if (! $assignment->isActiveOn($today)) {
+                continue;
+            }
             if ($this->assignmentCoversBranch($assignment, $branchId, $institutionId)) {
                 $userIds[] = (int) $assignment->user_id;
             }

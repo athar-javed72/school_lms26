@@ -17,6 +17,7 @@ use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
 it('runs period_unlock end to end with SOD-10 and relock', function (): void {
+    // Freeze before ActsAsRole so starts_on matches the locked period timeline.
     Carbon::setTestNow('2026-11-15 10:00:00');
 
     $fixture = TwoTenantFixture::create();

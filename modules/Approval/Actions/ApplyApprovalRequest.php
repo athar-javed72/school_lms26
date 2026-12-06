@@ -147,21 +147,16 @@ final class ApplyApprovalRequest
 
             $current = $target->getAttribute('updated_at');
             $currentVersion = $current instanceof \DateTimeInterface
-                ? $current->format('Y-m-d H:i:s.u')
-                : (string) $current;
+                ? $current->format('Y-m-d H:i:s')
+                : substr((string) $current, 0, 19);
+            $expectedVersion = substr($version, 0, 19);
 
-            if ($currentVersion !== $version) {
-                // Also accept format without microseconds
-                $alt = $current instanceof \DateTimeInterface
-                    ? $current->format('Y-m-d H:i:s')
-                    : $currentVersion;
-                if ($alt !== $version && $currentVersion !== $version) {
-                    throw new DomainRuleViolation(
-                        errorCode: 'approval.snapshot_changed',
-                        translationKey: 'approval::errors.snapshot_changed',
-                        context: ['type' => $type],
-                    );
-                }
+            if ($currentVersion !== $expectedVersion) {
+                throw new DomainRuleViolation(
+                    errorCode: 'approval.snapshot_changed',
+                    translationKey: 'approval::errors.snapshot_changed',
+                    context: ['type' => $type],
+                );
             }
         }
     }

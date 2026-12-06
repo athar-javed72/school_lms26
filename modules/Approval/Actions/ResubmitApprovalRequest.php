@@ -13,6 +13,7 @@ use Modules\Approval\Events\ApprovalRequestSubmitted;
 use Modules\Approval\Models\ApprovalAction;
 use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalRequestStep;
+use Modules\Approval\Models\ApprovalStepAssignee;
 use Modules\Approval\Services\AssigneeResolver;
 use Modules\Approval\Services\ApprovalTypeRegistry;
 use Modules\Approval\Services\ConditionEvaluator;
@@ -73,13 +74,15 @@ final class ResubmitApprovalRequest
             // Detach action FKs, then clear old steps (RESTRICT prevents delete while referenced)
             ApprovalAction::query()
                 ->where('approval_request_id', $locked->id)
-                ->whereNotNull('approval_request_step_id')
                 ->update(['approval_request_step_id' => null]);
 
-            $locked->steps()->each(function (ApprovalRequestStep $step): void {
-                $step->assignees()->delete();
-                $step->delete();
-            });
+            $stepIds = $locked->steps()->pluck('id')->all();
+            if ($stepIds !== []) {
+                ApprovalStepAssignee::query()
+                    ->whereIn('approval_request_step_id', $stepIds)
+                    ->delete();
+                ApprovalRequestStep::query()->whereIn('id', $stepIds)->delete();
+            }
 
             $locked->load('workflow.steps');
             $workflow = $locked->workflow;
