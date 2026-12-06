@@ -7,7 +7,11 @@
     };
 @endphp
 @component($layout, ['title' => __('reporting::screens.needs_attention')])
-    <p class="mb-4 text-sm text-ink-muted">{{ $scope_line }}</p>
+    <p class="mb-4 text-sm text-ink-muted">
+        {{ $scope_line }}
+        <span aria-hidden="true"> · </span>
+        <x-ui.date :value="$scope_date" />
+    </p>
 
     @if ($portal === 'app' && $roles !== [])
         <form method="post" action="{{ route('app.reporting.view_as') }}" class="mb-6 flex flex-wrap items-end gap-3">

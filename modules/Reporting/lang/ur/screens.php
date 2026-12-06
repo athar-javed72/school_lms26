@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'scope_line' => ':branch · :session · :date',
+    'scope_line' => ':branch · :session',
     'all_branches' => 'تمام شاخیں',
     'session_not_set' => 'سیشن مقرر نہیں',
     'platform_scope' => 'پلیٹ فارم',
