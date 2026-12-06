@@ -38,4 +38,5 @@ Pre-fix baseline (run 47659534676): overall 79.77%, Identity 91.37%. Raised by *
 
 ## Sign-off
 
-Owner: _________________ Date: _______
+Owner: Athar Javed   Date: 7 Dec 2026
+Decision: Conditional pass. G-8, G-10 and MS-04 staging walk pending P00.5b under EX-13 (DEC-326). All other checks PASS.
