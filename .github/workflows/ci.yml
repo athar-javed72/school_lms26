@@ -578,19 +578,16 @@ jobs:
           APP_CONTAINER="$(docker compose -p darsora-smoke -f "${RUNNER_TEMP}/compose.smoke.yaml" ps -q app)"
           docker exec -i "${APP_CONTAINER}" php artisan about > "${RUNNER_TEMP}/artisan-about.txt"
           cat "${RUNNER_TEMP}/artisan-about.txt"
-          docker exec -i "${APP_CONTAINER}" php -r '
-            $laravel = app()->version();
-            $php = PHP_VERSION;
-            echo "laravel={$laravel}\nphp={$php}\n";
-            if (! str_starts_with($laravel, "13.")) {
-                fwrite(STDERR, "Expected Laravel 13.x, got [{$laravel}].\n");
-                exit(1);
-            }
-            if (! str_starts_with($php, "8.4.")) {
-                fwrite(STDERR, "Expected PHP 8.4.x, got [{$php}].\n");
-                exit(1);
-            }
-          '
+          if ! grep -Eq 'Laravel Version[[:space:].]+13\.' "${RUNNER_TEMP}/artisan-about.txt"; then
+            echo "Expected Laravel 13.x in artisan about output." >&2
+            exit 1
+          fi
+          if ! grep -Eq 'PHP Version[[:space:].]+8\.4\.' "${RUNNER_TEMP}/artisan-about.txt"; then
+            echo "Expected PHP 8.4.x in artisan about output." >&2
+            exit 1
+          fi
+          echo "laravel=$(grep -E 'Laravel Version' "${RUNNER_TEMP}/artisan-about.txt" | sed -E 's/.*[[:space:]]([0-9]+\.[0-9]+\.[0-9]+).*/\1/')"
+          echo "php=$(grep -E 'PHP Version' "${RUNNER_TEMP}/artisan-about.txt" | sed -E 's/.*[[:space:]]([0-9]+\.[0-9]+\.[0-9]+).*/\1/')"
 
       - name: Upload artisan about artifact
         if: always()
