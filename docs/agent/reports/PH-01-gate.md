@@ -1,0 +1,28 @@
+# PH-01 Phase Gate (D13 13.6)
+
+Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner signs.
+
+| # | Check | Status | Evidence |
+|---|---|---|---|
+| G-1 | Every step's acceptance criteria from its D14 prompt are met | In review | P01.1–P01.7 reports under `docs/agent/reports/P01.*.md`. UG-1 (P01.7) met in CI/image; staging items pending P00.5b (DEC-326). |
+| G-2 | CI green on every stage, including nightly | In review | P01.7 PR CI matrix PHP 8.4/8.5; nightly gotenberg + browser smoke workflow updated. Links in `P01.7.md` after green. |
+| G-3 | Isolation tests cover every new tenant model and route | PASS | Architecture/isolation suite green in P01.1–P01.6; P01.7 added no tenant models. |
+| G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
+| G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
+| G-6 | English and Urdu keys complete | PASS | `TranslationParityTest` green in P01.7 `composer check`. |
+| G-7 | Coverage targets met (D12 12.23) | In review | CI uploads coverage clover for PHP 8.4 and 8.5 on the P01.7 PR. |
+| G-8 | Performance budgets for the phase’s flows on staging | pending P00.5b | Bundle budgets pass locally/CI (`npm run build:check`). Staging timings deferred. |
+| G-9 | Decisions and runbooks updated | PASS | DEC-01/199/220/MS-03 updated; `docs/runbooks/upgrade-gate.md` added. |
+| G-10 | Deployed to staging and demonstrated | pending P00.5b | Replaced for UG-1 by production image smoke + artisan about in CI (DEC-326). MS-04 staging walk still needs P00.5b. |
+| G-11 | No open high-severity bugs from this or earlier phases | In review | No high/critical fix rows opened for PH-01 in this step. Owner confirms tracker. |
+
+## Milestones
+
+| ID | Status | Evidence |
+|---|---|---|
+| MS-03 | Recorded 6 Dec 2026 | `docs/decisions/decisions.md`; Laravel 13.x; CI 8.4/8.5; image health `laravel_version` 13.x / `php_version` 8.4.x |
+| MS-04 | Pending staging (P00.5b) | Local MS-04 walk done in P01.5; staging demonstration blocked on DEC-326 |
+
+## Sign-off
+
+Owner: _________________ Date: _______

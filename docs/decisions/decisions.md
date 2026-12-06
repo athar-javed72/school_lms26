@@ -1,6 +1,6 @@
 | ID | Decision | Deliverable | First applied in step |
 |---|---|---|---|
-| DEC-01 | Runtime and framework policy: Laravel 12 now, PHP 8.4 runtime before 31 Dec 2026, CI matrix PHP 8.2 and 8.4, Laravel 13 at gate UG-1; runtime packages must support PHP 8.2 to 8.4 and Laravel 12 and 13 until UG-1. | D01 | P00.1 |
+| DEC-01 | Runtime and framework policy: UG-1 done 6 Dec 2026. Laravel 13 with PHP 8.4 minimum; CI matrix PHP 8.4 and 8.5; Pest 4; Larastan phpVersion 80400. Runtime packages must support PHP 8.4 to 8.5 and Laravel 13. Property hooks and asymmetric visibility remain banned on Eloquent models; implicit nullable parameters stay forbidden. Staging deploy remains P00.5b (DEC-326); UG-1 met in CI and production image. | D01 | P01.7 |
 | DEC-31 | PDF rendering through `Modules\Document\Contracts\PdfRenderer`; production adapter `GotenbergPdfRenderer` calls Gotenberg 8 Chromium HTML and pdfengines merge routes via `gotenberg/gotenberg-php` with inlined CSS/assets and no remote URLs; `FakePdfRenderer` bound in tests via `FakeAdapters`. | D03 | P00.4 |
 | DEC-35 | Modules are plain PSR-4 folders under `modules/` with one service provider each, registered in `bootstrap/providers.php`. No third-party module-management package. | D03 | P00.2 |
 | DEC-89 | Every table uses one of the standard column sets created through Core `BlueprintMacros` (`tenantColumns`, `tenantChildColumns`, `branchColumns`, `auditColumns`, `softDeletesWithUser`, `publicUlid`, `money`, `tenantForeign`, `activeMarker`, `keyColumn`, `datetimes`). | D07 | P00.2 |
@@ -95,3 +95,6 @@
 | DEC-158 | Navigation is the union of entitled modules and held view permissions. Baseline My work and Home items stay visible. | D10 | P01.6 |
 | DEC-159 | The home frame renders skeletons. Each widget loads from `GET /{portal}/reporting/widgets/{key}`. | D10 | P01.6 |
 | DEC-160 | Record history is the shared `app.audit.record_history.show` screen. It requires `audit.record_history.view` and the record's own view permission. `x-audit.history-button` opens it. | D10 | P01.6 |
+| DEC-199 | UG-1 deadline and post-gate stack: Laravel 13, PHP `^8.4`, CI 8.4/8.5, Larastan 80400, Pest 4; DEC-01 forbidden list retired except Eloquent property hooks / asymmetric visibility. Applied in P01.7 on 6 Dec 2026 (MS-03). Staging evidence pending P00.5b. | D12 | P01.7 |
+| DEC-220 | UG-1 is step P01.7. Completed 6 Dec 2026 in CI and image; staging watch deferred with P00.5b. | D13 | P01.7 |
+| MS-03 | UG-1: Laravel 13 with PHP 8.4 minimum. Recorded 6 Dec 2026. Evidence: `composer show laravel/framework` 13.x; CI matrix 8.4 and 8.5; production image `/internal/health/ready` reports `laravel_version` 13.x and `php_version` 8.4.x. Staging deploy pending P00.5b. | D13 | P01.7 |
