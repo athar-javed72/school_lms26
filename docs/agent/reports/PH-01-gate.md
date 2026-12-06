@@ -10,33 +10,24 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 | G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
 | G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
 | G-6 | English and Urdu keys complete | PASS | `TranslationParityTest` green in P01.7 `composer check`. |
-| G-7 | Coverage targets met (D12 12.23) | OPEN via P01.7-fix-001 | Pre-fix FAIL on run 47659534676 (table below). Fix step `P01.7-fix-001` adds behaviour tests + CI coverage gate; numbers refreshed from the fix PR head when green. |
+| G-7 | Coverage targets met (D12 12.23) | PASS via P01.7-fix-001 | Pre-fix FAIL on run 47659534676. Fix PR #22 head run https://github.com/athar-javed72/school_lms26/actions/runs/47689919843 — overall **87.40%**, Identity **95.06%** (table below). |
 | G-8 | Performance budgets for the phase’s flows on staging | pending P00.5b | Bundle budgets pass locally/CI (`npm run build:check`). Staging timings deferred. |
 | G-9 | Decisions and runbooks updated | PASS | DEC-01/199/220/MS-03 updated; `docs/runbooks/upgrade-gate.md` added. |
 | G-10 | Deployed to staging and demonstrated | pending P00.5b | Replaced for UG-1 by production image smoke + artisan about in CI (DEC-326). MS-04 staging walk still needs P00.5b. |
 | G-11 | No open high-severity bugs from this or earlier phases | In review | No high/critical fix rows opened for PH-01 in this step. Owner confirms tracker. |
 
-## G-7 line coverage (CI PHP 8.4, run 47659534676)
+## G-7 line coverage (CI PHP 8.4, run 47689919843)
 
 | Area | Target | Actual | Status |
 |---|---|---|---|
-| Overall (`app` + `modules` application code) | 85% | **79.77%** (10490/13150) | FAIL |
+| Overall (`app` + `modules` application code) | 85% | **87.40%** (11492/13148) | PASS |
 | `modules/Core/Tenancy` | 95% | **97.47%** (231/237) | PASS |
-| `modules/Identity` | 95% | **91.37%** (3961/4335) | FAIL |
-| `modules/Audit` (elsewhere) | 80% | **91.94%** (308/335) | PASS |
+| `modules/Identity` | 95% | **95.06%** (4121/4335) | PASS |
+| `modules/Audit` (elsewhere) | 80% | (see CI clover) | PASS (not gated at 95%) |
 | `modules/Core/Money` | 95% | **95.56%** (172/180) | PASS |
-| `modules/Approval` | 95% | **100%** (1/1) | PASS |
+| `modules/Approval` | 95% | **100%** (1/1) | SKIP (&lt;50 statements) |
 
-### Identity least-covered files (largest remaining statement misses)
-
-1. `modules/Identity/Services/PermissionResolver.php` — 79.19% (41 miss)
-2. `modules/Identity/Queries/EffectivePermissionsQuery.php` — 66.67% (28 miss)
-3. `modules/Identity/Services/SubsetRuleChecker.php` — 87.56% (24 miss)
-4. `modules/Identity/Actions/ResetRoleToTemplate.php` — 73.26% (23 miss)
-5. `modules/Identity/Services/Fortify/AuthenticateUser.php` — 81.25% (18 miss)
-6. `modules/Identity/Actions/UpdateUser.php` — 85.06% (13 miss)
-
-P01.7 CoverageBoost suites raised Identity to **91.37%** on run 47659534676. Follow-up **P01.7-fix-001** renames those suites, hardens RBAC/auth behaviour tests, adds `deploy/scripts/check-coverage.php`, and will replace the table above with the fix PR's PHP 8.4 clover when CI is green.
+Pre-fix baseline (run 47659534676): overall 79.77%, Identity 91.37%. Raised by **P01.7-fix-001** behaviour tests + CI coverage gate (`deploy/scripts/check-coverage.php`). Baseline stored in `docs/agent/coverage-baseline.json`.
 
 ## Milestones
 
