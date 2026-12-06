@@ -10,13 +10,13 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 | G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
 | G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
 | G-6 | English and Urdu keys complete | PASS | `TranslationParityTest` green in P01.7 `composer check`. |
-| G-7 | Coverage targets met (D12 12.23) | PASS via P01.7-fix-001 | Pre-fix FAIL on run 47659534676. Fix PR #22 head run https://github.com/athar-javed72/school_lms26/actions/runs/47689919843 — overall **87.40%**, Identity **95.06%** (table below). |
+| G-7 | Coverage targets met (D12 12.23) | PASS via P01.7-fix-001 | Pre-fix FAIL on run 47659534676. Fix PR #22 head https://github.com/athar-javed72/school_lms26/actions/runs/47692298601 — overall **87.40%**, Identity **95.06%** (table below). |
 | G-8 | Performance budgets for the phase’s flows on staging | pending P00.5b | Bundle budgets pass locally/CI (`npm run build:check`). Staging timings deferred. |
 | G-9 | Decisions and runbooks updated | PASS | DEC-01/199/220/MS-03 updated; `docs/runbooks/upgrade-gate.md` added. |
 | G-10 | Deployed to staging and demonstrated | pending P00.5b | Replaced for UG-1 by production image smoke + artisan about in CI (DEC-326). MS-04 staging walk still needs P00.5b. |
 | G-11 | No open high-severity bugs from this or earlier phases | In review | No high/critical fix rows opened for PH-01 in this step. Owner confirms tracker. |
 
-## G-7 line coverage (CI PHP 8.4, run 47689919843)
+## G-7 line coverage (CI PHP 8.4, run 47692298601)
 
 | Area | Target | Actual | Status |
 |---|---|---|---|
