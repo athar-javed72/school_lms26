@@ -58,6 +58,7 @@
         "analyse": "phpstan analyse --memory-limit=1G",
         "test": "pest --parallel",
         "test:arch": "pest --group=arch",
+        "test:browser": "pest --group=browser",
         "check": [
             "@lint",
             "@analyse",

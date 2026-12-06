@@ -28,6 +28,7 @@
         <exclude>
             <group>gotenberg</group>
             <group>audit_privilege</group>
+            <group>browser</group>
         </exclude>
     </groups>
     <source>

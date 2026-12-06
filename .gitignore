@@ -25,3 +25,5 @@ yarn-error.log
 
 .chrome-p014-profile/
 .chrome-w08-profile/
+/tests/Browser/Screenshots
+/tests/Browser/Traces
