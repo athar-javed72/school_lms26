@@ -41,7 +41,8 @@ it('browses organizations and opens the detail screen with search filters', func
         ->actingAs($admin)
         ->get("http://{$host}/platform/platform/organizations/{$fixture->orgA->uuid}")
         ->assertOk()
-        ->assertSee($fixture->orgA->legal_name, false);
+        ->assertSee($fixture->orgA->display_name)
+        ->assertSee($fixture->orgA->slug);
 });
 
 it('edits and updates a plan from the platform console', function (): void {
