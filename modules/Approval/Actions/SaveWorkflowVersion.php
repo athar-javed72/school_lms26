@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\Approval\Enums\ApprovalStepMode;
 use Modules\Approval\Models\ApprovalWorkflow;
 use Modules\Approval\Models\ApprovalWorkflowStep;
-use Modules\Approval\Services\ApproverResolverRegistry;
 use Modules\Approval\Services\ApprovalTypeRegistry;
+use Modules\Approval\Services\ApproverResolverRegistry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Models\User;
 
@@ -51,7 +51,7 @@ final class SaveWorkflowVersion
         }
 
         foreach ($steps as $step) {
-            $resolverType = (string) ($step['resolver_type'] ?? '');
+            $resolverType = (string) $step['resolver_type'];
             if (! $this->resolvers->has($resolverType)) {
                 throw new DomainRuleViolation(
                     errorCode: 'approval.resolver_unregistered',
@@ -86,7 +86,7 @@ final class SaveWorkflowVersion
             $workflow = ApprovalWorkflow::query()->create([
                 'request_type' => $requestType,
                 'branch_id' => $branchId,
-                'name' => $name ?? ($current?->name ?? str_replace('_', ' ', ucfirst($requestType))),
+                'name' => $name ?? ($current !== null ? $current->name : str_replace('_', ' ', ucfirst($requestType))),
                 'version' => $nextVersion,
                 'is_active' => true,
                 'created_by' => $actor->id,

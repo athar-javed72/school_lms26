@@ -13,8 +13,8 @@ use Modules\Approval\Actions\WithdrawApprovalRequest;
 use Modules\Approval\Enums\ApprovalActionType;
 use Modules\Approval\Http\Requests\DecideApprovalRequest;
 use Modules\Approval\Models\ApprovalRequest;
-use Modules\Approval\Services\AssigneeResolver;
 use Modules\Approval\Services\ApprovalTypeRegistry;
+use Modules\Approval\Services\AssigneeResolver;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Models\User;
 

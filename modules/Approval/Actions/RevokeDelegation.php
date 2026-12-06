@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Approval\Actions;
 
 use Modules\Approval\Models\ApprovalDelegation;
-use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Models\User;
 
 final class RevokeDelegation

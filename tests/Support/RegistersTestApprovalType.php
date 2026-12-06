@@ -50,7 +50,7 @@ final class RegistersTestApprovalType
         $numbering = app(NumberingFormatRegistry::class);
         if (! $numbering->has('approval_request')) {
             $numbering->register('approval_request', new NumberingFormat(
-                format: 'APR-{YYYY}-{SEQ}',
+                format: 'APR-{YYYY}-{SEQ:5}',
                 padding: 5,
             ));
         }

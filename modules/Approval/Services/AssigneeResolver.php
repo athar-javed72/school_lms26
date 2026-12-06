@@ -7,10 +7,12 @@ namespace Modules\Approval\Services;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Approval\Enums\ApprovalAssigneeStatus;
 use Modules\Approval\Enums\ApprovalStepStatus;
+use Modules\Approval\Models\ApprovalDelegation;
 use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalRequestStep;
 use Modules\Approval\Models\ApprovalStepAssignee;
 use Modules\Approval\Resolvers\PrincipalOfBranch;
+use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Identity\Models\User;
 
@@ -20,7 +22,6 @@ final class AssigneeResolver
         private readonly ApproverResolverRegistry $resolvers,
         private readonly SeparationOfDuties $sod,
         private readonly ApprovalTypeRegistry $types,
-        private readonly DelegationLookup $delegations,
     ) {}
 
     /**
@@ -66,7 +67,7 @@ final class AssigneeResolver
             $filtered = $this->filterUsers($request, $principalUsers);
 
             if ($filtered === []) {
-                throw new \Modules\Core\Exceptions\DomainRuleViolation(
+                throw new DomainRuleViolation(
                     errorCode: 'approval.no_assignees',
                     translationKey: 'approval::errors.no_assignees',
                 );
@@ -156,7 +157,7 @@ final class AssigneeResolver
 
             try {
                 $this->sod->assert($ruleId, $user, $context);
-            } catch (\Modules\Core\Exceptions\DomainRuleViolation) {
+            } catch (DomainRuleViolation) {
                 return false;
             }
         }
@@ -184,7 +185,7 @@ final class AssigneeResolver
     private function addActiveDelegatesAsAssignees(ApprovalRequest $request, ApprovalRequestStep $step, int $delegatorUserId): void
     {
         $date = now()->toImmutable();
-        $active = \Modules\Approval\Models\ApprovalDelegation::query()
+        $active = ApprovalDelegation::query()
             ->where('delegator_user_id', $delegatorUserId)
             ->whereNull('revoked_at')
             ->whereDate('starts_on', '<=', $date->toDateString())
@@ -238,7 +239,7 @@ final class AssigneeResolver
 
             try {
                 $this->sod->assert($ruleId, $actor, $context);
-            } catch (\Modules\Core\Exceptions\DomainRuleViolation) {
+            } catch (DomainRuleViolation) {
                 return $ruleId;
             }
         }

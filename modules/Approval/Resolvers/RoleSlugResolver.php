@@ -74,23 +74,11 @@ abstract class RoleSlugResolver implements ApproverResolver
 
     private function assignmentCoversBranch(UserRoleAssignment $assignment, ?int $branchId, ?int $institutionId): bool
     {
-        // Org-scope roles always match for the tenant request.
-        if ($assignment->scope_type === ScopeType::Organization) {
-            return true;
-        }
-
-        if ($branchId === null) {
-            return true;
-        }
-
-        if ($assignment->scope_type === ScopeType::Branch) {
-            return (int) $assignment->scope_id === $branchId;
-        }
-
-        if ($assignment->scope_type === ScopeType::Institution) {
-            return $institutionId !== null && (int) $assignment->scope_id === $institutionId;
-        }
-
-        return false;
+        return match ($assignment->scope_type) {
+            ScopeType::Organization => true,
+            ScopeType::Branch => $branchId === null || (int) $assignment->scope_id === $branchId,
+            ScopeType::Institution => $branchId === null
+                || ($institutionId !== null && (int) $assignment->scope_id === $institutionId),
+        };
     }
 }

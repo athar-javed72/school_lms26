@@ -19,7 +19,7 @@ final class ApprovalTypeRegistry
             throw new InvalidArgumentException('Approval type key must not be empty.');
         }
 
-        if (! is_a($definition->handler, ApprovalHandler::class, true)) {
+        if (! class_exists($definition->handler) || ! is_subclass_of($definition->handler, ApprovalHandler::class)) {
             throw new InvalidArgumentException("Handler [{$definition->handler}] must implement ApprovalHandler.");
         }
 

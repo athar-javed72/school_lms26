@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 use Illuminate\Support\Str;
+use Modules\Approval\Actions\SubmitApprovalRequest;
+use Modules\Approval\Services\WorkflowResolver;
 use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Platform\Models\Plan;
+use Tests\Support\ActsAsRole;
+use Tests\Support\RegistersTestApprovalType;
 use Tests\Support\TwoTenantFixture;
 
 /**
@@ -695,11 +699,11 @@ return [
         'release' => 'R1',
         'method' => 'GET',
         'route_params' => static function (TwoTenantFixture $fixture): array {
-            $admin = \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
-            \Tests\Support\ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
-            \Tests\Support\RegistersTestApprovalType::register();
-            \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
-            $request = app(\Modules\Approval\Actions\SubmitApprovalRequest::class)->execute(
+            $admin = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
+            RegistersTestApprovalType::register();
+            ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $request = app(SubmitApprovalRequest::class)->execute(
                 requester: $admin,
                 requestType: 'test_approval',
                 payload: ['note' => 'Screen coverage'],
@@ -754,10 +758,10 @@ return [
         'release' => 'R1',
         'method' => 'GET',
         'route_params' => static function (TwoTenantFixture $fixture): array {
-            \Tests\Support\RegistersTestApprovalType::register();
-            $admin = \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
-            \Tests\Support\ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
-            $workflow = app(\Modules\Approval\Services\WorkflowResolver::class)
+            RegistersTestApprovalType::register();
+            $admin = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $workflow = app(WorkflowResolver::class)
                 ->resolve('test_approval', null);
 
             return ['workflow' => $workflow->uuid];

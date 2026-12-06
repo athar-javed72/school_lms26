@@ -17,8 +17,8 @@ use Modules\Approval\Models\ApprovalAction;
 use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalRequestStep;
 use Modules\Approval\Models\ApprovalStepAssignee;
-use Modules\Approval\Services\AssigneeResolver;
 use Modules\Approval\Services\ApprovalTypeRegistry;
+use Modules\Approval\Services\AssigneeResolver;
 use Modules\Approval\Services\DelegationLookup;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
@@ -132,7 +132,6 @@ final class DecideApprovalStep
                 ApprovalActionType::Approved => 'approval.request.approved',
                 ApprovalActionType::Rejected => 'approval.request.rejected',
                 ApprovalActionType::Returned => 'approval.request.returned',
-                default => 'approval.request.approved',
             };
 
             if ($decision === ApprovalActionType::Rejected) {
@@ -226,13 +225,12 @@ final class DecideApprovalStep
             ->first();
 
         if ($direct !== null) {
-            $onBehalf = $direct->via_delegation_id !== null
-                ? (int) ($direct->delegation?->delegator_user_id ?? 0) ?: null
-                : null;
-
-            if ($direct->via_delegation_id !== null && $onBehalf === null) {
-                $direct->load('delegation');
-                $onBehalf = $direct->delegation !== null ? (int) $direct->delegation->delegator_user_id : null;
+            $onBehalf = null;
+            if ($direct->via_delegation_id !== null) {
+                $direct->loadMissing('delegation');
+                $onBehalf = $direct->delegation !== null
+                    ? (int) $direct->delegation->delegator_user_id
+                    : null;
             }
 
             return [$direct, $onBehalf];

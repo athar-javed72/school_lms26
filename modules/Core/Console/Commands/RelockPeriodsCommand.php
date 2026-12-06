@@ -40,7 +40,7 @@ final class RelockPeriodsCommand extends Command
                     $lock->unlocked_at = null;
                     $lock->unlocked_by = null;
                     $lock->unlock_request_id = null;
-                    $lock->locked_at = now();
+                    $lock->locked_at = now()->toImmutable();
                     $lock->save();
                     $count++;
                 }

@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use Modules\Approval\Actions\SubmitApprovalRequest;
-use Modules\Approval\Models\ApprovalDelegation;
-use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalWorkflow;
 use Tests\Support\ActsAsRole;
 use Tests\Support\RegistersTestApprovalType;

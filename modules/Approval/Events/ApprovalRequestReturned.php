@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Approval\Events;
 
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Modules\Approval\Models\ApprovalRequest;
-use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 final class ApprovalRequestReturned implements ShouldDispatchAfterCommit
 {
