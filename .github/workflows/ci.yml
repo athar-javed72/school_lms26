@@ -217,7 +217,10 @@ jobs:
           REDIS_QUEUE_HOST: 127.0.0.1
           REDIS_QUEUE_PORT: 6380
         # Coverage must not use --parallel: workers do not merge statement hits into clover.
-        run: ./vendor/bin/pest --coverage-clover=coverage-php-${{ matrix.php }}.xml
+        # pcov.directory must be the project root; auto mode only instruments app/src/lib.
+        run: >
+          php -d pcov.enabled=1 -d pcov.directory=. -d pcov.exclude="~vendor~"
+          ./vendor/bin/pest --coverage-clover=coverage-php-${{ matrix.php }}.xml
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
