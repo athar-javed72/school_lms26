@@ -41,6 +41,8 @@ final class RequestController extends Controller
 
     public function my(Request $request): View
     {
+        $this->authorize('viewOwn', ApprovalRequest::class);
+
         $user = $request->user();
         abort_unless($user !== null, 401);
 

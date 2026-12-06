@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Route;
 use Modules\Approval\Http\Controllers\App\BulkApproveController;
 use Modules\Approval\Http\Controllers\App\DelegationController;
 use Modules\Approval\Http\Controllers\App\InboxController;
+use Modules\Approval\Http\Controllers\App\PeriodUnlockController;
 use Modules\Approval\Http\Controllers\App\RequestController;
 use Modules\Approval\Http\Controllers\App\WorkflowController;
 
 Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+Route::post('period-unlock-requests', [PeriodUnlockController::class, 'store'])->name('period_unlock_requests.store');
 
 Route::get('my-requests', [RequestController::class, 'my'])->name('my_requests.index');
 Route::get('requests', [RequestController::class, 'index'])->name('requests.index');

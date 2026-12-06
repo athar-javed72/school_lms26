@@ -11,7 +11,7 @@ use Modules\Approval\Models\ApprovalDelegation;
 use Modules\Approval\Models\ApprovalRequest;
 use Modules\Approval\Models\ApprovalRequestStep;
 use Modules\Approval\Models\ApprovalStepAssignee;
-use Modules\Approval\Resolvers\PrincipalOfBranch;
+use Modules\Approval\Services\Resolvers\PrincipalOfBranch;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Identity\Models\User;

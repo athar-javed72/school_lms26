@@ -778,7 +778,7 @@ return [
     ],
     [
         'id' => 'SCR-CORE-003',
-        'route' => 'app.core.period_locks.unlock_request',
+        'route' => 'app.approval.period_unlock_requests.store',
         'permission' => 'core.period_lock.lock',
         'portal' => 'app',
         'release' => 'R1',

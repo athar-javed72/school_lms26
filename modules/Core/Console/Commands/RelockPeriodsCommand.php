@@ -8,7 +8,6 @@ use Illuminate\Console\Command;
 use Modules\Core\Enums\PeriodLockStatus;
 use Modules\Core\Models\PeriodLock;
 use Modules\Core\Tenancy\Tenancy;
-use Modules\Organization\Models\Organization;
 
 final class RelockPeriodsCommand extends Command
 {
@@ -19,14 +18,22 @@ final class RelockPeriodsCommand extends Command
     public function handle(): int
     {
         $count = 0;
-        $organizations = Organization::query()->orderBy('id')->get();
+        $organizationIds = PeriodLock::query()
+            ->withoutGlobalScopes()
+            ->where('status', PeriodLockStatus::Unlocked->value)
+            ->whereNotNull('relock_due_at')
+            ->where('relock_due_at', '<=', now())
+            ->distinct()
+            ->orderBy('organization_id')
+            ->pluck('organization_id');
+
         $context = Tenancy::current();
 
-        foreach ($organizations as $organization) {
+        foreach ($organizationIds as $organizationId) {
             $previous = $context->snapshot();
 
             try {
-                Tenancy::actAs($organization);
+                Tenancy::actAs((int) $organizationId);
 
                 $expired = PeriodLock::query()
                     ->where('status', PeriodLockStatus::Unlocked->value)

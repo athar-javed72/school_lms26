@@ -18,6 +18,16 @@ final class ApprovalRequestPolicy extends BasePolicy
         return $this->allows($actor, 'approval.request.view');
     }
 
+    public function accessInbox(Authenticatable $actor): bool
+    {
+        return $this->userId($actor) > 0;
+    }
+
+    public function viewOwn(Authenticatable $actor): bool
+    {
+        return $this->userId($actor) > 0;
+    }
+
     public function view(Authenticatable $actor, ApprovalRequest $record): bool
     {
         $actorId = $this->userId($actor);

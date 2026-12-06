@@ -109,7 +109,7 @@ it('submits unlock request from SCR-CORE-003 route', function (): void {
 
     ActsAsRole::perform('accountant', $fixture->orgA, $fixture->tenantA['branch1'], user: $accountant);
 
-    $response = $this->post("http://{$host}/app/core/period-locks/unlock-request", [
+    $response = $this->post("http://{$host}/app/approval/period-unlock-requests", [
         'period_lock_uuid' => $lock->uuid,
         'duration_days' => 2,
         'reason' => 'Exam correction window needed',

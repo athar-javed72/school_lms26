@@ -17,6 +17,8 @@ final class InboxController extends Controller
 {
     public function index(Request $request, DelegationLookup $delegations): View
     {
+        $this->authorize('accessInbox', ApprovalRequest::class);
+
         $user = $request->user();
         abort_unless($user !== null, 401);
 

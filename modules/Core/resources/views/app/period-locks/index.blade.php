@@ -54,7 +54,7 @@
                                         {{ __('core::screens.period_locks.request_unlock') }}
                                     </x-ui.button>
                                 </x-slot:trigger>
-                                <form method="post" action="{{ route('app.core.period_locks.unlock_request') }}" class="grid gap-4">
+                                <form method="post" action="{{ route('app.approval.period_unlock_requests.store') }}" class="grid gap-4">
                                     @csrf
                                     <input type="hidden" name="period_lock_uuid" value="{{ $lock->uuid }}">
                                     <x-ui.field :label="__('core::screens.period_locks.duration_days')" for="duration_days_{{ $lock->uuid }}" required>

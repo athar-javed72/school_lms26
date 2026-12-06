@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Approval\Resolvers;
+namespace Modules\Approval\Services\Resolvers;
 
 use Modules\Approval\Contracts\ApproverResolver;
 use Modules\Approval\Models\ApprovalRequest;

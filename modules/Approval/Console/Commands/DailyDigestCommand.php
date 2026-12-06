@@ -7,7 +7,7 @@ namespace Modules\Approval\Console\Commands;
 use Illuminate\Console\Command;
 use Modules\Approval\Enums\ApprovalAssigneeStatus;
 use Modules\Approval\Enums\ApprovalStepStatus;
-use Modules\Approval\Events\ApprovalDigestDue;
+use Modules\Approval\Events\ApprovalDigestQueued;
 use Modules\Approval\Models\ApprovalStepAssignee;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Models\User;
@@ -17,7 +17,7 @@ final class DailyDigestCommand extends Command
 {
     protected $signature = 'approvals:daily-digest';
 
-    protected $description = 'Fan out ApprovalDigestDue for each approver with pending items';
+    protected $description = 'Fan out ApprovalDigestQueued for each approver with pending items';
 
     public function handle(): int
     {
@@ -54,7 +54,7 @@ final class DailyDigestCommand extends Command
                         ->map(static fn ($id): int => (int) $id)
                         ->all();
 
-                    event(new ApprovalDigestDue($user, $requestIds, (int) $organization->id));
+                    event(new ApprovalDigestQueued($user, $requestIds, (int) $organization->id));
                 }
             } finally {
                 $context->restore($previous);

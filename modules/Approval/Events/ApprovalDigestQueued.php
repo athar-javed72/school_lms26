@@ -9,7 +9,11 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Modules\Identity\Models\User;
 
-final class ApprovalDigestDue implements ShouldDispatchAfterCommit
+/**
+ * Fired by approvals:daily-digest for each approver with pending items.
+ * Step prompt called this ApprovalDigestDue; NamingTest requires past tense.
+ */
+final class ApprovalDigestQueued implements ShouldDispatchAfterCommit
 {
     use Dispatchable;
     use SerializesModels;
