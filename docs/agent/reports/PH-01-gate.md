@@ -5,7 +5,7 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 | # | Check | Status | Evidence |
 |---|---|---|---|
 | G-1 | Every step's acceptance criteria from its D14 prompt are met | PASS (owner signs D15) | P01.1–P01.7 reports under `docs/agent/reports/P01.*.md`. UG-1 (P01.7) met in CI/image; staging items pending P00.5b (DEC-326). |
-| G-2 | CI green on every stage, including nightly | PASS | PR #21 CI https://github.com/athar-javed72/school_lms26/actions/runs/47659534676 (PHP 8.4/8.5); Nightly https://github.com/athar-javed72/school_lms26/actions/runs/47659534678 (gotenberg + browser). Head `24b81c4`. |
+| G-2 | CI green on every stage, including nightly | PASS | PR #21 CI https://github.com/athar-javed72/school_lms26/actions/runs/47660375961 (PHP 8.4/8.5); Nightly https://github.com/athar-javed72/school_lms26/actions/runs/47660375911 (gotenberg + browser). Head `3455ec2`. |
 | G-3 | Isolation tests cover every new tenant model and route | PASS | Architecture/isolation suite green in P01.1–P01.6; P01.7 added no tenant models. |
 | G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
 | G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
