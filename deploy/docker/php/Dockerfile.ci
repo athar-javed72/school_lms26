@@ -1,4 +1,4 @@
-FROM php:8.2-cli-bookworm
+FROM php:8.5-cli-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pcntl \
         opcache \
         exif \
+        sockets \
     && pecl install redis pcov \
     && docker-php-ext-enable redis pcov \
     && apt-get purge -y --auto-remove \

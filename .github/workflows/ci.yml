@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.4']
+        php: ['8.4', '8.5']
 
     services:
       mysql:
@@ -164,7 +164,7 @@ jobs:
 
       - name: Install Composer dependencies
         run: |
-          if [ "${{ matrix.php }}" = "8.2" ]; then
+          if [ "${{ matrix.php }}" = "8.5" ]; then
             composer config --unset platform.php
             composer update --no-interaction --prefer-dist
           else
@@ -269,7 +269,7 @@ jobs:
       - name: Build PHP 8.4 FPM image
         run: docker build -f deploy/docker/php/Dockerfile -t darsora-app:ci .
 
-      - name: Build PHP 8.2 CI image
+      - name: Build PHP 8.5 CI image
         run: docker build -f deploy/docker/php/Dockerfile.ci -t darsora-ci:ci .
 
   build-and-scan:
@@ -572,6 +572,33 @@ jobs:
           SMOKE_HEALTH_OUT="${RUNNER_TEMP}/health-ready.json" \
           ./deploy/scripts/smoke.sh
           cat "${RUNNER_TEMP}/health-ready.json"
+
+      - name: Capture php artisan about from production image
+        run: |
+          APP_CONTAINER="$(docker compose -p darsora-smoke -f "${RUNNER_TEMP}/compose.smoke.yaml" ps -q app)"
+          docker exec -i "${APP_CONTAINER}" php artisan about > "${RUNNER_TEMP}/artisan-about.txt"
+          cat "${RUNNER_TEMP}/artisan-about.txt"
+          docker exec -i "${APP_CONTAINER}" php -r '
+            $laravel = app()->version();
+            $php = PHP_VERSION;
+            echo "laravel={$laravel}\nphp={$php}\n";
+            if (! str_starts_with($laravel, "13.")) {
+                fwrite(STDERR, "Expected Laravel 13.x, got [{$laravel}].\n");
+                exit(1);
+            }
+            if (! str_starts_with($php, "8.4.")) {
+                fwrite(STDERR, "Expected PHP 8.4.x, got [{$php}].\n");
+                exit(1);
+            }
+          '
+
+      - name: Upload artisan about artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artisan-about
+          path: ${{ runner.temp }}/artisan-about.txt
+          retention-days: 30
 
       - name: Dump container logs on failure
         if: failure()

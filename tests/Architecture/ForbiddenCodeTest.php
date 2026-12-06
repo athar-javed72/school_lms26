@@ -102,10 +102,10 @@ function iteratePhpFiles(array $directories): iterable
     }
 }
 
-it('forbids debug helpers and json_validate in app, modules, config, and routes', function (): void {
+it('forbids debug helpers in app, modules, config, and routes', function (): void {
     $violations = findForbiddenFunctionCalls(
         ['app', 'modules', 'config', 'routes'],
-        ['dd', 'dump', 'ray', 'var_dump', 'json_validate'],
+        ['dd', 'dump', 'ray', 'var_dump'],
     );
 
     expect($violations)->toBe([]);
@@ -120,7 +120,38 @@ it('forbids env() outside config', function (): void {
     expect($violations)->toBe([]);
 });
 
-it('forbids #[\\Override] attribute until UG-1', function (): void {
+it('forbids property hooks and asymmetric visibility on Eloquent models', function (): void {
+    $violations = [];
+
+    foreach (iteratePhpFiles(['app', 'modules']) as $file) {
+        $contents = file_get_contents($file->getPathname());
+        if ($contents === false) {
+            continue;
+        }
+
+        $relative = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+
+        if (preg_match('/\b(public|protected|private)\s+(get|set)\s+[A-Za-z_][A-Za-z0-9_]*\s*\{/', $contents) === 1) {
+            if (preg_match('/\bextends\s+[\\\\\w]*Model\b/', $contents) === 1
+                || preg_match('/\buse\s+[\\\\\w]*HasFactory\b/', $contents) === 1
+                || str_contains($contents, 'Illuminate\\Database\\Eloquent\\Model')) {
+                $violations[] = "{$relative} appears to use a property hook on an Eloquent model.";
+            }
+        }
+
+        if (preg_match('/\b(public|protected|private)\s*\((public|protected|private)\s+/', $contents) === 1
+            || preg_match('/\b(public|protected|private)\s+(public|protected|private)\s+(readonly\s+)?(string|int|float|bool|array|object|mixed|[A-Z\\\\][\\\\\w]*)\s+\$/', $contents) === 1) {
+            if (preg_match('/\bextends\s+[\\\\\w]*Model\b/', $contents) === 1
+                || str_contains($contents, 'Illuminate\\Database\\Eloquent\\Model')) {
+                $violations[] = "{$relative} appears to use asymmetric visibility on an Eloquent model.";
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+it('forbids implicit nullable parameters', function (): void {
     $violations = [];
 
     foreach (iteratePhpFiles(['app', 'modules', 'config', 'database', 'routes', 'tests']) as $file) {
@@ -133,26 +164,23 @@ it('forbids #[\\Override] attribute until UG-1', function (): void {
             continue;
         }
 
-        $tokens = token_get_all($contents);
-        $count = count($tokens);
-
-        for ($i = 0; $i < $count; $i++) {
-            $token = $tokens[$i];
-            if (! is_array($token) || $token[0] !== T_ATTRIBUTE) {
-                continue;
-            }
-
-            $attrText = '';
-            for ($j = $i + 1; $j < $count; $j++) {
-                if ($tokens[$j] === ']') {
-                    break;
+        // Match "Type $name = null" without a leading "?" on the type (implicit nullable).
+        if (preg_match_all(
+            '/(?<![\?\\\\])\b([A-Z][A-Za-z0-9_\\\\]*|array|callable|iterable|object)\s+\$[A-Za-z_][A-Za-z0-9_]*\s*=\s*null\b/',
+            $contents,
+            $matches,
+            PREG_OFFSET_CAPTURE,
+        ) > 0) {
+            foreach ($matches[0] as $match) {
+                $snippet = $match[0];
+                // Skip DocBlock / comment false positives by requiring the match is code-like.
+                if (preg_match('/^\s*(\*|\/\/)/', $snippet) === 1) {
+                    continue;
                 }
-                $attrText .= is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j];
-            }
 
-            if (preg_match('/(?:^|\\\\|,)Override\b/', $attrText) === 1) {
+                $line = substr_count(substr($contents, 0, $match[1]), "\n") + 1;
                 $relative = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
-                $violations[] = "{$relative}:{$token[2]} uses #[\\Override] before UG-1.";
+                $violations[] = "{$relative}:{$line} uses implicit nullable parameter [{$snippet}].";
             }
         }
     }
