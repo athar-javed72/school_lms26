@@ -7,6 +7,7 @@ use Modules\Identity\Models\User;
 use Tests\Support\TwoTenantFixture;
 
 beforeEach(function (): void {
+    ensureIdentityPermissionsSynced();
     $fixture = TwoTenantFixture::create();
     $this->fixture = $fixture;
     $this->host = $fixture->tenantA['domain']->domain;

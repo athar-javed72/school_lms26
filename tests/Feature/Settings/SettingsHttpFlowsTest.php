@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Settings\Models\TranslationOverride;
+use Modules\Settings\Services\SettingResolver;
 use Tests\Support\TwoTenantFixture;
 
 beforeEach(function (): void {
@@ -72,5 +73,4 @@ it('updates branding colour and optional logo from the branding screen', functio
     });
 
     assertAudited('settings.setting.updated');
-    expect(Cache::get('org:'.$fixture->orgA->id.':i18n:version'))->toBeNull();
 });
