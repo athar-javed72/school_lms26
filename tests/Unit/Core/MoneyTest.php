@@ -125,7 +125,7 @@ it('casts DECIMAL strings and Money objects in MoneyCast and rejects floats', fu
         ->and(fn () => $cast->set($model, 'amount', 12.34, []))->toThrow(InvalidArgumentException::class);
 });
 
-it('covers Currency helpers and zero-decimal money paths', function (): void {
+it('exercises Currency helpers and zero-decimal money paths', function (): void {
     expect(Currency::fromCode('usd')->code)->toBe('USD')
         ->and(Currency::fromCode('GBP')->symbol)->toBe('£')
         ->and(Currency::fromCode('EUR')->displaySymbol())->toBe('€')

@@ -97,7 +97,7 @@ it('enforces branch create and update rules including bypass and empty allowed l
     Tenancy::actAs($org, $branch);
 
     $room = Room::factory()->create([
-        'name' => 'Coverage Room A',
+        'name' => 'Scope Room A',
         'code' => 'CR-A',
     ]);
     expect($room->branch_id)->toBe($branch->id)
@@ -139,7 +139,7 @@ it('enforces branch create and update rules including bypass and empty allowed l
                 'name' => 'Bypass Fail',
                 'code' => 'CR-BF',
             ]);
-        }, 'coverage bypass create without branch');
+        }, 'tenancy bypass create without branch');
     })->toThrow(DomainRuleViolation::class);
 
     // Bypass with active branch sets branch_id.
@@ -150,7 +150,7 @@ it('enforces branch create and update rules including bypass and empty allowed l
             'name' => 'Bypass Room',
             'code' => 'CR-BY',
         ]);
-    }, 'coverage bypass create with branch');
+    }, 'tenancy bypass create with branch');
     expect($bypassed->branch_id)->toBe($branch->id);
 
     // forActiveBranch scope narrows results.
@@ -162,7 +162,7 @@ it('enforces branch create and update rules including bypass and empty allowed l
 
     Tenancy::bypass(static function () use ($bypassed): void {
         expect(Room::query()->forActiveBranch()->whereKey($bypassed->id)->exists())->toBeTrue();
-    }, 'coverage forActiveBranch bypass');
+    }, 'tenancy forActiveBranch bypass');
 
     Tenancy::forget();
 });
@@ -200,7 +200,7 @@ it('enforces organization immutability and fillable stripping', function (): voi
         expect($model->organization_id)->toBe($orgA->id);
 
         return $model;
-    }, 'coverage belongsToOrganization bypass create');
+    }, 'tenancy belongsToOrganization bypass create');
 
     expect($underBypass->organization_id)->toBe($orgA->id);
 

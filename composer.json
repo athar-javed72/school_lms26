@@ -59,6 +59,7 @@
         "test": "pest --parallel",
         "test:arch": "pest --group=arch",
         "test:browser": "pest --configuration=phpunit.browser.xml --group=browser",
+        "test:coverage-gate": "php deploy/scripts/check-coverage.php",
         "check": [
             "@lint",
             "@analyse",

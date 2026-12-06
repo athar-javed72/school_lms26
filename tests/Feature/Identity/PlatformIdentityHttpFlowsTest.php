@@ -44,7 +44,7 @@ function createPlatformSuperAdmin(array $attributes = []): User
         'user_id' => $user->id,
         'role_id' => $role->id,
         'assigned_by' => $user->id,
-        'reason' => 'Platform HTTP coverage',
+        'reason' => 'Platform HTTP smoke reason',
         'created_at' => now(),
     ]);
 
@@ -74,9 +74,9 @@ function createPlatformBillingUser(): User
     return User::query()->withoutGlobalScopes()->findOrFail($user->id);
 }
 
-it('covers platform profile and password screens with updates', function (): void {
+it('updates platform profile and password screens', function (): void {
     $host = platformHost();
-    $admin = platformCoverageAdmin();
+    $admin = platformSuperAdmin();
 
     test()->withServerVariables(['HTTP_HOST' => $host])
         ->actingAs($admin)
@@ -182,7 +182,7 @@ it('lists platform sessions and revokes other sessions and trusted devices', fun
     config(['session.driver' => 'database']);
 
     $host = platformHost();
-    $user = platformCoverageAdmin();
+    $user = platformSuperAdmin();
     $otherSessionId = Str::random(40);
 
     DB::table('sessions')->insert([
@@ -190,7 +190,7 @@ it('lists platform sessions and revokes other sessions and trusted devices', fun
         'organization_id' => null,
         'user_id' => $user->id,
         'ip_address' => '203.0.113.10',
-        'user_agent' => 'CoverageBot/1.0',
+        'user_agent' => 'PlatformBot/1.0',
         'payload' => base64_encode(serialize([])),
         'last_activity' => now()->timestamp,
     ]);
@@ -237,7 +237,7 @@ it('lists platform sessions and revokes other sessions and trusted devices', fun
 
 it('manages platform users for super admins and blocks billing operators', function (): void {
     $host = platformHost();
-    $super = platformCoverageAdmin();
+    $super = platformSuperAdmin();
     $billing = createPlatformBillingUser();
 
     test()->withServerVariables(['HTTP_HOST' => $host])
@@ -257,13 +257,13 @@ it('manages platform users for super admins and blocks billing operators', funct
         ->withSession(['auth.two_factor_confirmed' => true])
         ->post("http://{$host}/platform/identity/platform-users", [
             'name' => 'Support Operator',
-            'email' => 'support-coverage@darsora.test',
+            'email' => 'support-operator@darsora.test',
             'role' => 'platform_support',
-            'reason' => 'Onboarding support operator for coverage',
+            'reason' => 'Onboarding support operator',
         ])
         ->assertRedirect(route('platform.identity.platform_users.index'));
 
-    $created = User::query()->withoutGlobalScopes()->where('email', 'support-coverage@darsora.test')->firstOrFail();
+    $created = User::query()->withoutGlobalScopes()->where('email', 'support-operator@darsora.test')->firstOrFail();
 
     test()->withServerVariables(['HTTP_HOST' => $host])
         ->actingAs($super)
@@ -284,12 +284,12 @@ it('manages platform users for super admins and blocks billing operators', funct
         ->assertSessionHasErrors(['name', 'email', 'role', 'reason']);
 });
 
-it('covers password reset screens and invalid tokens on the tenant host', function (): void {
+it('renders password reset screens and rejects invalid tokens on the tenant host', function (): void {
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
 
     $tenantUser = User::factory()->inOrganization($fixture->orgA)->create([
-        'email' => 'tenant-reset-coverage@alpha.darsora.test',
+        'email' => 'tenant-reset@alpha.darsora.test',
     ]);
 
     test()->get("http://{$host}/password/forgot")->assertOk();

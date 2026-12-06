@@ -107,15 +107,15 @@ if (! function_exists('postLogin')) {
     }
 }
 
-if (! function_exists('platformCoverageAdmin')) {
-    function platformCoverageAdmin(): User
+if (! function_exists('platformSuperAdmin')) {
+    function platformSuperAdmin(): User
     {
         static $user = null;
 
         if ($user instanceof User) {
             $stillThere = Tenancy::bypass(
                 static fn () => User::query()->whereKey($user->id)->exists(),
-                'Confirm screen coverage platform admin',
+                'Confirm cached platform super admin',
             );
             if ($stillThere) {
                 return $user;
@@ -142,12 +142,12 @@ if (! function_exists('platformCoverageAdmin')) {
                 'user_id' => $created->id,
                 'role_id' => $role->id,
                 'assigned_by' => $created->id,
-                'reason' => 'Screen coverage',
+                'reason' => 'Platform super admin fixture',
                 'created_at' => now(),
             ]);
 
             return $created;
-        }, 'screen coverage platform admin');
+        }, 'platform super admin fixture');
 
         return $user;
     }

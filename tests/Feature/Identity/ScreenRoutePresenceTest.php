@@ -17,7 +17,7 @@ it('defines every listed screen route and returns success for authorized users',
     $host = $fixture->tenantA['domain']->domain;
 
     ActsAsRole::ensureTenantRbacReady($fixture->orgA);
-    platformCoverageAdmin();
+    platformSuperAdmin();
 
     /** @var list<array<string, mixed>> $screens */
     $screens = require __DIR__.'/../../Fixtures/screens.php';
@@ -47,7 +47,7 @@ it('defines every listed screen route and returns success for authorized users',
 
         if (($screen['portal'] ?? '') === 'platform') {
             Tenancy::current()->reset();
-            $actor = platformCoverageAdmin();
+            $actor = platformSuperAdmin();
             $platformHost = (string) config('darsora.hosts.platform');
 
             test()->withSession(['auth.two_factor_confirmed' => true])

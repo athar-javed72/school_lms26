@@ -1,0 +1,15 @@
+{
+  "overall": 79.77,
+  "areas": {
+    "modules/Identity": 91.37,
+    "modules/Core/Tenancy": 97.47,
+    "modules/Core/Money": 95.56,
+    "modules/Approval": 100
+  },
+  "updated_at": "2026-12-06",
+  "source": "P01.7-G7-before-fix",
+  "statements": {
+    "overall": 13150,
+    "covered": 10490
+  }
+}

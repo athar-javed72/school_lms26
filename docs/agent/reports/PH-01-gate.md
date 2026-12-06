@@ -10,7 +10,7 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 | G-4 | RBAC matrix updated; `identity:sync-permissions` run | PASS (local/CI) | Sync runs in CI migrate job and image smoke. Staging sync pending P00.5b. |
 | G-5 | Every new screen passes `ScreenCoverageTest` | PASS | Fixture + `ScreenCoverageTest` from P01.3–P01.6; no new screens in P01.7. |
 | G-6 | English and Urdu keys complete | PASS | `TranslationParityTest` green in P01.7 `composer check`. |
-| G-7 | Coverage targets met (D12 12.23) | FAIL (see table) | PHP 8.4 clover from CI run 47659534676 (`pcov.directory=.`, non-parallel). Source excludes views/lang/migrations/routes/config. |
+| G-7 | Coverage targets met (D12 12.23) | OPEN via P01.7-fix-001 | Pre-fix FAIL on run 47659534676 (table below). Fix step `P01.7-fix-001` adds behaviour tests + CI coverage gate; numbers refreshed from the fix PR head when green. |
 | G-8 | Performance budgets for the phase’s flows on staging | pending P00.5b | Bundle budgets pass locally/CI (`npm run build:check`). Staging timings deferred. |
 | G-9 | Decisions and runbooks updated | PASS | DEC-01/199/220/MS-03 updated; `docs/runbooks/upgrade-gate.md` added. |
 | G-10 | Deployed to staging and demonstrated | pending P00.5b | Replaced for UG-1 by production image smoke + artisan about in CI (DEC-326). MS-04 staging walk still needs P00.5b. |
@@ -36,7 +36,7 @@ Prepared after P01.7. The agent does not tick D15 (DEC-319); the product owner s
 5. `modules/Identity/Services/Fortify/AuthenticateUser.php` — 81.25% (18 miss)
 6. `modules/Identity/Actions/UpdateUser.php` — 85.06% (13 miss)
 
-CoverageBoost Feature tests were added in this PR to raise Identity from ~64% (broken clover) / ~72% (code-only baseline) to **91.37%**. Tenancy and money targets are met. Closing the remaining Identity ~158 statements and overall ~85% is deferred to a follow-up (PermissionResolver / EffectivePermissionsQuery / AuthenticateUser branch coverage).
+P01.7 CoverageBoost suites raised Identity to **91.37%** on run 47659534676. Follow-up **P01.7-fix-001** renames those suites, hardens RBAC/auth behaviour tests, adds `deploy/scripts/check-coverage.php`, and will replace the table above with the fix PR's PHP 8.4 clover when CI is green.
 
 ## Milestones
 

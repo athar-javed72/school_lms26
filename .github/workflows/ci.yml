@@ -228,6 +228,10 @@ jobs:
           name: coverage-php-${{ matrix.php }}
           path: coverage-php-${{ matrix.php }}.xml
 
+      - name: Enforce coverage gate (PHP 8.4)
+        if: matrix.php == '8.4'
+        run: php deploy/scripts/check-coverage.php coverage-php-8.4.xml
+
       - name: Apply MySQL grants and run audit privilege tests
         env:
           DB_CONNECTION: mysql

@@ -91,7 +91,7 @@ it('tracks platform template roles when resolved outside tenant scope', function
     }
 });
 
-it('documents fixture coverage count', function (): void {
+it('documents fixture expectation count', function (): void {
     /** @var array<string, array<string, string|null|false>> $matrix */
     $matrix = require __DIR__.'/../../Fixtures/rbac_matrix.php';
 

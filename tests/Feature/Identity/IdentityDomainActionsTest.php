@@ -107,7 +107,7 @@ it('resets customized roles to their template and enforces reason length', funct
         expect(static fn () => app(ResetRoleToTemplate::class)->execute($role, 'short'))
             ->toThrow(DomainRuleViolation::class, __('identity::errors.reason_required'));
 
-        $reset = app(ResetRoleToTemplate::class)->execute($role, 'Restore cashier defaults for coverage');
+        $reset = app(ResetRoleToTemplate::class)->execute($role, 'Restore cashier defaults after customization');
         expect($reset->is_customized)->toBeFalse();
 
         assertAudited('identity.role.template_reset', $reset);
@@ -115,7 +115,7 @@ it('resets customized roles to their template and enforces reason length', funct
 });
 
 it('creates and updates platform users with allowed roles only', function (): void {
-    $actor = platformCoverageAdmin();
+    $actor = platformSuperAdmin();
 
     $created = app(SavePlatformUser::class)->execute(
         user: null,
