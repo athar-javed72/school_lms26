@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Carbon;
@@ -45,7 +45,7 @@ if (app()->environment('local')) {
             'urduFont' => $request->query('font', 'nastaliq') === 'naskh' ? 'naskh' : 'nastaliq',
         ]);
     })
-        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
         ->name('dev.ui_gallery');
 
     Route::get('/_dev/w08', function (Request $request) {
@@ -87,7 +87,7 @@ if (app()->environment('local')) {
             'matrix' => $matrix,
         ]);
     })
-        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
         ->name('dev.w08');
 
     Route::get('/_dev/p01.4', function (Request $request) {
@@ -190,6 +190,6 @@ if (app()->environment('local')) {
 
         return view('identity::public.two-factor-challenge');
     })
-        ->withoutMiddleware([ValidateCsrfToken::class])
+        ->withoutMiddleware([PreventRequestForgery::class])
         ->name('dev.p01_4');
 }

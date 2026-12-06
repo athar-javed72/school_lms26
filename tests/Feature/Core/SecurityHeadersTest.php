@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +17,7 @@ beforeEach(function (): void {
             'code' => 'core.not_found',
             'correlationId' => request()->attributes->get('correlation_id'),
         ]);
-    })->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class]);
+    })->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
 
     Route::get('/_test/security/payment-page', function (Request $request) {
         SecurityHeaders::appendDirective($request, 'form-action', 'https://sandbox.jazzcash.com.pk');
