@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Modules\Core\Contracts\SettingReader;
 use Modules\Core\Tenancy\TenantContext;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,6 +31,7 @@ final class SetLocale
 
         View::share('htmlDir', $locale === 'ur' ? 'rtl' : 'ltr');
         View::share('appLocale', $locale);
+        View::share('preferredUrduFont', $this->urduFont($request));
 
         return $next($request);
     }
@@ -60,8 +62,38 @@ final class SetLocale
             return $this->context->locale;
         }
 
+        if ($this->context->hasOrganization()) {
+            $organizationLocale = app(SettingReader::class)->get('localization.default_locale');
+            if (is_string($organizationLocale) && in_array($organizationLocale, ['en', 'ur'], true)) {
+                return $organizationLocale;
+            }
+        }
+
         $fallback = (string) config('app.locale', 'en');
 
         return in_array($fallback, ['en', 'ur'], true) ? $fallback : 'en';
+    }
+
+    private function urduFont(Request $request): string
+    {
+        $sessionFont = $request->hasSession() ? $request->session()->get('preferred_urdu_font') : null;
+        if (is_string($sessionFont) && in_array($sessionFont, ['nastaliq', 'naskh'], true)) {
+            return $sessionFont;
+        }
+
+        $user = $request->user();
+        $preferences = $user === null ? [] : $user->preferenceBag();
+        if (isset($preferences['urdu_font']) && in_array($preferences['urdu_font'], ['nastaliq', 'naskh'], true)) {
+            return (string) $preferences['urdu_font'];
+        }
+
+        if ($this->context->hasOrganization()) {
+            $setting = app(SettingReader::class)->get('localization.urdu_font');
+            if (is_string($setting) && in_array($setting, ['nastaliq', 'naskh'], true)) {
+                return $setting;
+            }
+        }
+
+        return (string) config('ui.default_urdu_font', 'nastaliq');
     }
 }

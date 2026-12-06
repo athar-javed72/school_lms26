@@ -300,4 +300,14 @@ final class NumberingService
             $replaced,
         );
     }
+
+    public function preview(string $format, int $nextValue, int $padding = 5): string
+    {
+        $context = Tenancy::current();
+        $organizationId = $context->requireOrganization();
+        $codes = $this->resolveCodes($organizationId, ScopeRef::organization($organizationId));
+        $date = CarbonImmutable::now($codes['timezone']);
+
+        return $this->formatNumber($format, $padding, $nextValue, $date, $codes['fiscal_year_start_month'], $codes);
+    }
 }

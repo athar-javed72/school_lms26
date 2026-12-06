@@ -22,6 +22,7 @@ $command = $argv[1] ?? 'seed';
 match ($command) {
     'seed' => seedPlatformAdmin(),
     'ensure-owner' => ensureOwner(),
+    'ensure-admin' => ensureAdmin(),
     'locale' => setUserLocale($argv[2] ?? '', $argv[3] ?? 'en'),
     'latest-otp' => latestOtp(),
     'totp' => totp($argv[2] ?? ''),
@@ -125,6 +126,36 @@ function totp(string $secret): void
     }
 
     echo (new Google2FA)->getCurrentOtp($secret).PHP_EOL;
+}
+
+function ensureAdmin(): void
+{
+    $email = 'platform.ms04@darsora.test';
+    $updated = Tenancy::bypass(static function () use ($email): bool {
+        $user = User::query()->where('email', $email)->first();
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        $encrypter = Fortify::currentEncrypter();
+        $user->forceFill([
+            'password' => 'Password123!',
+            'locale' => 'en',
+            'must_change_password' => false,
+            'two_factor_secret' => $encrypter->encrypt('JBSWY3DPEHPK3PXP'),
+            'two_factor_recovery_codes' => $encrypter->encrypt(json_encode(['MS04RECOVERY1'], JSON_THROW_ON_ERROR)),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        return true;
+    }, 'Reset MS-04 platform admin for screenshot recapture');
+
+    if (! $updated) {
+        fwrite(STDERR, "platform.ms04@darsora.test is missing; run seed first\n");
+        exit(1);
+    }
+
+    echo $email.PHP_EOL;
 }
 
 function ensureOwner(): void

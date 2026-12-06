@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Platform\Providers;
 
+use Modules\Core\Contracts\Dashboard\DashboardWidgetRegistry;
 use Modules\Core\Contracts\EntitlementChecker;
 use Modules\Core\Contracts\ImpersonationHandoff;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
@@ -11,6 +12,12 @@ use Modules\Core\Contracts\PlanLimitChecker;
 use Modules\Core\Contracts\Tenancy\TenantResolver;
 use Modules\Core\Contracts\TenantHostResolver;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Platform\Contributions\NewOrganizationsWidget;
+use Modules\Platform\Contributions\SupportSessionsWidget;
+use Modules\Platform\Contributions\SystemHealthWidget;
+use Modules\Platform\Contributions\TenantsByStateWidget;
+use Modules\Platform\Contributions\UsageLimitsWidget;
+use Modules\Platform\Contributions\WebhookFailuresWidget;
 use Modules\Platform\Definitions\Navigation;
 use Modules\Platform\Models\PlatformAnnouncement;
 use Modules\Platform\Models\SupportAccessGrant;
@@ -46,6 +53,14 @@ final class PlatformServiceProvider extends ModuleServiceProvider
         /** @var NavigationRegistry $navigation */
         $navigation = $this->app->make(NavigationRegistry::class);
         $navigation->addMany(Navigation::items());
+
+        $widgets = $this->app->make(DashboardWidgetRegistry::class);
+        $widgets->register(new TenantsByStateWidget);
+        $widgets->register(new NewOrganizationsWidget);
+        $widgets->register(new SupportSessionsWidget);
+        $widgets->register($this->app->make(SystemHealthWidget::class));
+        $widgets->register(new WebhookFailuresWidget);
+        $widgets->register(new UsageLimitsWidget);
     }
 
     protected function morphMap(): array

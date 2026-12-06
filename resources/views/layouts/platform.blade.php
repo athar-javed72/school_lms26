@@ -5,7 +5,7 @@
 @php
     $locale = app()->getLocale();
     $dir = $locale === 'ur' ? 'rtl' : 'ltr';
-    $resolvedUrduFont = $urduFont ?? config('ui.default_urdu_font', 'nastaliq');
+    $resolvedUrduFont = $urduFont ?? ($preferredUrduFont ?? config('ui.default_urdu_font', 'nastaliq'));
     $pageTitle = $title ? $title.' — '.config('darsora.product_name').' '.__('ui.platform_badge') : config('darsora.product_name').' '.__('ui.platform_badge');
 @endphp
 <!DOCTYPE html>
@@ -17,6 +17,7 @@
     <meta name="correlation-id" content="{{ request()->attributes->get('correlation_id', '') }}">
     <title>{{ $pageTitle }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.accent-style')
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased" x-data="sidebar">
     <a

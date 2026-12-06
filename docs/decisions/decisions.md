@@ -83,3 +83,15 @@
 | DEC-04 | Hierarchy is platform, organization (tenant), institution, and branch. An academic session is a time dimension owned by the institution, not a container under the branch. | D01 | P01.5 |
 | DEC-49 | Preparation only: `students.current_branch_id` will be a denormalized pointer to the branch of the active enrollment, written only by Student enrollment actions. `CurrentBranchPointer` records the rule; the students table does not exist yet. | D04 | P01.5 |
 | DEC-51 | Preparation only: tenant deletion will run through `TenantDataPurgerRegistry`, module by module in reverse dependency order, and only after export and the contractual retention period. The registry accepts registrations; no purge runs in this step. | D04 | P01.5 |
+| DEC-11 | English and Urdu from day one, with RTL through logical CSS properties and Noto Nastaliq Urdu. `SetLocale` sets the locale, direction, and Urdu font preference. | D01 | P01.6 |
+| DEC-141 | Tenant brand colour changes the accent scale only. `BrandingService` generates the OKLCH scale and stores it only when gates G1 to G4 pass. Primary and status colours stay fixed. | D09 | P01.6 |
+| DEC-151 | Screen IDs `SCR-{CODE}-NNN` are listed in `tests/Fixtures/screens.php` and checked by `ScreenCoverageTest`. | D10 | P01.6 |
+| DEC-152 | Portal homes are `/{portal}` named `{portal}.home`, owned by Reporting through `routes/home.php` and mounted by `ModuleRouteLoader` without a module segment. | D10 | P01.6 |
+| DEC-153 | One dashboard per active role. The view-as switcher uses the published role precedence and remembers the choice per user. | D10 | P01.6 |
+| DEC-154 | Each dashboard widget declares its data permission. The widget endpoint returns data only when the user holds that permission. | D10 | P01.6 |
+| DEC-155 | `AttentionItemRegistry` lives in Core and the runtime is in Reporting. The needs-attention widget shows an empty all-clear state until modules contribute items. | D10 | P01.6 |
+| DEC-156 | Snapshot widgets include an as-of stamp. Live widgets do not. | D10 | P01.6 |
+| DEC-157 | Dashboard layouts are fixed for R1. Widget hide and reorder is deferred. | D10 | P01.6 |
+| DEC-158 | Navigation is the union of entitled modules and held view permissions. Baseline My work and Home items stay visible. | D10 | P01.6 |
+| DEC-159 | The home frame renders skeletons. Each widget loads from `GET /{portal}/reporting/widgets/{key}`. | D10 | P01.6 |
+| DEC-160 | Record history is the shared `app.audit.record_history.show` screen. It requires `audit.record_history.view` and the record's own view permission. `x-audit.history-button` opens it. | D10 | P01.6 |

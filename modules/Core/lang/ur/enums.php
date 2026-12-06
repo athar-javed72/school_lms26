@@ -18,7 +18,7 @@ return [
     'numbering_scope_type' => [
         'organization' => 'تنظیم',
         'institution' => 'ادارہ',
-        'branch' => 'برانچ',
+        'branch' => 'شاخ',
     ],
     'numbering_reset_policy' => [
         'never' => 'کبھی نہیں',
@@ -71,14 +71,14 @@ return [
     'visibility_level' => [
         'own' => 'ذاتی',
         'assigned' => 'تفویض کردہ',
-        'branch' => 'برانچ',
+        'branch' => 'شاخ',
         'institution' => 'ادارہ',
         'organization' => 'تنظیم',
     ],
     'scope_type' => [
         'organization' => 'تنظیم',
         'institution' => 'ادارہ',
-        'branch' => 'برانچ',
+        'branch' => 'شاخ',
     ],
     'portal' => [
         'platform' => 'پلیٹ فارم',

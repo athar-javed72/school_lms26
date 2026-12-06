@@ -6,7 +6,7 @@
 @php
     $locale = app()->getLocale();
     $dir = $locale === 'ur' ? 'rtl' : 'ltr';
-    $resolvedUrduFont = $urduFont ?? config('ui.default_urdu_font', 'nastaliq');
+    $resolvedUrduFont = $urduFont ?? ($preferredUrduFont ?? config('ui.default_urdu_font', 'nastaliq'));
     $pageTitle = $title ? $title.' — '.config('darsora.product_name') : config('darsora.product_name');
 @endphp
 <!DOCTYPE html>
@@ -18,6 +18,7 @@
     <meta name="correlation-id" content="{{ request()->attributes->get('correlation_id', '') }}">
     <title>{{ $pageTitle }}</title>
     @vite(['resources/css/app.css', 'resources/css/print.css', 'resources/js/app.js'])
+    @include('partials.accent-style')
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased" x-data="sidebar">
     <a
@@ -48,7 +49,15 @@
     @endif
 
     @foreach (($chromeAnnouncements ?? []) as $announcement)
-        <x-ui.banner>{{ $announcement->title }}</x-ui.banner>
+        <x-ui.banner>
+            {{ $announcement->title }}
+            <x-slot:actions>
+                <form method="post" action="{{ route('app.platform.announcements.dismiss', $announcement->uuid) }}">
+                    @csrf
+                    <x-ui.button type="submit" size="sm" variant="secondary">{{ __('ui.dismiss') }}</x-ui.button>
+                </form>
+            </x-slot:actions>
+        </x-ui.banner>
     @endforeach
 
     @isset($banner)

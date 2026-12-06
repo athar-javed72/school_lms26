@@ -19,6 +19,11 @@ final class UserPolicy extends BasePolicy
         return $this->allows($actor, 'identity.user.view', $record);
     }
 
+    public function viewSelf(User $actor, User $record): bool
+    {
+        return (int) $actor->getAuthIdentifier() === (int) $record->getAuthIdentifier();
+    }
+
     public function create(User $actor): bool
     {
         return $this->allows($actor, 'identity.user.create');

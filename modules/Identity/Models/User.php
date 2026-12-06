@@ -48,6 +48,7 @@ use Modules\Organization\Models\Organization;
  * @property string|null $last_login_ip
  * @property int|null $preferred_branch_id
  * @property string|null $preferred_portal
+ * @property array<string, mixed>|null $preferences
  * @property string|null $remember_token
  * @property CarbonImmutable|null $deactivated_at
  * @property CarbonImmutable|null $created_at
@@ -95,6 +96,7 @@ final class User extends Authenticatable
         'must_change_password',
         'preferred_branch_id',
         'preferred_portal',
+        'preferences',
     ];
 
     /**
@@ -149,7 +151,26 @@ final class User extends Authenticatable
             'password_changed_at' => 'immutable_datetime',
             'last_login_at' => 'immutable_datetime',
             'deactivated_at' => 'immutable_datetime',
+            'preferences' => 'array',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function preferenceBag(): array
+    {
+        $raw = $this->attributes['preferences'] ?? null;
+        if (is_array($raw)) {
+            return $raw;
+        }
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+
+            return is_array($decoded) ? $decoded : [];
+        }
+
+        return [];
     }
 
     public function isPlatformUser(): bool

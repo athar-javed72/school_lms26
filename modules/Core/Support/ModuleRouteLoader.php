@@ -16,6 +16,12 @@ final class ModuleRouteLoader
             throw new InvalidArgumentException("Route file [{$routePath}] does not exist for module [{$moduleKey}].");
         }
 
+        if ($file === 'home') {
+            self::loadHome($moduleKey, $routePath);
+
+            return;
+        }
+
         $segment = Str::kebab(Str::camel($moduleKey));
 
         $registrar = match ($file) {
@@ -51,6 +57,26 @@ final class ModuleRouteLoader
         };
 
         $registrar->group($routePath);
+    }
+
+    private static function loadHome(string $moduleKey, string $routePath): void
+    {
+        foreach (['app', 'guardian', 'student'] as $portal) {
+            Route::middleware(["portal.{$portal}", "module:{$moduleKey}"])
+                ->prefix('/'.$portal)
+                ->group(static function () use ($routePath, $portal): void {
+                    $portalName = $portal;
+                    require $routePath;
+                });
+        }
+
+        Route::domain(self::host('platform'))
+            ->middleware(['portal.platform', "module:{$moduleKey}"])
+            ->prefix('/platform')
+            ->group(static function () use ($routePath): void {
+                $portalName = 'platform';
+                require $routePath;
+            });
     }
 
     private static function host(string $key): string

@@ -1,0 +1,52 @@
+@component('layouts.app', ['title' => __('core::screens.period_locks.title')])
+    <x-ui.page-header :title="__('core::screens.period_locks.title')" />
+
+    <form method="post" action="{{ route('app.core.period_locks.store') }}" class="mb-8 grid max-w-xl gap-4">
+        @csrf
+        <x-ui.field :label="__('core::screens.period_locks.module')" for="module" required>
+            <select id="module" name="module" class="h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm" required>
+                @foreach ($modules as $module)
+                    <option value="{{ $module->value }}">{{ $module->label() }}</option>
+                @endforeach
+            </select>
+        </x-ui.field>
+        <x-ui.field :label="__('core::screens.period_locks.start')" for="period_start" required>
+            <x-ui.input id="period_start" name="period_start" type="date" :value="old('period_start')" required />
+        </x-ui.field>
+        <x-ui.field :label="__('core::screens.period_locks.end')" for="period_end" required>
+            <x-ui.input id="period_end" name="period_end" type="date" :value="old('period_end')" required />
+        </x-ui.field>
+        <x-ui.field :label="__('settings::screens.reason')" for="reason">
+            <x-ui.input id="reason" name="reason" :value="old('reason')" />
+        </x-ui.field>
+        <x-ui.button type="submit">{{ __('core::screens.period_locks.lock') }}</x-ui.button>
+    </form>
+
+    <section class="mb-6">
+        <h2 class="mb-2 text-base font-medium text-ink">{{ __('core::screens.period_locks.open_items') }}</h2>
+        <x-ui.empty-state :title="__('core::screens.period_locks.open_items_empty')" />
+    </section>
+
+    @if ($locks->isEmpty())
+        <x-ui.empty-state :title="__('core::screens.period_locks.empty')" />
+    @else
+        <x-ui.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.module') }}</th>
+                    <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.start') }}</th>
+                    <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.end') }}</th>
+                    <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.status') }}</th>
+                </tr>
+            </x-slot:head>
+            @foreach ($locks as $lock)
+                <tr>
+                    <td>{{ $lock->module->label() }}</td>
+                    <td><x-ui.date :value="$lock->period_start" /></td>
+                    <td><x-ui.date :value="$lock->period_end" /></td>
+                    <td>{{ $lock->status->label() }}</td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
+@endcomponent

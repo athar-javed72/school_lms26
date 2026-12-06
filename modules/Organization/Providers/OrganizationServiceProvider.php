@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Organization\Providers;
 
+use Modules\Core\Contracts\Dashboard\DashboardWidgetRegistry;
+use Modules\Core\Contracts\History\RecordHistoryRegistry;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\Tenancy\ScopeCodeResolver;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Organization\Contributions\BranchHistorySubject;
+use Modules\Organization\Contributions\OnboardingChecklistWidget;
 use Modules\Organization\Definitions\Navigation;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\BranchBankAccount;
@@ -48,6 +52,11 @@ final class OrganizationServiceProvider extends ModuleServiceProvider
         $onboarding->register('institutions', 'organization::screens.onboarding.steps.institutions', 'app.organization.institutions.index', 20);
         $onboarding->register('branches', 'organization::screens.onboarding.steps.branches', 'app.organization.branches.index', 30);
         $onboarding->register('shifts', 'organization::screens.onboarding.steps.shifts', 'app.organization.shifts.index', 40);
+
+        $this->app->make(DashboardWidgetRegistry::class)
+            ->register($this->app->make(OnboardingChecklistWidget::class));
+        $this->app->make(RecordHistoryRegistry::class)
+            ->register(new BranchHistorySubject);
     }
 
     protected function morphMap(): array

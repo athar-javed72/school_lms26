@@ -26,13 +26,16 @@ use Modules\Core\Console\Commands\SmokeQueueCommand;
 use Modules\Core\Contracts\Authorization\BranchAccessResolver;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
 use Modules\Core\Contracts\EntitlementChecker;
+use Modules\Core\Contracts\History\RecordHistoryRegistry as RecordHistoryRegistryContract;
 use Modules\Core\Contracts\ImpersonationHandoff;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\OrganizationSettingsApplicator;
 use Modules\Core\Contracts\PlanLimitChecker;
+use Modules\Core\Contracts\SettingReader;
 use Modules\Core\Contracts\TenantHostResolver;
 use Modules\Core\Contracts\VirusScanner;
 use Modules\Core\Database\Schema\BlueprintMacros;
+use Modules\Core\Definitions\Navigation as CoreNavigation;
 use Modules\Core\Http\Controllers\App\FileController;
 use Modules\Core\Http\Controllers\CspReportController;
 use Modules\Core\Http\Controllers\HealthController;
@@ -55,6 +58,7 @@ use Modules\Core\Services\ImpersonationGuard;
 use Modules\Core\Services\NullImpersonationHandoff;
 use Modules\Core\Services\NullOrganizationSettingsApplicator;
 use Modules\Core\Services\NullPlanLimitChecker;
+use Modules\Core\Services\NullSettingReader;
 use Modules\Core\Services\NullTenantHostResolver;
 use Modules\Core\Services\NumberingService;
 use Modules\Core\Services\PeriodLockService;
@@ -65,7 +69,9 @@ use Modules\Core\Support\Authorization\DenyAllPermissionChecker;
 use Modules\Core\Support\Authorization\EmptyBranchAccessResolver;
 use Modules\Core\Support\Authorization\SeparationOfDuties;
 use Modules\Core\Support\CorrelationId;
+use Modules\Core\Support\History\RecordHistoryRegistry;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Core\Support\Period\PeriodOpenItemRegistry;
 use Modules\Core\Support\Registries\NavigationRegistryImpl;
 use Modules\Core\Support\Registries\NumberingFormatRegistry;
 use Modules\Core\Support\TenantCache;
@@ -95,6 +101,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(NumberingService::class);
         $this->app->singleton(FileStorageService::class);
         $this->app->singleton(PeriodLockService::class);
+        $this->app->singleton(SettingReader::class, NullSettingReader::class);
+        $this->app->singleton(PeriodOpenItemRegistry::class);
+        $this->app->singleton(RecordHistoryRegistryContract::class, RecordHistoryRegistry::class);
         $this->app->singleton(PhoneNumberNormalizer::class);
         $this->app->singleton(BulkOperationRunner::class);
 
@@ -139,7 +148,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     protected function routeFiles(): array
     {
-        return [];
+        return ['app'];
+    }
+
+    protected function contributions(): void
+    {
+        $this->app->make(NavigationRegistry::class)->addMany(CoreNavigation::items());
     }
 
     protected function morphMap(): array

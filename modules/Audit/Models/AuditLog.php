@@ -10,6 +10,7 @@ use Modules\Core\Exceptions\DomainRuleViolation;
 
 /**
  * @property int $id
+ * @property string|null $uuid
  * @property int|null $organization_id
  * @property int|null $branch_id
  * @property int|null $user_id
@@ -40,6 +41,7 @@ final class AuditLog extends Model
      */
     protected $fillable = [
         'organization_id',
+        'uuid',
         'branch_id',
         'user_id',
         'impersonator_user_id',
