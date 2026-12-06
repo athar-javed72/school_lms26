@@ -29,7 +29,7 @@ beforeEach(function (): void {
     $this->app->instance(OtpDelivery::class, $this->captureOtp);
 });
 
-it('covers user listing filters create show sessions tab and staff updates', function (): void {
+it('lists users with filters and supports create show sessions and staff updates', function (): void {
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
     $branch1 = $fixture->tenantA['branch1'];
@@ -103,7 +103,7 @@ it('covers user listing filters create show sessions tab and staff updates', fun
         'name' => 'Renamed Staff',
         'locale' => 'ur',
         'preferred_branch_uuid' => $branch2->uuid,
-        'reason' => 'Branch move for coverage',
+        'reason' => 'Branch move for staff reassignment',
     ])->assertRedirect();
 
     expect($staff->fresh()->name)->toBe('Renamed Staff');
@@ -112,7 +112,7 @@ it('covers user listing filters create show sessions tab and staff updates', fun
         ->assertSessionHasErrors(['name', 'locale']);
 });
 
-it('covers role store update validation destroy and permission removal', function (): void {
+it('stores updates validates destroys roles and removes permissions', function (): void {
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
     $branch = $fixture->tenantA['branch1'];
@@ -128,7 +128,7 @@ it('covers role store update validation destroy and permission removal', functio
         'portal' => Portal::App->value,
         'default_visibility' => VisibilityLevel::Branch->value,
         'template_role_uuid' => $template->uuid,
-        'description' => 'Coverage role',
+        'description' => 'Front desk custom role',
     ])->assertRedirect();
 
     $role = Role::query()->where('slug', 'http_custom_role')->firstOrFail();
@@ -141,14 +141,14 @@ it('covers role store update validation destroy and permission removal', functio
         'permissions' => [
             $permission->id => VisibilityLevel::Organization->value,
         ],
-        'reason' => 'Customize permissions via HTTP coverage',
+        'reason' => 'Customize permissions via HTTP',
     ])->assertRedirect();
 
     test()->put("http://{$host}/app/identity/roles/{$role->uuid}", [
         'permissions' => [
             $permission->id => '',
         ],
-        'reason' => 'Remove permission via HTTP coverage',
+        'reason' => 'Remove permission via HTTP',
     ])->assertRedirect();
 
     expect($role->fresh()->rolePermissions()->where('permission_id', $permission->id)->exists())->toBeFalse();
@@ -162,7 +162,7 @@ it('covers role store update validation destroy and permission removal', functio
         ->assertRedirect(route('app.identity.roles.index'));
 });
 
-it('covers app two-factor setup trusted devices sessions and user manage actions', function (): void {
+it('walks app two-factor setup trusted devices sessions and user manage actions', function (): void {
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
     $branch = $fixture->tenantA['branch1'];
@@ -226,7 +226,7 @@ it('covers app two-factor setup trusted devices sessions and user manage actions
 
     test()->from("http://{$host}/app/identity/trusted-devices")
         ->delete("http://{$host}/app/identity/trusted-devices/{$device->uuid}", [
-            'reason' => 'Revoked during coverage test run',
+            'reason' => 'Revoked during trusted device cleanup',
         ])
         ->assertRedirect();
 
@@ -278,7 +278,7 @@ it('covers app two-factor setup trusted devices sessions and user manage actions
 
     test()->from("http://{$host}/app/identity/users/{$target->uuid}")
         ->post("http://{$host}/app/identity/users/{$target->uuid}/deactivate", [
-            'reason' => 'Leaving organization coverage test',
+            'reason' => 'Leaving organization after resignation',
         ])
         ->assertRedirect(route('app.identity.users.index'));
 });

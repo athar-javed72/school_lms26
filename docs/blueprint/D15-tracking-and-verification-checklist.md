@@ -362,6 +362,7 @@ Register (add one row per fix step; keep closed rows):
 
 | Fix ID | Parent | Source and reference | Severity | Summary of the defect | Regression test | Status | PR / commit | Report | Verified by, date |
 |---|---|---|---|---|---|---|---|---|---|
+| P01.7-fix-001 | P01.7 | PH-01 G-7 FAIL (`docs/agent/reports/PH-01-gate.md`, CI run 47659534676) | high | Overall line coverage 79.77% and Identity 91.37% below D12 12.23 targets; coverage not gated in CI | `tests/Unit/CoverageGateScriptTest.php`; RBAC behaviour suites under `tests/Feature/Identity/` |  |  | `docs/agent/reports/P01.7-fix-001.md` |  |
 
 Severity follows D12 Part 1 (critical, high, medium, low). A critical or high fix row blocks its phase gate (G-11) and the release (RC-3 for security findings).
 

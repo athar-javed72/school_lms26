@@ -25,7 +25,7 @@ it('returns 403 for the Horizon dashboard in non-local environments', function (
 });
 
 it('allows the Horizon gate only for a platform super admin', function (): void {
-    $superAdmin = platformCoverageAdmin();
+    $superAdmin = platformSuperAdmin();
 
     $support = Tenancy::bypass(static function (): User {
         $role = Role::query()->withoutGlobalScopes()->where('slug', 'platform_support')->firstOrFail();

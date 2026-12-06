@@ -108,6 +108,39 @@ it('rejects any remote URLs in HTML, headers, or CSS', function (string $badHtml
     'remote css url' => ['<html><head><style>body { background: url("https://evil.example.com/bg.png"); }</style></head></html>'],
 ]);
 
+it('returns a single pdf unchanged and rejects empty merge input', function (): void {
+    $renderer = new GotenbergPdfRenderer(
+        baseUrl: 'http://gotenberg.test:3000',
+        presets: config('pdf.presets'),
+        http: app(HttpFactory::class),
+    );
+
+    expect($renderer->merge(['%PDF-SOLO']))->toBe('%PDF-SOLO')
+        ->and(static fn () => $renderer->merge([]))->toThrow(InvalidArgumentException::class);
+});
+
+it('renders many documents sequentially via http fake', function (): void {
+    Http::fake([
+        'http://gotenberg.test:3000/*' => Http::response('%PDF-BATCH', 200),
+    ]);
+
+    $renderer = new GotenbergPdfRenderer(
+        baseUrl: 'http://gotenberg.test:3000',
+        presets: config('pdf.presets'),
+        http: app(HttpFactory::class),
+    );
+
+    $items = [
+        ['html' => '<html><body>One</body></html>', 'options' => PdfOptions::a4()],
+        ['html' => '<html><body>Two</body></html>', 'options' => PdfOptions::a4()],
+    ];
+
+    $sequential = $renderer->renderManyConcurrent($items, 1);
+    expect($sequential)->toHaveCount(2)
+        ->and($sequential[0]['pdf'])->toBe('%PDF-BATCH')
+        ->and($sequential[1]['duration_ms'])->toBeGreaterThanOrEqual(0);
+});
+
 it('builds the Gotenberg merge multipart request in deterministic order', function (): void {
     Http::fake([
         'http://gotenberg.test:3000/forms/pdfengines/merge' => Http::response('%PDF-MERGED', 200),

@@ -1,0 +1,15 @@
+{
+  "overall": 87.4,
+  "areas": {
+    "modules/Identity": 95.06,
+    "modules/Core/Tenancy": 97.47,
+    "modules/Core/Money": 95.56,
+    "modules/Approval": 100
+  },
+  "updated_at": "2026-12-06",
+  "source": "P01.7-fix-001 CI run 47689919843",
+  "statements": {
+    "overall": 13148,
+    "covered": 11492
+  }
+}

@@ -17,7 +17,7 @@ use Modules\Identity\Support\PermissionRegistry;
 use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
-it('covers app profile show and update including urdu font preference', function (): void {
+it('shows and updates app profile including urdu font preference', function (): void {
     $fixture = TwoTenantFixture::create();
     $host = $fixture->tenantA['domain']->domain;
     ActsAsRole::ensureTenantRbacReady($fixture->orgA);
@@ -27,7 +27,7 @@ it('covers app profile show and update including urdu font preference', function
     test()->get("http://{$host}/app/identity/profile")->assertOk();
 
     test()->put("http://{$host}/app/identity/profile", [
-        'name' => 'Coverage Owner',
+        'name' => 'Profile Owner',
         'name_ur' => 'مالک',
         'locale' => 'ur',
         'urdu_font' => 'naskh',
@@ -35,10 +35,10 @@ it('covers app profile show and update including urdu font preference', function
 
     expect(session('preferred_urdu_font'))->toBe('naskh')
         ->and(auth()->user()?->fresh()?->locale)->toBe('ur')
-        ->and(auth()->user()?->fresh()?->name)->toBe('Coverage Owner');
+        ->and(auth()->user()?->fresh()?->name)->toBe('Profile Owner');
 });
 
-it('covers preference store get and put defaults', function (): void {
+it('stores preference get and put defaults', function (): void {
     $user = User::factory()->platformUser()->create(['preferences' => null]);
     /** @var UserPreferenceStore $store */
     $store = app(UserPreferenceStore::class);
@@ -50,7 +50,7 @@ it('covers preference store get and put defaults', function (): void {
         ->and($store->get($user->fresh(), 'missing', 'x'))->toBe('x');
 });
 
-it('covers Fortify login response json and redirect forms', function (): void {
+it('returns Fortify login response json and redirect forms', function (): void {
     $response = app(FortifyLoginResponse::class);
 
     $web = Request::create('/login', 'POST');
@@ -64,7 +64,7 @@ it('covers Fortify login response json and redirect forms', function (): void {
         ->and($jsonResponse->getData(true)['redirect'])->toBe(app(HomeRedirector::class)->url());
 });
 
-it('covers permission registry validation and lookups', function (): void {
+it('validates permission registry entries and lookups', function (): void {
     $registry = new PermissionRegistry;
     $valid = [
         'key' => 'identity.probe.view',
@@ -100,7 +100,7 @@ it('covers permission registry validation and lookups', function (): void {
         ->and(static fn () => $registry->register([...$valid, 'portal' => 'not-a-portal']))->toThrow(InvalidArgumentException::class);
 });
 
-it('covers user lookup by email username and mobile across hosts', function (): void {
+it('looks up users by email username and mobile across hosts', function (): void {
     $fixture = TwoTenantFixture::create();
     /** @var UserLookupByDestination $lookup */
     $lookup = app(UserLookupByDestination::class);
@@ -138,7 +138,7 @@ it('covers user lookup by email username and mobile across hosts', function (): 
     Tenancy::forget();
 });
 
-it('covers trusted device factory states and log otp delivery password/activation paths', function (): void {
+it('builds trusted device factory states and log otp delivery paths', function (): void {
     $fixture = TwoTenantFixture::create();
 
     inTenant($fixture->orgA, function () use ($fixture): void {

@@ -254,7 +254,7 @@ it('locks a period from the screen and then rejects writes in that period', func
 });
 
 it('returns platform home for a platform administrator', function (): void {
-    $admin = platformCoverageAdmin();
+    $admin = platformSuperAdmin();
     $platformHost = (string) config('darsora.hosts.platform');
 
     $this->withSession(['auth.two_factor_confirmed' => true])
@@ -265,7 +265,7 @@ it('returns platform home for a platform administrator', function (): void {
 });
 
 it('formats widget stamps without ISO 8601 timestamps in the body', function (): void {
-    $admin = platformCoverageAdmin();
+    $admin = platformSuperAdmin();
 
     $this->withSession(['auth.two_factor_confirmed' => true])
         ->actingAs($admin);

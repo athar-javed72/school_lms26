@@ -67,7 +67,7 @@ function platformRoleUser(string $slug): User
             'user_id' => $user->id,
             'role_id' => $role->id,
             'assigned_by' => $user->id,
-            'reason' => 'Authorization coverage',
+            'reason' => 'Authorization screen check',
             'created_at' => now(),
         ]);
 
