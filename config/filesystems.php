@@ -35,7 +35,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Laravel 13 registers HTTP routes for served local disks; private
+            // files are delivered only through signed URLs after a policy check.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -43,7 +45,7 @@ return [
         'private' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => true,
             'report' => false,
         ],
