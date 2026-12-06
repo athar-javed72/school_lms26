@@ -17,6 +17,6 @@
         "playwright": "^1.57.0",
         "tailwindcss": "^4.0.0",
         "tom-select": "^2.5.2",
-        "vite": "^6.0.11"
+        "vite": "^8.4.1"
     }
 }
