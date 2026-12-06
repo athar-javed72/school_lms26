@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Models\User;
+use Tests\Support\ActsAsRole;
 use Tests\Support\TwoTenantFixture;
 
 beforeEach(function (): void {
@@ -11,7 +12,7 @@ beforeEach(function (): void {
     $fixture = TwoTenantFixture::create();
     $this->fixture = $fixture;
     $this->host = $fixture->tenantA['domain']->domain;
-    Tests\Support\ActsAsRole::ensureTenantRbacReady($fixture->orgA);
+    ActsAsRole::ensureTenantRbacReady($fixture->orgA);
 
     Route::middleware('portal.guardian')->get('/_test/portal/guardian', static fn () => response('guardian-ok'));
     Route::middleware('portal.student')->get('/_test/portal/student', static fn () => response('student-ok'));
