@@ -36,23 +36,32 @@ final class DomainTenantResolver implements TenantResolver
         $version = (int) $store->get($this->versionKey($normalizedHost), 1);
         $cacheKey = $this->hostCacheKey($normalizedHost, $version);
 
+        /** @var array<string, mixed>|string $cached */
         $cached = $store->remember(
             $cacheKey,
             now()->addMinutes(self::CACHE_TTL_MINUTES),
-            fn (): ResolvedTenant|string => $this->lookupByHost($normalizedHost) ?? self::CACHE_MISS,
+            function () use ($normalizedHost): array|string {
+                $tenant = $this->lookupByHost($normalizedHost);
+
+                return $tenant instanceof ResolvedTenant
+                    ? $this->toCachePayload($tenant)
+                    : self::CACHE_MISS;
+            },
         );
 
-        if (! $cached instanceof ResolvedTenant) {
+        if (! is_array($cached)) {
             return null;
         }
 
-        if ($cached->redirectToDomain !== null) {
-            if ($cached->redirectUntil === null || now()->gt(Carbon::parse($cached->redirectUntil))) {
+        $tenant = $this->fromCachePayload($cached);
+
+        if ($tenant->redirectToDomain !== null) {
+            if ($tenant->redirectUntil === null || now()->gt(Carbon::parse($tenant->redirectUntil))) {
                 return null;
             }
         }
 
-        return $cached;
+        return $tenant;
     }
 
     public function invalidateHost(string $host): void
@@ -167,6 +176,53 @@ final class DomainTenantResolver implements TenantResolver
     private function versionKey(string $normalizedHost): string
     {
         return "host_version:{$normalizedHost}";
+    }
+
+    /**
+     * @return array{
+     *     organizationId: int,
+     *     organizationUuid: string,
+     *     slug: string,
+     *     status: string,
+     *     timezone: string,
+     *     locale: string,
+     *     redirectToDomain: string|null,
+     *     redirectUntil: string|null
+     * }
+     */
+    private function toCachePayload(ResolvedTenant $tenant): array
+    {
+        return [
+            'organizationId' => $tenant->organizationId,
+            'organizationUuid' => $tenant->organizationUuid,
+            'slug' => $tenant->slug,
+            'status' => $tenant->status,
+            'timezone' => $tenant->timezone,
+            'locale' => $tenant->locale,
+            'redirectToDomain' => $tenant->redirectToDomain,
+            'redirectUntil' => $tenant->redirectUntil,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function fromCachePayload(array $payload): ResolvedTenant
+    {
+        return new ResolvedTenant(
+            organizationId: (int) ($payload['organizationId'] ?? 0),
+            organizationUuid: (string) ($payload['organizationUuid'] ?? ''),
+            slug: (string) ($payload['slug'] ?? ''),
+            status: (string) ($payload['status'] ?? ''),
+            timezone: (string) ($payload['timezone'] ?? 'Asia/Karachi'),
+            locale: (string) ($payload['locale'] ?? 'en'),
+            redirectToDomain: isset($payload['redirectToDomain']) && is_string($payload['redirectToDomain'])
+                ? $payload['redirectToDomain']
+                : null,
+            redirectUntil: isset($payload['redirectUntil']) && is_string($payload['redirectUntil'])
+                ? $payload['redirectUntil']
+                : null,
+        );
     }
 
     private function store(): Repository

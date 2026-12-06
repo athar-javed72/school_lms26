@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Http;
 use Modules\Document\Adapters\Pdf\FakePdfRenderer;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
@@ -28,6 +29,11 @@ final class FakeAdapters
     {
         $container = $app ?? app();
         $container->bind(PdfRenderer::class, GotenbergPdfRenderer::class);
+
+        $gotenbergUrl = rtrim((string) config('pdf.gotenberg_url', 'http://127.0.0.1:3000'), '/');
+        Http::allowStrayRequests([
+            $gotenbergUrl.'/*',
+        ]);
 
         return $container->make(GotenbergPdfRenderer::class);
     }

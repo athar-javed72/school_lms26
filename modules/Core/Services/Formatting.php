@@ -106,6 +106,23 @@ final class Formatting
         };
     }
 
+    public static function renderDate(
+        CarbonInterface|string|null $value,
+        string $format = 'date',
+        ?string $timezone = null,
+        ?string $locale = null,
+    ): HtmlString {
+        $formatted = self::date($value, $format, $timezone, $locale);
+
+        if ($value === null || $value === '') {
+            return new HtmlString(e($formatted));
+        }
+
+        return new HtmlString(
+            '<bdi dir="ltr" class="font-numeric tabular-nums whitespace-nowrap">'.e($formatted).'</bdi>'
+        );
+    }
+
     private static function formatInternationalGrouping(string $digits): string
     {
         return (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $digits);

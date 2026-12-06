@@ -88,6 +88,11 @@ if (preg_match("/^8\\.4\\./", $phpVersion) !== 1) {
     fwrite(STDERR, "Expected php_version 8.4.x, got [{$phpVersion}].\n");
     exit(1);
 }
+$laravelVersion = (string) ($data["laravel_version"] ?? "");
+if (preg_match("/^13\\./", $laravelVersion) !== 1) {
+    fwrite(STDERR, "Expected laravel_version 13.x, got [{$laravelVersion}].\n");
+    exit(1);
+}
 $required = ["mysql", "redis_cache", "redis_queue", "queue_round_trip", "gotenberg", "private_disk"];
 foreach ($required as $check) {
     if (($data["checks"][$check]["status"] ?? null) !== "ok") {
@@ -95,7 +100,7 @@ foreach ($required as $check) {
         exit(1);
     }
 }
-echo "PASS: internal.health.ready ok (PHP {$phpVersion}).\n";
+echo "PASS: internal.health.ready ok (Laravel {$laravelVersion}, PHP {$phpVersion}).\n";
 '
 
 echo "[3/4] Running queue round trip probe ..."

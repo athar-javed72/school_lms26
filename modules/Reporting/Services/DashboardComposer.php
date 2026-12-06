@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Reporting\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
 use Modules\Core\Contracts\Dashboard\DashboardWidget;
 use Modules\Core\Contracts\Dashboard\DashboardWidgetRegistry;
-use Modules\Core\Services\Formatting;
 use Modules\Core\Tenancy\TenantContext;
 use Modules\Identity\Contracts\UserPreferenceStore;
 use Modules\Identity\Models\User;
@@ -38,6 +38,7 @@ final class DashboardComposer
      * @return array{
      *     portal: string,
      *     scope_line: string,
+     *     scope_date: CarbonInterface,
      *     widgets: list<array{key: string, title: string, url: string}>,
      *     onboarding_steps: list<array{key: string, label: string, completed: bool, href: string}>|null,
      *     roles: list<string>,
@@ -99,6 +100,7 @@ final class DashboardComposer
         return [
             'portal' => $portal,
             'scope_line' => $this->scopeLine($portal),
+            'scope_date' => now(),
             'widgets' => $cards,
             'onboarding_steps' => $onboardingSteps,
             'roles' => $roles,
@@ -142,7 +144,6 @@ final class DashboardComposer
         return __('reporting::screens.scope_line', [
             'branch' => $branchName,
             'session' => __('reporting::screens.session_not_set'),
-            'date' => Formatting::date(now()),
         ]);
     }
 

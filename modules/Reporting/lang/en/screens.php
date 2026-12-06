@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'scope_line' => ':branch · :session · :date',
+    'scope_line' => ':branch · :session',
     'all_branches' => 'All branches',
     'session_not_set' => 'Session not set',
     'platform_scope' => 'Platform',

@@ -28,6 +28,7 @@
         <exclude>
             <group>gotenberg</group>
             <group>audit_privilege</group>
+            <group>browser</group>
         </exclude>
     </groups>
     <source>
@@ -35,6 +36,14 @@
             <directory>app</directory>
             <directory>modules</directory>
         </include>
+        <exclude>
+            <!-- D12 12.23 coverage targets measure application code, not templates or schema. -->
+            <directory suffix=".php">modules/*/resources</directory>
+            <directory suffix=".php">modules/*/lang</directory>
+            <directory suffix=".php">modules/*/Database/Migrations</directory>
+            <directory suffix=".php">modules/*/routes</directory>
+            <directory suffix=".php">modules/*/config</directory>
+        </exclude>
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>

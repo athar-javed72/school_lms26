@@ -1,3 +1,5 @@
+UG-1 completed on 6 Dec 2026 (met in CI and image, staging pending P00.5b).
+
 PHASE 0 MASTER CONTEXT PROMPT
 Darsora: School and College ERP and LMS for Pakistan (Punjab first)
 

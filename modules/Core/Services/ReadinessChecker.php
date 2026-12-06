@@ -34,6 +34,7 @@ final class ReadinessChecker
      *     payload: array{
      *         status: string,
      *         php_version: string,
+     *         laravel_version: string,
      *         timestamp: string,
      *         checks: array<string, array<string, mixed>>,
      *     }
@@ -63,6 +64,7 @@ final class ReadinessChecker
             'payload' => [
                 'status' => $healthy ? 'ok' : 'fail',
                 'php_version' => PHP_VERSION,
+                'laravel_version' => $this->container->make('app')->version(),
                 'timestamp' => Carbon::now('UTC')->toIso8601String(),
                 'checks' => $checks,
             ],
