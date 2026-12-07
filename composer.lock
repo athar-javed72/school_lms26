@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "de4657392ec2db35ba94dd1ab47dc6cd",
+    "content-hash": "b8115b81809689be2fc04403b9a13acd",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -815,31 +815,30 @@
         },
         {
             "name": "gotenberg/gotenberg-php",
-            "version": "v2.27.0",
+            "version": "v3.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/gotenberg/gotenberg-php.git",
-                "reference": "b33d48eda1695af80defbc54538583f39a5b3ea2"
+                "reference": "0de17513c63ad2f16627d3c9a0076b1b6b499357"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/gotenberg/gotenberg-php/zipball/b33d48eda1695af80defbc54538583f39a5b3ea2",
-                "reference": "b33d48eda1695af80defbc54538583f39a5b3ea2",
+                "url": "https://api.github.com/repos/gotenberg/gotenberg-php/zipball/0de17513c63ad2f16627d3c9a0076b1b6b499357",
+                "reference": "0de17513c63ad2f16627d3c9a0076b1b6b499357",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "ext-mbstring": "*",
-                "guzzlehttp/psr7": "^1 || ^2.1 || ^3",
-                "php": "^8.1|^8.2|^8.3|^8.4|^8.5",
-                "php-http/discovery": "^1.14",
+                "guzzlehttp/psr7": "^2.7 || ^3.0",
+                "php": "^8.3",
+                "php-http/discovery": "^1.20",
                 "psr/http-client": "^1.0",
-                "psr/http-message": "^1.0|^2.0"
+                "psr/http-message": "^2.0"
             },
             "require-dev": {
                 "doctrine/coding-standard": "^14.0",
-                "phpstan/phpstan": "^1.12",
-                "phpunit/phpunit": "^10.5",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^12.4",
                 "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
@@ -871,20 +870,19 @@
                 "csv",
                 "docx",
                 "excel",
+                "factur-x",
                 "html",
                 "markdown",
                 "pdf",
-                "pdftk",
+                "pdf-a",
+                "pdf-ua",
                 "pptx",
-                "puppeteer",
-                "unoconv",
-                "wkhtmltopdf",
                 "word",
                 "xlsx"
             ],
             "support": {
                 "issues": "https://github.com/gotenberg/gotenberg-php/issues",
-                "source": "https://github.com/gotenberg/gotenberg-php/tree/v2.27.0"
+                "source": "https://github.com/gotenberg/gotenberg-php/tree/v3.11.0"
             },
             "funding": [
                 {
@@ -892,7 +890,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-27T07:57:35+00:00"
+            "time": "2026-12-03T09:15:54+00:00"
         },
         {
             "name": "graham-campbell/result-type",
