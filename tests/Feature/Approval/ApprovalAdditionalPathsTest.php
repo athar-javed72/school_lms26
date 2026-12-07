@@ -12,16 +12,16 @@ use Modules\Approval\Actions\SaveWorkflowVersion;
 use Modules\Approval\Actions\SubmitApprovalRequest;
 use Modules\Approval\Actions\WithdrawApprovalRequest;
 use Modules\Approval\Approval\PeriodUnlockHandler;
+use Modules\Approval\Data\ApprovalTypeDefinition;
 use Modules\Approval\Enums\ApprovalActionType;
 use Modules\Approval\Enums\ApprovalAssigneeStatus;
 use Modules\Approval\Enums\ApprovalRequestStatus;
 use Modules\Approval\Enums\ApprovalStepStatus;
 use Modules\Approval\Models\ApprovalRequest;
-use Modules\Approval\Models\ApprovalRequestStep;
 use Modules\Approval\Models\ApprovalStepAssignee;
 use Modules\Approval\Models\ApprovalWorkflow;
+use Modules\Approval\Services\ApprovalTypeRegistry;
 use Modules\Approval\Services\AssigneeResolver;
-use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Enums\PeriodLockModule;
 use Modules\Core\Enums\PeriodLockStatus;
 use Modules\Core\Exceptions\DomainRuleViolation;
@@ -86,8 +86,8 @@ it('covers decide validation, sod, money, and late-delegation assignee paths', f
     TestApprovalHandler::$isMoneyType = false;
 
     app(SeparationOfDuties::class)->register('SOD-TEST-BLOCK', static fn (): bool => false);
-    $definition = app(\Modules\Approval\Services\ApprovalTypeRegistry::class)->get('test_approval');
-    $blockedType = new \Modules\Approval\Data\ApprovalTypeDefinition(
+    $definition = app(ApprovalTypeRegistry::class)->get('test_approval');
+    $blockedType = new ApprovalTypeDefinition(
         type: 'test_approval',
         handler: TestApprovalHandler::class,
         submitPermission: $definition->submitPermission,
@@ -96,7 +96,7 @@ it('covers decide validation, sod, money, and late-delegation assignee paths', f
         defaultSteps: $definition->defaultSteps,
         sodRules: ['SOD-TEST-BLOCK', 'SOD-MISSING'],
     );
-    $registry = app(\Modules\Approval\Services\ApprovalTypeRegistry::class);
+    $registry = app(ApprovalTypeRegistry::class);
     $registry->register($blockedType);
 
     expect(app(AssigneeResolver::class)->isBlockedBySod($principal, $request))->toBe('SOD-TEST-BLOCK');
@@ -108,7 +108,7 @@ it('covers decide validation, sod, money, and late-delegation assignee paths', f
 
     // Restore clean type without blocking SOD
     RegistersTestApprovalType::register();
-    $registry->register(new \Modules\Approval\Data\ApprovalTypeDefinition(
+    $registry->register(new ApprovalTypeDefinition(
         type: 'test_approval',
         handler: TestApprovalHandler::class,
         submitPermission: 'approval.request.view',
