@@ -8,7 +8,7 @@
         "php": "^8.4",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
         "gotenberg/gotenberg-php": "^2.0",
-        "intervention/image": "^3.0",
+        "intervention/image": "^4.4",
         "laravel/fortify": "^1.44",
         "laravel/framework": "^13.0",
         "laravel/horizon": "^5.44",
