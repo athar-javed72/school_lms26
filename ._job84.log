@@ -1,7 +1,0 @@
-﻿gh : invalid character 'ï' looking for beginning of value
-At line:1 char:1
-+ gh api repos/athar-javed72/school_lms26/actions/jobs/146214575585/log ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (invalid charact...inning of value:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
