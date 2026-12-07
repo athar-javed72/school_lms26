@@ -7,7 +7,7 @@
     "require": {
         "php": "^8.4",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
-        "gotenberg/gotenberg-php": "^2.0",
+        "gotenberg/gotenberg-php": "^3.11",
         "intervention/image": "^3.0",
         "laravel/fortify": "^1.44",
         "laravel/framework": "^13.0",
