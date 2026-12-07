@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 use Illuminate\Support\Str;
+use Modules\Approval\Actions\SubmitApprovalRequest;
+use Modules\Approval\Services\WorkflowResolver;
 use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Platform\Models\Plan;
+use Tests\Support\ActsAsRole;
+use Tests\Support\RegistersTestApprovalType;
 use Tests\Support\TwoTenantFixture;
 
 /**
@@ -676,6 +680,109 @@ return [
         'portal' => 'platform',
         'release' => 'R1',
         'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-001',
+        'route' => 'app.approval.inbox.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-002',
+        'route' => 'app.approval.requests.show',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            $admin = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
+            RegistersTestApprovalType::register();
+            ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $request = app(SubmitApprovalRequest::class)->execute(
+                requester: $admin,
+                requestType: 'test_approval',
+                payload: ['note' => 'Screen coverage'],
+                title: 'Coverage',
+                branchId: $fixture->tenantA['branch1']->id,
+            );
+
+            return ['request' => $request->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-APR-003',
+        'route' => 'app.approval.my_requests.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-004',
+        'route' => 'app.approval.requests.index',
+        'permission' => 'approval.request.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-005',
+        'route' => 'app.approval.requests.bulk_approve',
+        'permission' => 'approval.request.approve',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'POST',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-006',
+        'route' => 'app.approval.workflows.index',
+        'permission' => 'approval.workflow.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-APR-007',
+        'route' => 'app.approval.workflows.edit',
+        'permission' => 'approval.workflow.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            RegistersTestApprovalType::register();
+            $admin = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+            ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+            $workflow = app(WorkflowResolver::class)
+                ->resolve('test_approval', null);
+
+            return ['workflow' => $workflow->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-APR-008',
+        'route' => 'app.approval.delegations.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-CORE-003',
+        'route' => 'app.approval.period_unlock_requests.store',
+        'permission' => 'core.period_lock.lock',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'POST',
         'route_params' => static fn () => [],
     ],
 ];
