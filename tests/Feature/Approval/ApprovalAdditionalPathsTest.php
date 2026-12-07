@@ -292,7 +292,7 @@ it('covers resubmit guards, no-steps workflows, and apply snapshot edges', funct
         branchId: null,
     );
 
-    // workflow_missing on resubmit
+    // workflow_missing: orphan returned request from its workflow row
     $again = app(SubmitApprovalRequest::class)->execute(
         requester: $admin,
         requestType: 'test_approval',
@@ -303,18 +303,17 @@ it('covers resubmit guards, no-steps workflows, and apply snapshot edges', funct
     ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
     $ret2 = app(DecideApprovalStep::class)->execute($again, $principal, ApprovalActionType::Returned, 'again');
     $wfId = (int) $ret2->approval_workflow_id;
-    ApprovalRequestStep::query()->where('approval_request_id', $ret2->id)->delete();
+    DB::statement('SET FOREIGN_KEY_CHECKS=0');
     DB::table('approval_workflow_steps')->where('approval_workflow_id', $wfId)->delete();
     DB::table('approval_workflows')->where('id', $wfId)->delete();
-    $ret2->approval_workflow_id = $wfId;
-    $ret2->setRelation('workflow', null);
+    DB::statement('SET FOREIGN_KEY_CHECKS=1');
     ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
-    // Reload without workflow
-    $orphanReturn = ApprovalRequest::query()->findOrFail($ret2->id);
-    expect(static fn () => app(ResubmitApprovalRequest::class)->execute($orphanReturn, $admin, ['note' => 'Broken wf']))
-        ->toThrow(DomainRuleViolation::class);
+    expect(static fn () => app(ResubmitApprovalRequest::class)->execute(
+        $ret2->fresh(),
+        $admin,
+        ['note' => 'Broken wf'],
+    ))->toThrow(DomainRuleViolation::class);
 
-    // Apply snapshot edges
     app(SaveWorkflowVersion::class)->execute(
         actor: $admin,
         requestType: 'test_approval',
@@ -354,6 +353,25 @@ it('covers resubmit guards, no-steps workflows, and apply snapshot edges', funct
     ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
     $failedMissing = app(DecideApprovalStep::class)->execute($missing, $principal, ApprovalActionType::Approved);
     expect($failedMissing->status)->toBe(ApprovalRequestStatus::ApplyFailed);
+
+    // Non-array _snapshots is ignored
+    TestApprovalHandler::reset();
+    RegistersTestApprovalType::register();
+    ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1'], user: $admin);
+    $badSnap = app(SubmitApprovalRequest::class)->execute(
+        requester: $admin,
+        requestType: 'test_approval',
+        payload: ['note' => 'Bad snaps shape'],
+        title: 'BS',
+        branchId: $fixture->tenantA['branch1']->id,
+    );
+    $payload = $badSnap->payload;
+    $payload['_snapshots'] = 'not-array';
+    $badSnap->payload = $payload;
+    $badSnap->save();
+    ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1'], user: $principal);
+    expect(app(DecideApprovalStep::class)->execute($badSnap->fresh(), $principal, ApprovalActionType::Approved)->status)
+        ->toBe(ApprovalRequestStatus::Approved);
 
     // Idempotent apply when in-memory stale vs DB applied
     TestApprovalHandler::reset();
