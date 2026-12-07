@@ -72,4 +72,3 @@ it('enforces repository root allowlist (no stray committed scratch files)', func
 
     expect($violations)->toBe([]);
 });
-
