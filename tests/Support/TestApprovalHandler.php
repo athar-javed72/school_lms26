@@ -16,6 +16,8 @@ final class TestApprovalHandler implements ApprovalHandler
 {
     public static bool $applyShouldFail = false;
 
+    public static bool $isMoneyType = false;
+
     public static int $applyCalls = 0;
 
     /** @var list<string> */
@@ -27,6 +29,7 @@ final class TestApprovalHandler implements ApprovalHandler
     public static function reset(): void
     {
         self::$applyShouldFail = false;
+        self::$isMoneyType = false;
         self::$applyCalls = 0;
         self::$harmless = [];
         self::$snapshots = null;
@@ -102,6 +105,6 @@ final class TestApprovalHandler implements ApprovalHandler
 
     public function isMoneyType(): bool
     {
-        return false;
+        return self::$isMoneyType;
     }
 }
