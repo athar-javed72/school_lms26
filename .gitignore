@@ -27,3 +27,8 @@ yarn-error.log
 .chrome-w08-profile/
 /tests/Browser/Screenshots
 /tests/Browser/Traces
+
+# Coverage scratch outputs (must never be committed)
+coverage-*.xml
+_cov*/
+._*

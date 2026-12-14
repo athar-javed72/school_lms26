@@ -22,6 +22,7 @@ use Modules\Core\Adapters\VirusScanning\ClamAvScanner;
 use Modules\Core\Adapters\VirusScanning\NullScanner;
 use Modules\Core\Console\Commands\PurgeIdempotencyKeysCommand;
 use Modules\Core\Console\Commands\PurgeTempFilesCommand;
+use Modules\Core\Console\Commands\RelockPeriodsCommand;
 use Modules\Core\Console\Commands\SmokeQueueCommand;
 use Modules\Core\Contracts\Authorization\BranchAccessResolver;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
@@ -175,6 +176,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             SmokeQueueCommand::class,
             PurgeIdempotencyKeysCommand::class,
             PurgeTempFilesCommand::class,
+            RelockPeriodsCommand::class,
         ];
     }
 

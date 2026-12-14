@@ -37,6 +37,7 @@
                     <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.start') }}</th>
                     <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.end') }}</th>
                     <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.status') }}</th>
+                    <th class="px-3 py-2 text-start">{{ __('core::screens.period_locks.actions') }}</th>
                 </tr>
             </x-slot:head>
             @foreach ($locks as $lock)
@@ -45,6 +46,28 @@
                     <td><x-ui.date :value="$lock->period_start" /></td>
                     <td><x-ui.date :value="$lock->period_end" /></td>
                     <td>{{ $lock->status->label() }}</td>
+                    <td>
+                        @if ($lock->status->value === 'locked')
+                            <x-ui.modal :title="__('core::screens.period_locks.unlock_modal_title')">
+                                <x-slot:trigger>
+                                    <x-ui.button type="button" size="sm" variant="secondary">
+                                        {{ __('core::screens.period_locks.request_unlock') }}
+                                    </x-ui.button>
+                                </x-slot:trigger>
+                                <form method="post" action="{{ route('app.approval.period_unlock_requests.store') }}" class="grid gap-4">
+                                    @csrf
+                                    <input type="hidden" name="period_lock_uuid" value="{{ $lock->uuid }}">
+                                    <x-ui.field :label="__('core::screens.period_locks.duration_days')" for="duration_days_{{ $lock->uuid }}" required>
+                                        <x-ui.input id="duration_days_{{ $lock->uuid }}" name="duration_days" type="number" min="1" max="14" value="1" required />
+                                    </x-ui.field>
+                                    <x-ui.field :label="__('core::screens.period_locks.unlock_reason')" for="unlock_reason_{{ $lock->uuid }}" required>
+                                        <textarea id="unlock_reason_{{ $lock->uuid }}" name="reason" class="min-h-24 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm" required></textarea>
+                                    </x-ui.field>
+                                    <x-ui.button type="submit">{{ __('core::screens.period_locks.submit_unlock') }}</x-ui.button>
+                                </form>
+                            </x-ui.modal>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </x-ui.table>

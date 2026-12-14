@@ -50,6 +50,10 @@
 | DEC-236 | Cross-cutting contracts (`AuditRecorder`, `PermissionChecker`, `TenantResolver`, `EntitlementChecker`) and shared tenancy/validation primitives (`TenantExists`, `BranchExists`) live in Core and are implemented by higher modules. | D14 | P01.1 |
 | DEC-237 | Dependency correction: `organization` depends on `core` only; `platform` depends on `core`, `organization`, `identity`, and `settings`; `identity` depends on `core` and `organization`. | D14 | P01.1 |
 | DEC-41 | After-commit side-effect preparation: `BulkOperationCompleted` implements `ShouldDispatchAfterCommit`, and Core infrastructure is ready for after-commit listeners and jobs. | D03 | P01.2 |
+| DEC-167 | Approval handlers validate on submit and again inside the apply transaction; second-validation failure ends the request as `apply_failed`. | D11 | P02.1 |
+| DEC-168 | Approval requests store payload snapshots (target versions); apply fails when a target changed unless the handler lists it as harmless. | D11 | P02.1 |
+| DEC-169 | R1 sends a daily digest of pending approvals and marks items older than 24 hours as high in Needs attention; SLA escalation stays R2. | D11 | P02.1 |
+| DEC-242 | Approval statuses, actions, and resolver types follow D11 11.3 (`pending`/`returned`/`approved`/`rejected`/`withdrawn`/`apply_failed`/`expired`; `withdrawn_at`; DEC-242 action and resolver keys). | D07 | P02.1 |
 | DEC-95 | Restricted field masking preparation: `Modules\Audit\Masking\ValueMasker` masks `*_encrypted`, `*_lookup_hash`, CNIC, B-Form, bank account/IBAN, salary, health, counseling, custody, and secret fields across all audit payloads (`***`). | D07 | P01.2 |
 | DEC-191 | No user-uploaded SVG anywhere: `FileStorageService` rejects `.svg`/`.svgz` extensions, SVG MIME types, and SVG markup signatures on upload. | D12 | P01.2 |
 | DEC-192 | Uploaded images (`jpg`, `png`, `webp`) are oriented, resized to purpose limits, and re-encoded via `ImageProcessor` (`intervention/image`), stripping EXIF/GPS metadata. | D12 | P01.2 |
@@ -58,9 +62,10 @@
 | DEC-21 | Data visibility levels attached to role assignments and permissions: `own`, `assigned`, `branch`, `institution`, `organization`. | D02 | P01.3 |
 | DEC-34 | Custom RBAC and custom audit log; no third-party permission or activity-log package. | D03 | P01.3 |
 | DEC-53 | Permission actions use the standard vocabulary plus registered module verbs; unknown verbs fail PermissionRegistry registration. | D05 | P01.3 |
-| DEC-54 | Approval decisions require both workflow resolution and the matching `approve`/`reject` permission (framework ready; handlers land with Approval module). | D05 | P01.3 |
+| DEC-15 | One generic approval engine used by every module (`Modules\Approval`). | D11 | P02.1 |
+| DEC-54 | Approval decisions require both workflow resolution and the matching `approve`/`reject` permission for the request type in the request branch. | D05 | P02.1 |
 | DEC-55 | No privilege escalation: assigners may only grant roles/overrides within their own effective permissions and scope; `org_owner` exempt. | D05 | P01.3 |
-| DEC-56 | Separation of duties (SOD-01 to SOD-10) enforced in Actions via `SeparationOfDuties`; SOD-07 registered now. | D05 | P01.3 |
+| DEC-56 | Separation of duties (SOD-01 to SOD-10) enforced in Actions via `SeparationOfDuties`; SOD-07 (Identity) and SOD-10 (Approval period unlock) registered. | D05 | P02.1 |
 | DEC-57 | Baseline self-service abilities are not permissions; `{portal}.identity.profile`, password, two-factor, sessions, and `context.switch` are baseline-exempt. | D05 | P01.4 |
 | DEC-58 | Effective visibility is capped by assignment scope (`VisibilityLevel::capByScope`). | D05 | P01.3 |
 | DEC-59 | Org-scope-only (†) permissions require an organization-scope grant. | D05 | P01.3 |
