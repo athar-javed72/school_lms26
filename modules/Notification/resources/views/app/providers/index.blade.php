@@ -19,15 +19,15 @@
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="px-4 py-2 text-start">{{ __('notification::screens.providers.name') }}</th>
-                        <th scope="col" class="px-4 py-2 text-start">{{ __('notification::screens.providers.role') }}</th>
-                        <th scope="col" class="px-4 py-2 text-start">{{ __('notification::screens.providers.credentials') }}</th>
-                        <th scope="col" class="px-4 py-2 text-start">{{ __('notification::screens.providers.last_test') }}</th>
+                        <th scope="col" class="hidden px-4 py-2 text-start md:table-cell">{{ __('notification::screens.providers.role') }}</th>
+                        <th scope="col" class="hidden px-4 py-2 text-start md:table-cell">{{ __('notification::screens.providers.credentials') }}</th>
+                        <th scope="col" class="hidden px-4 py-2 text-start md:table-cell">{{ __('notification::screens.providers.last_test') }}</th>
                         <th scope="col" class="px-4 py-2 text-end"><span class="sr-only">{{ __('notification::screens.common.actions') }}</span></th>
                     </tr>
                 </x-slot:head>
                 @foreach ($providers as $provider)
                     <tr>
-                        <td>
+                        <td class="align-top">
                             <span class="block font-medium text-ink">{{ $provider->name }}</span>
                             <span class="block text-xs text-ink-muted">
                                 {{ __('notification::screens.providers.drivers.'.$provider->driver) }}
@@ -35,8 +35,41 @@
                                     · {{ __('notification::screens.providers.sender') }}: <span dir="ltr">{{ $provider->sender_id }}</span>
                                 @endif
                             </span>
+                            <div class="mt-2 space-y-1.5 md:hidden">
+                                <div class="flex flex-wrap gap-1.5">
+                                    @if ($provider->is_primary)
+                                        <x-ui.badge tone="primary">{{ __('notification::screens.providers.primary') }}</x-ui.badge>
+                                    @endif
+                                    @if ($provider->is_fallback)
+                                        <x-ui.badge tone="secondary">{{ __('notification::screens.providers.fallback') }}</x-ui.badge>
+                                    @endif
+                                    <x-ui.badge :tone="$provider->is_active ? 'success' : 'neutral'">
+                                        {{ $provider->is_active ? __('notification::screens.providers.active') : __('notification::screens.providers.inactive') }}
+                                    </x-ui.badge>
+                                </div>
+                                <div class="text-xs text-ink-muted">
+                                    @if (($configured[$provider->id] ?? []) === [])
+                                        <span>{{ __('notification::screens.providers.not_configured') }}</span>
+                                    @else
+                                        <span class="inline-flex flex-wrap items-center gap-1 text-ink">
+                                            <x-ui.icon name="lock" size="size-3.5" />
+                                            <span class="break-all font-mono" dir="ltr">{{ implode(', ', $configured[$provider->id]) }}</span>
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                    @if ($provider->last_tested_at)
+                                        <x-ui.badge :tone="$provider->last_test_status === 'ok' ? 'success' : 'danger'">
+                                            {{ $provider->last_test_status === 'ok' ? __('notification::screens.providers.test_ok') : __('notification::screens.providers.test_failed_short') }}
+                                        </x-ui.badge>
+                                        <span class="text-ink-muted"><x-ui.date :value="$provider->last_tested_at" format="datetime" :timezone="\Modules\Core\Tenancy\Tenancy::current()->timezone ?? 'Asia/Karachi'" /></span>
+                                    @else
+                                        <span class="text-ink-muted">{{ __('notification::screens.providers.never_tested') }}</span>
+                                    @endif
+                                </div>
+                            </div>
                         </td>
-                        <td>
+                        <td class="hidden md:table-cell">
                             <div class="flex flex-wrap gap-1.5">
                                 @if ($provider->is_primary)
                                     <x-ui.badge tone="primary">{{ __('notification::screens.providers.primary') }}</x-ui.badge>
@@ -49,7 +82,7 @@
                                 </x-ui.badge>
                             </div>
                         </td>
-                        <td>
+                        <td class="hidden md:table-cell">
                             @if (($configured[$provider->id] ?? []) === [])
                                 <span class="text-sm text-ink-muted">{{ __('notification::screens.providers.not_configured') }}</span>
                             @else
@@ -59,7 +92,7 @@
                                 </span>
                             @endif
                         </td>
-                        <td>
+                        <td class="hidden md:table-cell">
                             @if ($provider->last_tested_at)
                                 <x-ui.badge :tone="$provider->last_test_status === 'ok' ? 'success' : 'danger'">
                                     {{ $provider->last_test_status === 'ok' ? __('notification::screens.providers.test_ok') : __('notification::screens.providers.test_failed_short') }}
@@ -69,7 +102,7 @@
                                 <span class="text-sm text-ink-muted">{{ __('notification::screens.providers.never_tested') }}</span>
                             @endif
                         </td>
-                        <td>
+                        <td class="align-top">
                             <div class="flex flex-wrap justify-end gap-2">
                                 @can('test', $provider)
                                     <x-ui.modal :title="__('notification::screens.providers.test_title')" size="sm">
