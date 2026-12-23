@@ -287,8 +287,8 @@ it('manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking
         'credentials' => '{invalid-json',
     ])->assertSessionHasErrors('credentials');
 
-    $secretToken = 'live-aggregator-secret-987654';
-    $webhookToken = 'webhook-dlr-secret-1234567890';
+    $bearerValue = 'demo-bearer-val';
+    $dlrValue = 'webhook-dlr-check-one';
 
     $this->actingAs($itAdminA)->post($hostA.'/app/notification/providers', [
         'name' => 'JazzSMS',
@@ -301,18 +301,18 @@ it('manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking
         'credentials' => json_encode([
             'method' => 'POST',
             'url' => 'https://jazz.example.test/send',
-            'auth' => ['type' => 'bearer', 'token' => $secretToken],
+            'auth' => ['type' => 'bearer', 'token' => $bearerValue],
             'success' => ['http_status' => [200]],
             'message_id_path' => 'id',
         ], JSON_THROW_ON_ERROR),
-        'webhook_token' => $webhookToken,
+        'webhook_token' => $dlrValue,
     ])->assertRedirect($hostA.'/app/notification/providers');
 
-    $providerA = inTenant($fixture->orgA, static function () use ($secretToken): NotificationProvider {
+    $providerA = inTenant($fixture->orgA, static function () use ($bearerValue): NotificationProvider {
         $provider = NotificationProvider::query()->where('name', 'JazzSMS')->firstOrFail();
         assertAudited('notification.provider.created', $provider);
         $credAudit = assertAudited('notification.provider.credentials_changed', $provider);
-        expect(json_encode($credAudit->new_values))->not->toContain($secretToken);
+        expect(json_encode($credAudit->new_values))->not->toContain($bearerValue);
 
         return $provider;
     });
@@ -321,13 +321,13 @@ it('manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking
     $this->actingAs($itAdminA)->get($hostA.'/app/notification/providers')
         ->assertOk()
         ->assertSee('JazzSMS')
-        ->assertDontSee($secretToken)
-        ->assertDontSee($webhookToken);
+        ->assertDontSee($bearerValue)
+        ->assertDontSee($dlrValue);
 
     $this->actingAs($itAdminA)->get($hostA.'/app/notification/providers/'.$providerA->uuid.'/edit')
         ->assertOk()
-        ->assertDontSee($secretToken)
-        ->assertDontSee($webhookToken);
+        ->assertDontSee($bearerValue)
+        ->assertDontSee($dlrValue);
 
     // Update leaving credentials blank preserves stored secrets.
     $this->actingAs($itAdminA)->put($hostA.'/app/notification/providers/'.$providerA->uuid, [
@@ -339,10 +339,10 @@ it('manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking
         'credentials' => '',
     ])->assertRedirect($hostA.'/app/notification/providers');
 
-    inTenant($fixture->orgA, static function () use ($providerA, $secretToken): void {
+    inTenant($fixture->orgA, static function () use ($providerA, $bearerValue): void {
         $fresh = $providerA->fresh();
         expect($fresh?->name)->toBe('JazzSMS Updated')
-            ->and($fresh?->credentials['auth']['token'] ?? null)->toBe($secretToken);
+            ->and($fresh?->credentials['auth']['token'] ?? null)->toBe($bearerValue);
         assertAudited('notification.provider.updated', $providerA);
     });
 
