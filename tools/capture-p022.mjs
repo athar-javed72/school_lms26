@@ -119,8 +119,11 @@ async function signIn(page, host, email, recoveryCode) {
   }
 }
 
-async function shootBoth(page, name, targetUrl, actorEmail, afterGoto = null) {
+async function shootBoth(page, name, targetUrl, actorEmail, afterGoto = null, beforeLocale = null) {
   for (const locale of ['en', 'ur']) {
+    if (beforeLocale) {
+      beforeLocale(locale);
+    }
     phpMs04(['locale', actorEmail, locale]);
     const url = new URL(targetUrl);
     url.searchParams.set('locale', locale);
@@ -201,7 +204,47 @@ async function main() {
 
     await signIn(page, seed.host, adminEmail, 'MS04ADMIN1');
 
-    await shootBoth(page, 'scr-ntf-001-centre', hostUrl(seed.host, '/app/notification/notifications'), adminEmail);
+    await shootBoth(
+      page,
+      'scr-ntf-001-centre',
+      hostUrl(seed.host, '/app/notification/notifications'),
+      adminEmail,
+      null,
+      (locale) => {
+        const seedDigest = `
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
+          $user = Modules\\Identity\\Models\\User::query()->withoutGlobalScopes()->where('email', ${JSON.stringify(adminEmail)})->firstOrFail();
+          $user->forceFill(['locale' => ${JSON.stringify(locale)}])->save();
+          $org = Modules\\Organization\\Models\\Organization::query()->findOrFail($user->organization_id);
+          Modules\\Core\\Tenancy\\Tenancy::actAs($org);
+          Illuminate\\Notifications\\DatabaseNotification::query()
+            ->where('organization_id', $org->id)
+            ->where('notifiable_id', $user->id)
+            ->delete();
+          app(Modules\\Notification\\Services\\NotificationDispatcher::class)->dispatchEventKey(
+            'approval.daily_digest',
+            ['count' => 4, 'url' => '/app/approval/inbox'],
+            null,
+            [
+              'organization_id' => (int) $org->id,
+              'user_id' => (int) $user->id,
+              'recipients' => [Modules\\Notification\\Data\\ResolvedRecipient::fromUser($user)],
+              'channels' => ['in_app'],
+              'dedupe_salt' => (string) Illuminate\\Support\\Str::ulid(),
+            ],
+          );
+        `;
+        const res = spawnSync(phpBin, ['-r', seedDigest], {
+          encoding: 'utf8',
+          env: { ...process.env, QUEUE_CONNECTION: 'sync' },
+        });
+        if (res.status !== 0) {
+          throw new Error(res.stderr || res.stdout || 'seedDigest failed');
+        }
+      },
+    );
     await shootBoth(page, 'scr-ntf-002-preferences', hostUrl(seed.host, '/app/notification/preferences'), adminEmail);
     await shootBoth(page, 'scr-ntf-004-template-editor', hostUrl(seed.host, '/app/notification/templates/identity.otp_code/sms/edit'), adminEmail);
 
