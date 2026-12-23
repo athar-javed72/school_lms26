@@ -230,13 +230,13 @@ it('resolves role holders in branch, organization owners, and approval recipient
 });
 
 it('holds non-urgent SMS during quiet hours and releases at 07:00 organization time (AC-NTF-02)', function (): void {
+    // 22:30 Asia/Karachi = 17:30 UTC. Freeze before fixture creation so starts_on dates align.
+    $night = CarbonImmutable::create(2026, 12, 22, 22, 30, 0, 'Asia/Karachi');
+    CarbonImmutable::setTestNow($night);
+
     $fixture = TwoTenantFixture::create();
     $user = ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
     $user->forceFill(['mobile_e164' => '+923001234567'])->save();
-
-    // 22:30 Asia/Karachi = 17:30 UTC.
-    $night = CarbonImmutable::create(2026, 12, 22, 22, 30, 0, 'Asia/Karachi');
-    CarbonImmutable::setTestNow($night);
 
     inTenant($fixture->orgA, static function () use ($fixture, $user): void {
         NotificationProvider::factory()->driver('fake')->create();
@@ -305,11 +305,11 @@ it('holds non-urgent SMS during quiet hours and releases at 07:00 organization t
 });
 
 it('deduplicates same event, recipient, channel, and source record within 10 minutes', function (): void {
-    $fixture = TwoTenantFixture::create();
-    $user = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
-
     $start = CarbonImmutable::create(2026, 12, 22, 12, 0, 0, 'Asia/Karachi');
     CarbonImmutable::setTestNow($start);
+
+    $fixture = TwoTenantFixture::create();
+    $user = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
 
     inTenant($fixture->orgA, static function () use ($fixture, $user): void {
         $event = new BulkOperationCompleted(
@@ -337,6 +337,8 @@ it('deduplicates same event, recipient, channel, and source record within 10 min
 });
 
 it('warns owners at 80% and 100% SMS credits and blocks non-urgent SMS while allowing urgent OTP', function (): void {
+    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 12, 0, 0, 'Asia/Karachi'));
+
     $fixture = TwoTenantFixture::create();
     Mail::fake();
     Event::fake([SmsCreditThresholdReached::class]);
@@ -360,8 +362,6 @@ it('warns owners at 80% and 100% SMS credits and blocks non-urgent SMS while all
         'status' => SubscriptionStatus::Active,
         'starts_on' => now()->toDateString(),
     ]);
-
-    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 12, 0, 0, 'Asia/Karachi'));
 
     inTenant($fixture->orgA, static function () use ($fixture, $staff, $owner): void {
         NotificationProvider::factory()->driver('fake')->create();

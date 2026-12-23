@@ -179,6 +179,9 @@ it('enforces per-provider rate limit before hitting the gateway', function (): v
 });
 
 it('uses platform fallback provider only for identity_critical events when organization has no SMS provider (DEC-243)', function (): void {
+    // Hold time at 23:00 Asia/Karachi so quiet hours are active.
+    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 23, 0, 0, 'Asia/Karachi'));
+
     $fixture = TwoTenantFixture::create();
     $user = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
     $user->forceFill(['mobile_e164' => '+923009998877', 'locale' => 'ur'])->save();
@@ -201,9 +204,6 @@ it('uses platform fallback provider only for identity_critical events when organ
             ], JSON_THROW_ON_ERROR)),
         ],
     ]);
-
-    // Hold time at 23:00 Asia/Karachi so quiet hours are active.
-    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 23, 0, 0, 'Asia/Karachi'));
 
     inTenant($fixture->orgA, static function () use ($user): void {
         // Non-identity-critical SMS must NOT use platform fallback (candidates skips it in production; in testing falls back to FakeSmsGateway).
@@ -238,11 +238,12 @@ it('uses platform fallback provider only for identity_critical events when organ
 });
 
 it('dispatches identity OTP SMS on the critical queue and never holds it for quiet hours', function (): void {
+    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 23, 30, 0, 'Asia/Karachi'));
+
     $fixture = TwoTenantFixture::create();
     $user = ActsAsRole::perform('principal', $fixture->orgA, $fixture->tenantA['branch1']);
     $user->forceFill(['mobile_e164' => '+923005556677', 'locale' => 'ur'])->save();
 
-    CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 12, 22, 23, 30, 0, 'Asia/Karachi'));
     Queue::fake([SendDispatch::class]);
 
     inTenant($fixture->orgA, static function () use ($user): void {
