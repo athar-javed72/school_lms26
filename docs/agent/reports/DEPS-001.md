@@ -10,7 +10,7 @@ Summary: Refreshed Composer and npm lockfiles within existing `composer.json` an
 ### Changed
 - `composer.lock` — 35 packages updated within existing constraints (0 constraint changes, 0 major bumps)
 - `package-lock.json` — 42 package entries updated and 2 obsolete entries removed within existing ranges (0 constraint changes, 0 major bumps)
-- `.github/dependabot.yml` — ignored `version-update:semver-major` and added weekly `minor`/`patch` groups (`composer-minor-and-patch`, `npm-minor-and-patch`) for `composer` and `npm`
+- `.github/dependabot.yml` — ignored `version-update:semver-major` and added weekly `minor`/`patch` groups (`composer-minor-and-patch`, `npm-minor-and-patch`) for `composer` and `npm`; also ignored `playwright >=1.66.0` until `pestphp/pest-plugin-browser` v5
 
 ## Database
 
@@ -74,7 +74,7 @@ Direct `devDependencies` changed within existing `package.json` ranges:
 | `@alpinejs/focus` | `3.17.5` | `3.17.6` | Patch (covers PR #27) |
 | `axios` | `1.21.1` | `1.23.0` | Minor |
 | `chart.js` | `4.4.0` | `4.6.3` | Minor (supersedes PR #28) |
-| `playwright` | `1.57.0` | `1.66.1` | Minor |
+| `playwright` | `1.57.0` | `1.65.2` | Minor (held below `1.66.0`; `1.66.x` exits on closed `stdin` under `pestphp/pest-plugin-browser` `v4.3.1`) |
 
 Transitive npm packages changed:
 
@@ -87,7 +87,7 @@ Transitive npm packages changed:
 | `enhanced-resolve` | `5.27.0` | `5.27.3` |
 | `form-data` | `4.0.6` | `4.0.7` |
 | `magic-string` | `1.4.5` | `1.5.3` |
-| `playwright-core` | `1.57.0` | `1.66.1` |
+| `playwright-core` | `1.57.0` | `1.65.2` |
 | `postcss` | `8.5.34` | `8.5.35` |
 | `rollup` | `4.69.0` | `4.71.1` |
 | `tabbable` | `6.5.2` | `6.5.3` |
@@ -159,12 +159,13 @@ Local checks (Windows PHP 8.5.11 CLI, Node v20.20.1 / npm 10.8.2, local MySQL 8.
 2. **PASS.** `composer audit` (0 advisories, 0 abandoned) and `npm audit --audit-level=high` (0 vulnerabilities) are clean; no advisory required a major bump.
 3. **PASS.** `composer prohibits php 8.5`, Pint, Larastan, the full Pest suite (427/428 locally; only untracked-root allowlist affected locally), architecture tests (18/19 locally), and `npm run build:check` all passed.
 4. **PASS.** `.github/dependabot.yml` ignores `version-update:semver-major` and groups weekly `minor`/`patch` updates into one PR per ecosystem for `composer` and `npm`.
-5. **PASS.** This report records all package changes, advisories fixed, covered Dependabot PRs, and left-open major PRs. CI status pending push and PR check completion.
+5. **PASS.** This report records all package changes, advisories fixed, covered Dependabot PRs, and left-open major PRs (PR #36 opened to `main`).
 
 ## Conflicts and decisions
 
 - Left pre-existing local uncommitted `laravel/boost` changes (`composer.json`, `composer.lock` on `step/P02.2-notification-engine` stashed cleanly before branching; untracked `.agents/`, `.cursor/`, `AGENTS.md`, `boost.json`, `docs/project-context.md`, `tools/.sms-capture/` left untouched) out of `step/DEPS-001-dependency-refresh` so `composer.json` stays unmodified and `RepoRootAllowlistTest` stays clean in CI.
 - `symfony/error-handler` (`v8.0.15` -> `v7.4.27`) and `symfony/psr-http-message-bridge` (`v8.0.8` -> `v7.4.27`) resolved to Symfony `7.4` LTS within existing `^7.4|^8.0` / `^7.0|^8.0` constraints because the `8.0.x` branch did not receive fixes for `CVE-2026-149630`, `CVE-2026-149647`, and `CVE-2026-149648`.
+- `playwright` / `playwright-core` initially updated to `1.66.1` and broke `Nightly Browser Smoke (PHP 8.4)` on PR #36 (`run 51307756371`): Playwright `1.66.x` added `process.stdin.resume()` to `runServer()`, causing `playwright run-server --mode launchServer` to exit immediately when Symfony `Process` (`pestphp/pest-plugin-browser` `v4.3.1`, the latest v4 release) closes `stdin`. Locked `playwright` / `playwright-core` at `1.65.2` (last release without `stdin.resume()`) and added `playwright` `versions: [">=1.66.0"]` to `.github/dependabot.yml` ignore rules.
 
 ## Stopped items
 
