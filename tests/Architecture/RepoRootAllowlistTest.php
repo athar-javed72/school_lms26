@@ -15,6 +15,7 @@ it('enforces repository root allowlist (no stray committed scratch files)', func
         '.env.testing',
         '.gitattributes',
         '.gitignore',
+        '.gitleaksignore',
         '.github',
         // Laravel + Darsora layer roots
         'app',

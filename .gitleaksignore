@@ -1,0 +1,5 @@
+# NotificationScreensTest ("manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking, 404 isolation, and auditing"): dummy bearer token literal used only in a fake HTTP test, replaced in commit f0d1449.
+15c214c3d64a88e394a9eda687b9b3e9572c174f:tests/Feature/Notification/NotificationScreensTest.php:generic-api-key:290
+
+# P02.2 report ("Stopped items"): quoted the same dummy test bearer token literal from NotificationScreensTest when documenting the 15c214c scan finding; removed in commit 985c290.
+e8956e23b1365a7a9d8a45adfd0f9a2003724f7a:docs/agent/reports/P02.2.md:generic-api-key:114
