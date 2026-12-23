@@ -11,6 +11,8 @@ use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
 use Modules\Identity\Adapters\FakeBreachedPasswordChecker;
 use Modules\Identity\Contracts\BreachedPasswordChecker;
+use Modules\Notification\Adapters\FakeSmsGateway;
+use Modules\Notification\Contracts\SmsGateway;
 
 final class FakeAdapters
 {
@@ -23,6 +25,9 @@ final class FakeAdapters
 
         $container->singleton(FakeBreachedPasswordChecker::class, static fn (): FakeBreachedPasswordChecker => new FakeBreachedPasswordChecker);
         $container->bind(BreachedPasswordChecker::class, FakeBreachedPasswordChecker::class);
+
+        $container->singleton(FakeSmsGateway::class, static fn (): FakeSmsGateway => new FakeSmsGateway);
+        $container->bind(SmsGateway::class, FakeSmsGateway::class);
     }
 
     public static function useRealPdfRenderer(?Application $app = null): GotenbergPdfRenderer

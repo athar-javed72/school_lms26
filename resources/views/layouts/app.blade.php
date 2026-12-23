@@ -95,6 +95,7 @@
                 @isset($topbarActions)
                     {{ $topbarActions }}
                 @endisset
+                <x-notification.bell :portal="$portal" />
             </div>
         </div>
 

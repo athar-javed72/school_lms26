@@ -24,12 +24,12 @@ final class AuditAssertions
                 $query->where('auditable_id', (int) $key);
             }
 
-            $uuid = $model->getAttribute('uuid');
+            $uuid = array_key_exists('uuid', $model->getAttributes()) ? $model->getAttribute('uuid') : null;
             if (is_string($uuid) && $uuid !== '') {
                 $query->where('auditable_uuid', $uuid);
             }
 
-            $orgId = $model->getAttribute('organization_id');
+            $orgId = array_key_exists('organization_id', $model->getAttributes()) ? $model->getAttribute('organization_id') : null;
             if (is_numeric($orgId)) {
                 $query->where('organization_id', (int) $orgId);
             }

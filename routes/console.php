@@ -34,3 +34,8 @@ Schedule::command('core:relock-periods')
     ->everyFifteenMinutes()
     ->onOneServer()
     ->withoutOverlapping();
+
+Schedule::command('notifications:release-quiet-hours')
+    ->everyFifteenMinutes()
+    ->onOneServer()
+    ->withoutOverlapping();

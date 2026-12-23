@@ -51,6 +51,7 @@
                 @isset($topbarActions)
                     {{ $topbarActions }}
                 @endisset
+                <x-notification.bell portal="platform" :inverse="true" />
             </div>
         </div>
     </header>

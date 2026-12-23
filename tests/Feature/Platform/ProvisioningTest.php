@@ -9,7 +9,7 @@ use Modules\Core\Contracts\OrganizationSettingsApplicator;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Identity\Models\UserRoleAssignment;
-use Modules\Identity\Notifications\OtpMail;
+use Modules\Notification\Notifications\TemplatedMail;
 use Modules\Organization\Enums\OrganizationStatus;
 use Modules\Organization\Models\Organization;
 use Modules\Platform\Actions\ProvisionOrganization;
@@ -63,7 +63,7 @@ it('provisions an organization with a domain, subscription, role copies, and an 
     $ownerRole = Role::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->where('slug', 'org_owner')->firstOrFail();
     expect(UserRoleAssignment::query()->withoutGlobalScopes()->where('user_id', $owner->id)->where('role_id', $ownerRole->id)->exists())->toBeTrue();
 
-    Mail::assertSent(OtpMail::class);
+    Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $mail): bool => $mail->eventKey === 'platform.owner_invitation');
     Event::assertDispatched(OrganizationProvisioned::class);
     expect(AuditLog::query()->where('action', 'platform.organization.provisioned')->whereNull('organization_id')->exists())->toBeTrue();
 });

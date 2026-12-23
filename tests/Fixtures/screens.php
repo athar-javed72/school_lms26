@@ -8,6 +8,7 @@ use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
+use Modules\Notification\Models\NotificationProvider;
 use Modules\Platform\Models\Plan;
 use Tests\Support\ActsAsRole;
 use Tests\Support\RegistersTestApprovalType;
@@ -783,6 +784,89 @@ return [
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'POST',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-001',
+        'route' => 'app.notification.notifications.index',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-002',
+        'route' => 'app.notification.preferences.edit',
+        'permission' => null,
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-003',
+        'route' => 'app.notification.templates.index',
+        'permission' => 'notification.template.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-004',
+        'route' => 'app.notification.templates.edit',
+        'permission' => 'notification.template.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => ['event' => 'identity.otp_code', 'channel' => 'sms'],
+    ],
+    [
+        'id' => 'SCR-NTF-005',
+        'route' => 'app.notification.rules.index',
+        'permission' => 'notification.rule.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-006',
+        'route' => 'app.notification.providers.index',
+        'permission' => 'notification.provider.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-007',
+        'route' => 'app.notification.providers.test',
+        'permission' => 'notification.provider.manage',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'POST',
+        'route_params' => static fn (): array => [
+            'provider' => NotificationProvider::factory()->create()->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-NTF-008',
+        'route' => 'app.notification.delivery_logs.index',
+        'permission' => 'notification.delivery_log.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-NTF-009',
+        'route' => 'app.notification.broadcasts.create',
+        'permission' => 'notification.broadcast.create',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
         'route_params' => static fn () => [],
     ],
 ];

@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Identity\Models\User;
 use Modules\Platform\Enums\SupportAccessStatus;
+use Modules\Platform\Events\SupportAccessRequested;
 use Modules\Platform\Models\SupportAccessGrant;
 use Modules\Platform\Services\PlatformAuditor;
 
@@ -77,6 +78,13 @@ final class RequestSupportAccess
             ],
             reason: $reason,
         );
+
+        event(new SupportAccessRequested(
+            grantId: (int) $grant->id,
+            organizationId: $organizationId,
+            targetUserId: (int) $target->id,
+            durationHours: $durationHours,
+        ));
 
         return $grant;
     }

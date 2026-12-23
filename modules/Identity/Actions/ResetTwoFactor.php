@@ -9,6 +9,7 @@ use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Services\ImpersonationGuard;
+use Modules\Identity\Events\TwoFactorReset;
 use Modules\Identity\Models\User;
 
 final class ResetTwoFactor
@@ -35,7 +36,10 @@ final class ResetTwoFactor
                 $target->save();
             });
 
-            // P01.4: notify the user via OtpDelivery email channel when two-factor is reset.
+            event(new TwoFactorReset(
+                organizationId: $target->organization_id,
+                userId: (int) $target->id,
+            ));
 
             $this->auditRecorder->record(new AuditEntry(
                 action: 'identity.user.two_factor_reset',

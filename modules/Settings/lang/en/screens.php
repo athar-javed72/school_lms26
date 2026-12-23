@@ -31,6 +31,7 @@ return [
         'localization' => 'Language and formats',
         'general' => 'General',
         'branding' => 'Branding',
+        'notification' => 'Notifications',
     ],
     'types' => [
         'bool' => 'Yes or no',

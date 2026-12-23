@@ -28,6 +28,9 @@ yarn-error.log
 /tests/Browser/Screenshots
 /tests/Browser/Traces
 
+# Local SMS capture output (DEC-326, tools/sms-capture-server.php)
+/tools/.sms-capture/
+
 # Coverage scratch outputs (must never be committed)
 coverage-*.xml
 _cov*/
