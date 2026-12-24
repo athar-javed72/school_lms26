@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Audit\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 use Modules\Audit\Masking\ValueMasker;
 use Modules\Audit\Models\AuditLog;
@@ -61,6 +62,13 @@ final class AuditWriter implements AuditRecorder
 
         $userAgent = $requestObj?->userAgent();
 
+        $maskedNewValues = $this->masker->mask($entry->newValues, $extraMaskedFields);
+        $importJobId = $entry->metadata['import_job_id'] ?? Context::get('import_job_id');
+        if (is_numeric($importJobId) && (int) $importJobId > 0) {
+            $maskedNewValues = $maskedNewValues ?? [];
+            $maskedNewValues['import_job_id'] = (int) $importJobId;
+        }
+
         AuditLog::query()->create([
             'uuid' => (string) Str::ulid(),
             'organization_id' => $organizationId,
@@ -73,7 +81,7 @@ final class AuditWriter implements AuditRecorder
             'auditable_id' => $entry->auditableId,
             'auditable_uuid' => $entry->auditableUuid !== null ? mb_substr($entry->auditableUuid, 0, 26) : null,
             'old_values' => $this->masker->mask($entry->oldValues, $extraMaskedFields),
-            'new_values' => $this->masker->mask($entry->newValues, $extraMaskedFields),
+            'new_values' => $maskedNewValues,
             'reason' => $entry->reason !== null ? mb_substr($entry->reason, 0, 500) : null,
             'ip_address' => $requestObj?->ip(),
             'user_agent' => $userAgent !== null && $userAgent !== '' ? mb_substr($userAgent, 0, 500) : null,

@@ -201,4 +201,26 @@ return [
         'empty' => 'No platform users yet.',
         'two_factor' => 'Two-factor authentication is required for every platform role.',
     ],
+    'imports' => [
+        'users' => [
+            'label' => 'Staff users',
+            'description' => 'Import staff user accounts through CreateStaffUser and AssignRole with invitations sent after commit.',
+            'button' => 'Import users',
+            'errors' => [
+                'invalid_mobile' => 'Enter a valid Pakistani or international phone number.',
+                'identifier_required' => 'Provide at least one of email, mobile, or username.',
+                'invalid_username' => 'Username must be 3-60 characters (letters, digits, dot, underscore, hyphen).',
+                'invalid_branch' => 'Branch not found: :code',
+                'invalid_role' => 'Role not found: :slug',
+                'subset_denied' => 'Cannot assign role ":role": :reason',
+                'duplicate_email' => 'Email ":value" already exists.',
+                'duplicate_mobile' => 'Mobile ":value" already exists.',
+                'duplicate_username' => 'Username ":value" already exists.',
+            ],
+            'warnings' => [
+                'no_role' => 'No initial role slug specified; user will have no role until assigned.',
+                'no_email_invite' => 'No email address provided; email invitation cannot be sent.',
+            ],
+        ],
+    ],
 ];

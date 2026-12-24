@@ -8,7 +8,7 @@ return [
     'role_has_assignments' => 'This role still has active assignments and cannot be deleted.',
     'escalation_denied' => 'You cannot grant permissions or roles beyond your own effective access.',
     'overlapping_assignment' => 'This user already has an overlapping assignment for the same role and scope.',
-    'principal_role_not_allowed' => 'Principals cannot assign the role :role_slug.',
+    'principal_role_not_allowed' => 'Principals cannot assign the role :role.',
     'invalid_scope' => 'The assignment scope is outside your allowed scope.',
     'reason_required' => 'A reason of at least 10 characters is required.',
     'user_inactive' => 'The user is already inactive.',

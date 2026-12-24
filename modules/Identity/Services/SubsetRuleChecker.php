@@ -208,7 +208,10 @@ final class SubsetRuleChecker
             throw new DomainRuleViolation(
                 errorCode: 'identity.principal_role_not_allowed',
                 translationKey: 'identity::errors.principal_role_not_allowed',
-                context: ['role_slug' => $role->slug],
+                context: [
+                    'role_slug' => $role->slug,
+                    'role' => $role->localizedName(),
+                ],
             );
         }
     }

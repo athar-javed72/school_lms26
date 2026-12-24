@@ -39,4 +39,14 @@ return [
         'title' => 'Platform audit',
         'empty' => 'No platform audit entries yet.',
     ],
+    'export' => [
+        'label' => 'Audit log',
+        'title' => 'Export audit log',
+        'description' => 'Your current filters will be applied to a queued, masked export file that expires after 24 hours.',
+        'masking_notice' => 'Sensitive values (CNIC, B-Form, bank accounts, salaries, health, counseling, custody, secrets) remain masked in exported files.',
+        'format' => 'File format',
+        'submit' => 'Queue export',
+        'queued' => 'Audit log export queued. Open My exports to download it once ready.',
+        'cancel' => 'Cancel',
+    ],
 ];

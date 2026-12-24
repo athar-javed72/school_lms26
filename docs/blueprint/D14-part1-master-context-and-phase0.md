@@ -92,7 +92,7 @@ Always:
 - Redis 7, two hosts: REDIS_CACHE_HOST for the cache connection; REDIS_QUEUE_HOST for default, queue and locks.
 - Laravel Horizon for queues. Laravel Fortify for authentication (custom Blade views). Laravel Sanctum for API tokens (R2).
 - Gotenberg 8 for PDFs, behind the PdfRenderer interface (gotenberg/gotenberg-php ^2.0).
-- maatwebsite/excel ^3.1 for imports and exports. intervention/image ^3 for images. giggsey/libphonenumber-for-php-lite for phone numbers. symfony/html-sanitizer for rich text.
+- maatwebsite/excel ^4.0 for imports and exports. intervention/image ^3 for images. giggsey/libphonenumber-for-php-lite for phone numbers. symfony/html-sanitizer for rich text.
 - Frontend: Blade components, Tailwind CSS v4 (CSS-first, @theme), Alpine.js CSP build (@alpinejs/csp) plus @alpinejs/focus, Vite, Chart.js 4 (dashboards only), Tom Select. No Livewire, no Inertia, no SPA framework.
 
 Package rule: a runtime package is allowed only if it supports every PHP and Laravel version in the current window (before UG-1: PHP 8.2 to 8.4 and Laravel 12 and 13; after UG-1: PHP 8.4 to 8.5 and Laravel 13). After adding any package run, before UG-1:

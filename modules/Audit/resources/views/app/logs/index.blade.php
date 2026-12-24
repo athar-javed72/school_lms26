@@ -1,5 +1,15 @@
 @component('layouts.app', ['title' => __('audit::screens.logs.title')])
-    <x-ui.page-header :title="__('audit::screens.logs.title')" />
+    <x-ui.page-header :title="__('audit::screens.logs.title')">
+        <x-slot:actions>
+            <x-import-export.export-button
+                export-type="audit_log"
+                :action="route('app.audit.logs.export')"
+                :filters="$filters"
+                permission="audit.log.export"
+                :title="__('audit::screens.export.title')"
+            />
+        </x-slot:actions>
+    </x-ui.page-header>
     <form method="get" class="mb-6 grid gap-3 md:grid-cols-3">
         <x-ui.field :label="__('audit::screens.logs.user')" for="user">
             <x-ui.input id="user" name="user" :value="$filters['user'] ?? ''" />
