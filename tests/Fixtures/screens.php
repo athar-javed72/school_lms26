@@ -8,6 +8,7 @@ use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
+use Modules\ImportExport\Models\ImportJob;
 use Modules\Notification\Models\NotificationProvider;
 use Modules\Platform\Models\Plan;
 use Tests\Support\ActsAsRole;
@@ -864,6 +865,73 @@ return [
         'id' => 'SCR-NTF-009',
         'route' => 'app.notification.broadcasts.create',
         'permission' => 'notification.broadcast.create',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-IAM-017',
+        'route' => 'app.import_export.import_jobs.create',
+        'permission' => 'identity.user.import',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => ['type' => 'users'],
+    ],
+    [
+        'id' => 'SCR-AUD-005',
+        'route' => 'app.audit.logs.export.show',
+        'permission' => 'audit.log.export',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-IMX-001',
+        'route' => 'app.import_export.import_jobs.index',
+        'permission' => 'import_export.history.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-IMX-002',
+        'route' => 'app.import_export.import_jobs.create',
+        'permission' => 'identity.user.import',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-IMX-003',
+        'route' => 'app.import_export.import_jobs.show',
+        'permission' => 'import_export.history.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'import_job' => ImportJob::factory()->create([
+                'user_id' => User::factory()->inOrganization($fixture->orgA)->create()->id,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-IMX-004',
+        'route' => 'app.import_export.mappings.index',
+        'permission' => 'identity.user.import',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-IMX-005',
+        'route' => 'app.import_export.export_jobs.index',
+        'permission' => null,
         'portal' => 'app',
         'release' => 'R1',
         'method' => 'GET',

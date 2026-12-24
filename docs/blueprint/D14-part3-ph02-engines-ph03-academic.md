@@ -203,7 +203,7 @@ ALREADY BUILT
 PH-00, PH-01, P02.1 approval engine, P02.2 notification engine (core.bulk_operation_completed and import_export events can now be delivered).
 
 TASKS
-1. Install maatwebsite/excel ^3.1 (package check).
+1. Install maatwebsite/excel ^4.0 (package check).
 2. Migrations (ImportExport): import_jobs, import_job_rows, import_mappings, export_jobs exactly as D07 7.13.
 3. Contracts: ImportDefinition (key, permission, label keys, columns with key, label en and ur, required, type, allowed values or lookup, sample, help; uniqueness keys for duplicate detection; validateRow(row, context): RowResult with errors and warnings; commitRow(row, context): created record reference through the module's Action; optional update mode flag, default false) and ExportDefinition (key, permission, columns with masking rules, query builder from a Query class with the user's visibility, formats xlsx and csv, optional pdf later). Registries ImportRegistry and ExportRegistry; modules contribute in Definitions/ImportsExports.php.
 4. Services: TemplateBuilder (xlsx template with header row in the chosen language, a hidden key row, data validation dropdowns for enum columns, an instructions sheet in English and Urdu), ColumnMapper (auto-map by header text in English or Urdu, saved mappings per type), ImportValidator (chunked reading, row rules, in-file duplicates and database duplicates via uniqueness keys, warnings versus errors), DuplicateDetector, ErrorFileBuilder (original rows plus an errors column).

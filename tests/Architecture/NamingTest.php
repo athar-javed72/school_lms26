@@ -7,7 +7,7 @@ it('enforces naming and structural rules for Actions, Enums, Events, and Policie
     $manifest = config('modules');
     $violations = [];
 
-    $pastTensePattern = '/(?:ed|Sent|Paid|Held|Withdrawn|StruckOff|Taken|Written|Frozen|Split|Set|Read|Reset|Met|Run|Issued|Lost|Found|Drawn|Chosen)$/';
+    $pastTensePattern = '/(?:ed|Sent|Paid|Held|Withdrawn|StruckOff|Taken|Written|Frozen|Split|Set|Read|Reset|Met|Run|Issued|Lost|Found|Drawn|Chosen|Ready)$/';
 
     foreach ($manifest as $meta) {
         $moduleDir = base_path('modules'.DIRECTORY_SEPARATOR.$meta['folder']);

@@ -10,6 +10,7 @@ use Modules\Identity\Events\PasswordChanged;
 use Modules\Identity\Events\PasswordResetRequested;
 use Modules\Identity\Events\TwoFactorReset;
 use Modules\Identity\Events\UserAccountLocked;
+use Modules\Identity\Events\UserInvited;
 
 /**
  * Identity notification events (DEC-244). Codes are delivered through OtpDelivery by event key.
@@ -167,6 +168,33 @@ final class NotificationEvents
                             'subject' => 'آپ کا {{ product }} پاس ورڈ تبدیل کر دیا گیا',
                             'body' => "آپ کے {{ organization_name }} اکاؤنٹ کا پاس ورڈ ابھی تبدیل کیا گیا ہے۔\n\nاگر یہ آپ نے نہیں کیا تو فوراً اپنا پاس ورڈ ری سیٹ کریں اور اپنے اسکول ایڈمنسٹریٹر کو بتائیں۔",
                         ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'identity.user_invited',
+                'event_class' => UserInvited::class,
+                'placeholders' => [
+                    'name' => 'Ayesha Khan',
+                    'login_url' => 'https://school.darsora.app/login',
+                ],
+                'recipients' => ['user'],
+                'channels' => ['email', 'in_app'],
+                'critical' => false,
+                'templates' => [
+                    'email' => [
+                        'en' => [
+                            'subject' => 'Welcome to {{ organization_name }} on {{ product }}',
+                            'body' => "Assalam-o-Alaikum {{ name }},\n\nYour staff account at {{ organization_name }} has been created. Sign in or set your password using the forgot-password option at:\n{{ login_url }}",
+                        ],
+                        'ur' => [
+                            'subject' => '{{ product }} پر {{ organization_name }} میں خوش آمدید',
+                            'body' => "السلام علیکم {{ name }}،\n\n{{ organization_name }} میں آپ کا اسٹاف اکاؤنٹ بن چکا ہے۔ لاگ ان کرنے یا نیا پاس ورڈ سیٹ کرنے کے لیے درج ذیل لنک استعمال کریں:\n{{ login_url }}",
+                        ],
+                    ],
+                    'in_app' => [
+                        'en' => ['title' => 'Account created', 'body' => 'Welcome {{ name }}. Please set your password after signing in.'],
+                        'ur' => ['title' => 'اکاؤنٹ بن گیا', 'body' => 'خوش آمدید {{ name }}۔ لاگ ان کے بعد براہ کرم اپنا پاس ورڈ تبدیل کریں۔'],
                     ],
                 ],
             ],

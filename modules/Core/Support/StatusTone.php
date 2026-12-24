@@ -53,6 +53,22 @@ final class StatusTone
         'withheld' => ['role' => 'secondary', 'icon' => 'lock'],
         'closed' => ['role' => 'secondary', 'icon' => 'lock'],
 
+        // Import/Export statuses
+        'uploaded' => ['role' => 'info', 'icon' => 'upload'],
+        'mapping' => ['role' => 'info', 'icon' => 'table'],
+        'validating' => ['role' => 'info', 'icon' => 'clock'],
+        'validated' => ['role' => 'info', 'icon' => 'list-checks'],
+        'importing' => ['role' => 'info', 'icon' => 'clock'],
+        'completed_with_errors' => ['role' => 'warning', 'icon' => 'alert-triangle'],
+        'undone' => ['role' => 'neutral', 'icon' => 'undo'],
+        'queued' => ['role' => 'info', 'icon' => 'clock'],
+        'processing' => ['role' => 'info', 'icon' => 'clock'],
+        'valid' => ['role' => 'success', 'icon' => 'check-circle'],
+        'warning' => ['role' => 'warning', 'icon' => 'alert-triangle'],
+        'error' => ['role' => 'danger', 'icon' => 'x-circle'],
+        'imported' => ['role' => 'success', 'icon' => 'check-circle'],
+        'skipped' => ['role' => 'neutral', 'icon' => 'circle-slash'],
+
         // Attendance codes (D09 9.5)
         'p' => ['role' => 'success', 'icon' => 'check-circle'],
         'present' => ['role' => 'success', 'icon' => 'check-circle'],

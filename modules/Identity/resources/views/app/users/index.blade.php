@@ -1,6 +1,11 @@
 @component('layouts.app', ['title' => __('identity::screens.users.title')])
     <x-ui.page-header :title="__('identity::screens.users.title')">
         <x-slot:actions>
+            @if (auth()->user() !== null && app(\Modules\Core\Contracts\Authorization\PermissionChecker::class)->can(auth()->user(), 'identity.user.import'))
+                <x-ui.button :href="route('app.import_export.import_jobs.create', ['type' => 'users'])" variant="secondary" icon="upload">
+                    {{ __('identity::screens.imports.users.button') }}
+                </x-ui.button>
+            @endif
             @can('create', \Modules\Identity\Models\User::class)
                 <x-ui.button :href="route('app.identity.users.create')" variant="primary">
                     {{ __('identity::screens.users.create') }}

@@ -51,7 +51,7 @@
 | DEC-29 | ZKTeco ADMS devices post to fixed firmware paths (`/iclock/...`) on a dedicated host (`adms.{platform-domain}`). The tenant is resolved from the device serial number, which is globally unique in `attendance_devices`. This is the one exception to the D1 webhook URL convention | ADMS firmware cannot carry an organization UUID in the path |
 | DEC-30 | Alpine.js CSP build (`@alpinejs/csp`) with a strict Content Security Policy (no `unsafe-eval`, no inline scripts except nonce-tagged bootstraps). All Alpine logic lives in registered `Alpine.data()` components | Strong XSS protection for a system holding minors' data |
 | DEC-31 | PDF rendering through a `PdfRenderer` interface; production implementation calls a self-hosted Gotenberg container (headless Chromium) via `gotenberg/gotenberg-php` | Correct Urdu Nastaliq shaping, Chromium isolated from the PHP servers, no Node.js on app servers |
-| DEC-32 | Excel import and export through `maatwebsite/excel` 3.1 (chunked reading, queued exports, template dropdown validation) | Supports Laravel 12 and 13 and PHP 8.2+, and handles data validation lists that streaming libraries lack |
+| DEC-32 | Excel import and export through `maatwebsite/excel` ^4.0 (chunked reading, queued exports, template dropdown validation) | Supports Laravel 12 and 13 and PHP 8.3+ (including 8.4 and 8.5 via `phpoffice/phpspreadsheet` ^5), and handles data validation lists that streaming libraries lack |
 | DEC-33 | Laravel Fortify as the headless authentication backend (login pipeline, password reset, TOTP two-factor, password confirmation) with custom Blade views and custom `authenticateUsing` for tenant and multi-identifier login | First-party, well tested, avoids hand-written auth security code |
 | DEC-34 | Custom RBAC and custom audit log, no third-party permission or activity-log package | Scoped assignments, visibility levels, deny overrides and append-only audit are not covered by available packages; recent versions of popular packages also require PHP 8.4+ |
 | DEC-35 | Modules are plain PSR-4 folders under `modules/` with one service provider each, registered in `bootstrap/providers.php`. No module-management package | Fewer dependencies, nothing hidden from the AI agent |
@@ -483,7 +483,7 @@ Logging: JSON structured logs with correlation id, organization id, branch id, u
 | `laravel/horizon` | `^5.0` | Queue workers and dashboard (DEC-38) | First-party; verify at install |
 | `laravel/reverb` | `^1.0` | Realtime (optional, R2) | First-party; verify at install |
 | `gotenberg/gotenberg-php` | `^2.0` | PDF via Gotenberg (DEC-31) | Verified: PHP 8.1 to 8.5 |
-| `maatwebsite/excel` | `^3.1` | Imports and exports (DEC-32) | Verified: Laravel up to 13 |
+| `maatwebsite/excel` | `^4.0` | Imports and exports (DEC-32) | Verified: Laravel up to 13 |
 | `intervention/image` | `^3.0` | Image resize and compression | Verify at install |
 | `bacon/bacon-qr-code` | as required by Fortify | QR codes (ID cards, QR attendance, verification) | Installed with Fortify |
 | `giggsey/libphonenumber-for-php-lite` | `^8.0` or current major | Phone normalization to E.164 | Verify at install |

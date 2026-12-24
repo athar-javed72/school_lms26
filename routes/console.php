@@ -39,3 +39,13 @@ Schedule::command('notifications:release-quiet-hours')
     ->everyFifteenMinutes()
     ->onOneServer()
     ->withoutOverlapping();
+
+Schedule::command('import-export:purge-expired')
+    ->hourly()
+    ->onOneServer()
+    ->withoutOverlapping();
+
+Schedule::command('import-export:purge-old-rows')
+    ->dailyAt('02:30')
+    ->onOneServer()
+    ->withoutOverlapping();

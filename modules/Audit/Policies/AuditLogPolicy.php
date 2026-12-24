@@ -24,4 +24,9 @@ final class AuditLogPolicy extends BasePolicy
     {
         return $this->allows($actor, 'audit.record_history.view');
     }
+
+    public function export(Authenticatable $actor): bool
+    {
+        return $this->allows($actor, 'audit.log.export');
+    }
 }
