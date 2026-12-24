@@ -19,7 +19,7 @@ return [
     'invalid_email' => ':column درست ای میل پتہ ہونا چاہیے۔',
     'invalid_integer' => ':column مکمل عدد ہونا چاہیے۔',
     'invalid_boolean' => ':column ہاں/نہیں، درست/غلط یا 1/0 ہونا چاہیے۔',
-    'invalid_enum' => ':column ان میں سے ایک ہونا چاہیے: :values۔',
+    'invalid_enum' => ':column کی قدر درست نہیں: :value۔',
     'invalid_date' => ':column تاریخ کی شکل :format کے مطابق ہونا چاہیے۔',
     'formula_rejected' => 'درآمدی فائلوں میں فارمولے لگانے کی اجازت نہیں ہے (:column)۔',
     'duplicate_in_file' => 'فائل کے اندر دہرا :field (قطار :row سے مماثل)۔',

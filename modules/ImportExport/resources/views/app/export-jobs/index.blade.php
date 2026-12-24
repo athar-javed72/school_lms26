@@ -35,7 +35,7 @@
                         @endif
                     </td>
                     <td class="text-end">
-                        @if ($export->isDownloadable())
+                        @if ($export->isDownloadable() && auth()->user()?->can('download', $export))
                             <x-ui.button :href="route('app.import_export.export_jobs.download', $export)" size="sm" variant="secondary" icon="download">
                                 {{ __('import_export::screens.exports.download') }}
                             </x-ui.button>

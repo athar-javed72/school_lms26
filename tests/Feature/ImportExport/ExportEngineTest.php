@@ -6,12 +6,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Modules\Audit\Models\AuditLog;
+use Modules\Core\Contracts\EntitlementChecker;
 use Modules\Core\Contracts\ImportExport\ExportDefinition;
 use Modules\Core\Data\ImportExport\ExportColumn;
 use Modules\Core\Data\ImportExport\ExportContext;
+use Modules\Core\Enums\ScopeType;
+use Modules\Core\Enums\VisibilityLevel;
+use Modules\Identity\Enums\PermissionOverrideEffect;
+use Modules\Identity\Models\Permission;
 use Modules\Identity\Models\User;
+use Modules\Identity\Models\UserPermissionOverride;
+use Modules\Identity\Services\PermissionCache;
 use Modules\ImportExport\Actions\QueueExportJob;
 use Modules\ImportExport\Enums\ExportFormat;
 use Modules\ImportExport\Enums\ExportJobStatus;
@@ -211,4 +217,105 @@ it('masks CNIC-like columns for users without core.pii.view_full and reveals the
             ->and($csv)->toContain('35202-•••••••-1')
             ->and($csv)->not->toContain('3520212345671');
     });
+});
+
+it('re-checks export permission and module entitlement at download time and on signed URL replay', function (): void {
+    Storage::fake('private');
+
+    $fixture = TwoTenantFixture::create();
+    ActsAsRole::ensureTenantRbacReady($fixture->orgA);
+    $host = $fixture->tenantA['domain']->domain;
+    $branch = $fixture->tenantA['branch1'];
+
+    $user = inTenant($fixture->orgA, fn () => actingAsRole('it_admin', $fixture->orgA, $branch));
+    $owner = inTenant($fixture->orgA, fn () => actingAsRole('org_owner', $fixture->orgA, $branch));
+
+    $exportJob = inTenant($fixture->orgA, function () use ($user): ExportJob {
+        return app(QueueExportJob::class)->execute(
+            actor: $user,
+            exportType: 'audit_log',
+            format: ExportFormat::Csv,
+            filters: [],
+            locale: 'en',
+        );
+    });
+
+    $session = ['auth.two_factor_confirmed' => true];
+
+    // Before revocation: download works and produces a signed URL
+    $initial = $this->withSession($session)
+        ->actingAs($user)
+        ->get("http://{$host}".route('app.import_export.export_jobs.download', $exportJob, false))
+        ->assertRedirect();
+
+    $signedUrl = (string) $initial->headers->get('Location');
+    $this->withSession($session)->actingAs($user)->get($signedUrl)->assertOk();
+
+    // Revoke audit.log.export via explicit deny override
+    $denyOverride = inTenant($fixture->orgA, function () use ($user, $owner): UserPermissionOverride {
+        $permission = Permission::query()->where('key', 'audit.log.export')->firstOrFail();
+        $override = UserPermissionOverride::query()->create([
+            'user_id' => $user->id,
+            'permission_id' => $permission->id,
+            'effect' => PermissionOverrideEffect::Deny,
+            'scope_type' => ScopeType::Organization,
+            'scope_id' => null,
+            'visibility' => VisibilityLevel::Organization,
+            'reason' => 'Revoke export permission after queuing',
+            'granted_by' => $owner->id,
+        ]);
+        app(PermissionCache::class)->bumpUserVersion((int) $user->id);
+
+        return $override;
+    });
+
+    // Download endpoint and previously issued signed URL both deny with 403
+    $this->withSession($session)
+        ->actingAs($user)
+        ->get("http://{$host}".route('app.import_export.export_jobs.download', $exportJob, false))
+        ->assertForbidden();
+
+    $this->withSession($session)
+        ->actingAs($user)
+        ->get($signedUrl)
+        ->assertForbidden();
+
+    // Recent drawer endpoint no longer marks the job downloadable
+    $recent = $this->withSession($session)
+        ->actingAs($user)
+        ->getJson("http://{$host}".route('app.import_export.export_jobs.recent', [], false))
+        ->assertOk()
+        ->json('items');
+
+    expect($recent[0]['downloadable'])->toBeFalse()
+        ->and($recent[0]['download_url'])->toBeNull();
+
+    // Restore permission and instead disable the audit module entitlement
+    inTenant($fixture->orgA, function () use ($denyOverride, $user): void {
+        $denyOverride->delete();
+        app(PermissionCache::class)->bumpUserVersion((int) $user->id);
+    });
+
+    $this->app->instance(EntitlementChecker::class, new class implements EntitlementChecker
+    {
+        public function isEnabled(int $organizationId, string $moduleKey): bool
+        {
+            return $moduleKey !== 'audit';
+        }
+
+        public function enabledModules(int $organizationId): array
+        {
+            return ['core', 'import_export'];
+        }
+    });
+
+    $this->withSession($session)
+        ->actingAs($user)
+        ->get("http://{$host}".route('app.import_export.export_jobs.download', $exportJob, false))
+        ->assertForbidden();
+
+    $this->withSession($session)
+        ->actingAs($user)
+        ->get($signedUrl)
+        ->assertForbidden();
 });

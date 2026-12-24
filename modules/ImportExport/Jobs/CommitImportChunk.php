@@ -95,6 +95,8 @@ final class CommitImportChunk implements ShouldQueue
         /** @var list<array{ref: CreatedRecordRef, data: array<string, mixed>}> $committed */
         $committed = [];
         $previousImportJobId = Context::get('import_job_id');
+        $previousLocale = app()->getLocale();
+        app()->setLocale($context->locale);
         Context::add('import_job_id', (int) $job->id);
 
         try {
@@ -134,7 +136,7 @@ final class CommitImportChunk implements ShouldQueue
         } catch (Throwable $e) {
             $reason = $e instanceof DomainRuleViolation
                 ? $e->getMessage()
-                : __('import_export::errors.chunk_failed');
+                : __('import_export::errors.chunk_failed', [], $context->locale);
 
             Log::error('Import chunk rolled back', [
                 'import_job_id' => $job->id,
@@ -159,6 +161,7 @@ final class CommitImportChunk implements ShouldQueue
                 $bulkRunner->recordChunkProgress($this->bulkOperationId, $rows->count(), $rows->count());
             }
         } finally {
+            app()->setLocale($previousLocale);
             if ($previousImportJobId !== null) {
                 Context::add('import_job_id', $previousImportJobId);
             } else {

@@ -7,6 +7,7 @@ namespace Modules\ImportExport\Http\Controllers\App;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Modules\Core\Models\StoredFile;
 use Modules\Core\Services\FileStorageService;
@@ -37,25 +38,32 @@ final class ExportController extends Controller
     {
         $this->authorize('viewAny', ExportJob::class);
 
-        $userId = (int) $request->user()?->getAuthIdentifier();
+        $user = $request->user();
+        $userId = (int) $user?->getAuthIdentifier();
         $jobs = ExportJob::query()
             ->where('user_id', $userId)
             ->orderByDesc('created_at')
             ->limit(10)
             ->get()
-            ->map(static fn (ExportJob $job): array => [
-                'uuid' => $job->uuid,
-                'export_type' => $job->export_type,
-                'format' => strtoupper($job->format->value),
-                'status' => $job->status->value,
-                'status_label' => $job->status->label(),
-                'row_count' => $job->row_count,
-                'expires_at' => $job->expires_at?->toIso8601String(),
-                'downloadable' => $job->isDownloadable(),
-                'download_url' => $job->isDownloadable()
-                    ? route('app.import_export.export_jobs.download', $job)
-                    : null,
-            ])
+            ->map(static function (ExportJob $job) use ($user): array {
+                $downloadable = $job->isDownloadable()
+                    && $user !== null
+                    && Gate::forUser($user)->allows('download', $job);
+
+                return [
+                    'uuid' => $job->uuid,
+                    'export_type' => $job->export_type,
+                    'format' => strtoupper($job->format->value),
+                    'status' => $job->status->value,
+                    'status_label' => $job->status->label(),
+                    'row_count' => $job->row_count,
+                    'expires_at' => $job->expires_at?->toIso8601String(),
+                    'downloadable' => $downloadable,
+                    'download_url' => $downloadable
+                        ? route('app.import_export.export_jobs.download', $job)
+                        : null,
+                ];
+            })
             ->values();
 
         return response()->json([

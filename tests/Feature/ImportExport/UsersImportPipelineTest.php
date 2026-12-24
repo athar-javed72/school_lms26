@@ -13,6 +13,7 @@ use Modules\Core\Data\ImportExport\ImportColumn;
 use Modules\Core\Data\ImportExport\ImportContext;
 use Modules\Core\Data\ImportExport\RowResult;
 use Modules\Identity\Events\UserInvited;
+use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\ImportExport\Actions\CommitImportJob;
 use Modules\ImportExport\Actions\CreateImportJob;
@@ -116,7 +117,7 @@ it('imports 50 valid users with audit import_job_id, sends invitations after com
                 $sheet = $spreadsheet->getSheet(0);
                 $rows = $sheet->toArray();
                 expect($rows)->toHaveCount(5)
-                    ->and(end($rows[0]))->toBe('errors')
+                    ->and(end($rows[0]))->toBe('Errors')
                     ->and($rows[4][0])->toBe("'=1+1");
                 $spreadsheet->disconnectWorksheets();
             } finally {
@@ -294,5 +295,161 @@ it('purges import_job_rows older than 90 days after completion while retaining r
 
         expect(ImportJobRow::query()->where('import_job_id', $oldJob->id)->count())->toBe(0)
             ->and(ImportJobRow::query()->where('import_job_id', $recentJob->id)->count())->toBe(1);
+    });
+});
+
+it('localizes Urdu preview, job status, subset errors, duplicates, and error files without English validation text or raw role slug lists', function (): void {
+    Storage::fake('private');
+
+    $fixture = TwoTenantFixture::create();
+    ActsAsRole::ensureTenantRbacReady($fixture->orgA);
+    $host = $fixture->tenantA['domain']->domain;
+    $branch = $fixture->tenantA['branch1'];
+
+    inTenant($fixture->orgA, static function () use ($branch): void {
+        $branch->name_ur = 'مرکزی کیمپس';
+        $branch->save();
+    });
+
+    $owner = inTenant($fixture->orgA, fn () => actingAsRole('org_owner', $fixture->orgA, $branch));
+    $principal = inTenant($fixture->orgA, fn () => actingAsRole('principal', $fixture->orgA, $branch));
+    $owner->locale = 'ur';
+    $owner->save();
+
+    $teacherRoleLabel = inTenant($fixture->orgA, static function (): string {
+        $role = Role::query()->where('slug', 'subject_teacher')->firstOrFail();
+
+        return is_string($role->name_ur) && $role->name_ur !== '' ? $role->name_ur : $role->name;
+    });
+
+    $ownerRoleLabel = inTenant($fixture->orgA, static function (): string {
+        $role = Role::query()->where('slug', 'org_owner')->firstOrFail();
+
+        return is_string($role->name_ur) && $role->name_ur !== '' ? $role->name_ur : $role->name;
+    });
+
+    $job = inTenant($fixture->orgA, function () use ($owner, $branch): ImportJob {
+        $lines = [
+            'name,name_ur,mobile,email,username,role_slug,branch_code',
+            "Valid Teacher,مضمون استاد,03031110001,urdu1@school.test,urdu_1,subject_teacher,{$branch->code}",
+            "Dup Mobile,دہرا نمبر,03031110001,urdu2@school.test,urdu_2,subject_teacher,{$branch->code}",
+            "Bad Role User,غلط کردار,03031110003,urdu3@school.test,urdu_3,invalid_role,{$branch->code}",
+        ];
+        $tmp = tempnam(sys_get_temp_dir(), 'ur_imp_');
+        $csvPath = $tmp.'.csv';
+        rename($tmp, $csvPath);
+        file_put_contents($csvPath, implode("\n", $lines));
+
+        try {
+            $upload = new UploadedFile($csvPath, 'users_ur.csv', 'text/csv', null, true);
+            $job = app(CreateImportJob::class)->execute($owner, 'users', $upload, 'ur');
+            app(StartImportValidation::class)->execute($owner, $job, [
+                'name' => 'name',
+                'name_ur' => 'name_ur',
+                'mobile' => 'mobile',
+                'email' => 'email',
+                'username' => 'username',
+                'role_slug' => 'role_slug',
+                'branch_code' => 'branch_code',
+            ], locale: 'ur');
+
+            $job->refresh();
+
+            return app(CommitImportJob::class)->execute($owner, $job);
+        } finally {
+            @unlink($csvPath);
+        }
+    });
+
+    $session = ['auth.two_factor_confirmed' => true];
+
+    // Preview screen (SCR-IMX-002) in Urdu
+    $previewHtml = $this->withSession($session)
+        ->actingAs($owner)
+        ->get("http://{$host}".route('app.import_export.import_jobs.preview', $job, false).'?locale=ur')
+        ->assertOk()
+        ->assertSee('کردار موجود نہیں: invalid_role', false)
+        ->assertSee('موبائل نمبر', false)
+        ->assertSee('پورا نام', false)
+        ->assertSee('ابتدائی کردار کوڈ', false)
+        ->assertSee($teacherRoleLabel, false)
+        ->assertSee('مرکزی کیمپس', false)
+        ->assertDontSee('must be one of', false)
+        ->assertDontSee('Role not found', false)
+        ->assertDontSee('Branch not found', false)
+        ->assertDontSee('academic_coordinator', false)
+        ->assertDontSee('accountant', false)
+        ->assertDontSee('exam_controller', false)
+        ->assertDontSee('name:', false)
+        ->assertDontSee('role_slug:', false)
+        ->getContent();
+
+    expect($previewHtml)->not->toContain('Duplicate mobile inside file');
+
+    // Job status screen (SCR-IMX-003) in Urdu
+    $this->withSession($session)
+        ->actingAs($owner)
+        ->get("http://{$host}".route('app.import_export.import_jobs.show', $job, false).'?locale=ur')
+        ->assertOk()
+        ->assertSee('کردار موجود نہیں: invalid_role', false)
+        ->assertSee('پورا نام', false)
+        ->assertDontSee('must be one of', false)
+        ->assertDontSee('academic_coordinator', false)
+        ->assertDontSee('role_slug:', false);
+
+    // Downloadable error file headers and message are localized in Urdu
+    inTenant($fixture->orgA, function () use ($job): void {
+        $job->refresh();
+        expect($job->errorFile)->not->toBeNull();
+        $errorBytes = Storage::disk($job->errorFile->disk)->get($job->errorFile->path);
+        $errPath = tempnam(sys_get_temp_dir(), 'err_ur_');
+        file_put_contents($errPath, (string) $errorBytes);
+
+        try {
+            $spreadsheet = IOFactory::load($errPath);
+            $rows = $spreadsheet->getSheet(0)->toArray();
+            $header = $rows[0];
+            $allText = json_encode($rows, JSON_UNESCAPED_UNICODE);
+
+            expect(end($header))->toBe('غلطیاں')
+                ->and($header[count($header) - 2])->toBe('قطار')
+                ->and($allText)->toContain('کردار موجود نہیں: invalid_role')
+                ->and($allText)->toContain('موبائل نمبر')
+                ->and($allText)->not->toContain('must be one of')
+                ->and($allText)->not->toContain('academic_coordinator');
+
+            $spreadsheet->disconnectWorksheets();
+        } finally {
+            @unlink($errPath);
+        }
+    });
+
+    // Subset rule error in Urdu uses role display name, not raw org_owner slug
+    inTenant($fixture->orgA, function () use ($principal, $branch, $ownerRoleLabel): void {
+        $csv = "name,email,role_slug,branch_code\nShould Fail,ownerur@school.test,org_owner,{$branch->code}\n";
+        $tmp = tempnam(sys_get_temp_dir(), 'sub_ur_').'.csv';
+        file_put_contents($tmp, $csv);
+
+        try {
+            $upload = new UploadedFile($tmp, 'subset_ur.csv', 'text/csv', null, true);
+            $subsetJob = app(CreateImportJob::class)->execute($principal, 'users', $upload, 'ur');
+            app(StartImportValidation::class)->execute($principal, $subsetJob, [
+                'name' => 'name',
+                'email' => 'email',
+                'role_slug' => 'role_slug',
+                'branch_code' => 'branch_code',
+            ], locale: 'ur');
+
+            $row = ImportJobRow::query()->where('import_job_id', $subsetJob->id)->firstOrFail();
+            $message = (string) ($row->messages['errors'][0]['message'] ?? '');
+
+            expect($message)->toContain('تفویض نہیں کیا جا سکتا')
+                ->and($message)->toContain($ownerRoleLabel)
+                ->and($message)->not->toContain('Principals cannot assign')
+                ->and($message)->not->toContain('Cannot assign role')
+                ->and($message)->not->toContain('org_owner');
+        } finally {
+            @unlink($tmp);
+        }
     });
 });

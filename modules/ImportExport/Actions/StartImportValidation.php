@@ -36,6 +36,7 @@ final class StartImportValidation
         bool $updateExisting = false,
         ?int $importMappingId = null,
         ?string $saveMappingName = null,
+        ?string $locale = null,
     ): ImportJob {
         if (! in_array($job->status, [ImportJobStatus::Uploaded, ImportJobStatus::Mapping, ImportJobStatus::Validated, ImportJobStatus::Failed], true)) {
             throw new DomainRuleViolation(
@@ -71,12 +72,24 @@ final class StartImportValidation
             $cleanMapping[$headerKey] = $targetKey;
         }
 
+        $options = $job->options;
+        $effectiveLocale = $locale !== null
+            ? ($locale === 'ur' ? 'ur' : 'en')
+            : (is_string($options['locale'] ?? null) && $options['locale'] === 'ur' ? 'ur' : 'en');
+
         $missing = $this->columnMapper->missingRequiredColumns($definition, $cleanMapping);
         if ($missing !== []) {
+            $missingLabels = [];
+            foreach ($definition->columns() as $col) {
+                if (in_array($col->key, $missing, true)) {
+                    $missingLabels[] = $col->label($effectiveLocale);
+                }
+            }
+
             throw new DomainRuleViolation(
                 errorCode: 'import_export.required_columns_unmapped',
                 translationKey: 'import_export::errors.required_columns_unmapped',
-                context: ['columns' => implode(', ', $missing)],
+                context: ['columns' => implode(', ', $missingLabels !== [] ? $missingLabels : $missing)],
             );
         }
 
@@ -95,6 +108,7 @@ final class StartImportValidation
             $updateExisting,
             $importMappingId,
             $saveMappingName,
+            $effectiveLocale,
         ): ImportJob {
             $savedMappingId = $importMappingId;
             if ($saveMappingName !== null && trim($saveMappingName) !== '') {
@@ -113,6 +127,7 @@ final class StartImportValidation
             $options['date_format'] = $safeDateFormat;
             $options['duplicate_mode'] = in_array($duplicateMode, ['skip', 'update'], true) ? $duplicateMode : 'skip';
             $options['update_existing'] = $updateExisting && $definition->supportsUpdateMode();
+            $options['locale'] = $effectiveLocale;
 
             $job->import_mapping_id = $savedMappingId;
             $job->column_mapping = $cleanMapping;

@@ -85,11 +85,14 @@
                         @foreach ($section['items'] as $row)
                             @php
                                 $rowData = $row->data['mapped'] ?? $row->data;
+                                $displayData = is_array($row->data['display'] ?? null) ? $row->data['display'] : [];
                                 $summaryParts = [];
                                 if (is_array($rowData)) {
                                     foreach ($rowData as $k => $v) {
                                         if ($v !== null && $v !== '') {
-                                            $summaryParts[] = "{$k}: {$v}";
+                                            $colLabel = $columnLabels[$k] ?? $k;
+                                            $displayVal = $displayData[$k] ?? $v;
+                                            $summaryParts[] = "{$colLabel}: {$displayVal}";
                                         }
                                     }
                                 }

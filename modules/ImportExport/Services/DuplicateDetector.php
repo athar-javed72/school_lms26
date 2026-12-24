@@ -29,6 +29,11 @@ final class DuplicateDetector
         int $rowNumber,
         ImportContext $context,
     ): ?DuplicateMatch {
+        $columnLabels = [];
+        foreach ($definition->columns() as $col) {
+            $columnLabels[$col->key] = $col->label($context->locale);
+        }
+
         foreach ($definition->uniquenessKeys() as $keyGroup) {
             $composite = $this->buildCompositeKey($keyGroup, $normalizedRow);
             if ($composite === null) {
@@ -39,15 +44,19 @@ final class DuplicateDetector
 
             if (isset($this->seenKeys[$groupName][$composite])) {
                 $firstRow = $this->seenKeys[$groupName][$composite];
+                $fieldLabel = implode(' + ', array_map(
+                    static fn (string $key): string => $columnLabels[$key] ?? $key,
+                    $keyGroup,
+                ));
 
                 return new DuplicateMatch(
                     scope: 'in_file',
                     key: $groupName,
                     value: $composite,
                     message: __('import_export::errors.duplicate_in_file', [
-                        'field' => $groupName,
+                        'field' => $fieldLabel,
                         'row' => $firstRow,
-                    ]),
+                    ], $context->locale),
                 );
             }
 

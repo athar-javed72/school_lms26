@@ -38,6 +38,7 @@ final class ImportValidator
 
         $localPath = null;
         $tempCreated = false;
+        $previousLocale = app()->getLocale();
 
         try {
             $disk = Storage::disk($storedFile->disk);
@@ -89,6 +90,9 @@ final class ImportValidator
             $job->options = $options;
             $job->save();
 
+            $locale = is_string($options['locale'] ?? null) && $options['locale'] === 'ur' ? 'ur' : 'en';
+            app()->setLocale($locale);
+
             $context = new ImportContext(
                 organizationId: (int) $job->organization_id,
                 branchId: $job->branch_id,
@@ -98,7 +102,7 @@ final class ImportValidator
                 dateFormat: is_string($options['date_format'] ?? null) ? $options['date_format'] : 'Y-m-d',
                 duplicateMode: is_string($options['duplicate_mode'] ?? null) ? $options['duplicate_mode'] : 'skip',
                 updateExisting: (bool) ($options['update_existing'] ?? false) && $definition->supportsUpdateMode(),
-                locale: is_string($options['locale'] ?? null) ? $options['locale'] : 'en',
+                locale: $locale,
                 options: $options,
             );
 
@@ -136,19 +140,42 @@ final class ImportValidator
                     $mappedRow[$targetKey] = $value;
 
                     if (isset($formulaSet[$idx])) {
+                        $colLabel = isset($columnDefs[$targetKey])
+                            ? $columnDefs[$targetKey]->label($locale)
+                            : $targetKey;
                         $errors[] = [
                             'column' => $targetKey,
-                            'message' => __('import_export::errors.formula_rejected', ['column' => $targetKey]),
+                            'message' => __('import_export::errors.formula_rejected', ['column' => $colLabel], $locale),
                         ];
                     }
                 }
 
+                $columnErrors = [];
                 foreach ($columnDefs as $key => $colDef) {
                     $value = $mappedRow[$key] ?? null;
-                    $errors = array_merge($errors, $this->validateColumnValue($colDef, $value, $context->dateFormat));
+                    $columnErrors[$key] = $this->validateColumnValue($colDef, $value, $context->dateFormat, $locale);
                 }
 
                 $result = $definition->validateRow($mappedRow, $context);
+                $definitionErrorColumns = [];
+                foreach ($result->errors as $err) {
+                    if (is_string($err['column'] ?? null)) {
+                        $definitionErrorColumns[$err['column']] = true;
+                    }
+                }
+
+                foreach ($columnErrors as $key => $colErrs) {
+                    foreach ($colErrs as $err) {
+                        if (($err['code'] ?? null) === 'invalid_enum' && isset($definitionErrorColumns[$key])) {
+                            continue;
+                        }
+                        $errors[] = [
+                            'column' => $err['column'],
+                            'message' => $err['message'],
+                        ];
+                    }
+                }
+
                 $errors = array_merge($errors, $result->errors);
                 $warnings = array_merge($warnings, $result->warnings);
 
@@ -194,6 +221,7 @@ final class ImportValidator
                     'status' => $status->value,
                     'data' => (string) json_encode([
                         'mapped' => $normalized,
+                        'display' => $result->displayData,
                         'raw' => $rawByHeader,
                     ], JSON_UNESCAPED_UNICODE),
                     'messages' => (string) json_encode([
@@ -235,6 +263,7 @@ final class ImportValidator
 
             throw $e;
         } finally {
+            app()->setLocale($previousLocale);
             if ($tempCreated && is_string($localPath) && is_file($localPath)) {
                 @unlink($localPath);
             }
@@ -242,21 +271,23 @@ final class ImportValidator
     }
 
     /**
-     * @return list<array{column: string|null, message: string}>
+     * @return list<array{column: string|null, message: string, code?: string}>
      */
     private function validateColumnValue(
         ImportColumn $col,
         mixed $value,
         string $dateFormat,
+        string $locale,
     ): array {
         $errors = [];
         $text = is_scalar($value) ? trim((string) $value) : '';
+        $label = $col->label($locale);
 
         if ($text === '') {
             if ($col->required) {
                 $errors[] = [
                     'column' => $col->key,
-                    'message' => (string) __('import_export::errors.required_field', ['column' => $col->label()]),
+                    'message' => (string) __('import_export::errors.required_field', ['column' => $label], $locale),
                 ];
             }
 
@@ -266,31 +297,32 @@ final class ImportValidator
         if ($col->type === 'email' && filter_var($text, FILTER_VALIDATE_EMAIL) === false) {
             $errors[] = [
                 'column' => $col->key,
-                'message' => (string) __('import_export::errors.invalid_email', ['column' => $col->label()]),
+                'message' => (string) __('import_export::errors.invalid_email', ['column' => $label], $locale),
             ];
         }
 
         if ($col->type === 'integer' && preg_match('/^-?\d+$/', $text) !== 1) {
             $errors[] = [
                 'column' => $col->key,
-                'message' => (string) __('import_export::errors.invalid_integer', ['column' => $col->label()]),
+                'message' => (string) __('import_export::errors.invalid_integer', ['column' => $label], $locale),
             ];
         }
 
         if ($col->type === 'boolean' && ! in_array(strtolower($text), ['1', '0', 'yes', 'no', 'true', 'false'], true)) {
             $errors[] = [
                 'column' => $col->key,
-                'message' => (string) __('import_export::errors.invalid_boolean', ['column' => $col->label()]),
+                'message' => (string) __('import_export::errors.invalid_boolean', ['column' => $label], $locale),
             ];
         }
 
         if ($col->type === 'enum' && $col->allowedValues !== [] && ! in_array($text, $col->allowedValues, true)) {
             $errors[] = [
                 'column' => $col->key,
+                'code' => 'invalid_enum',
                 'message' => (string) __('import_export::errors.invalid_enum', [
-                    'column' => $col->label(),
-                    'values' => implode(', ', $col->allowedValues),
-                ]),
+                    'column' => $label,
+                    'value' => $text,
+                ], $locale),
             ];
         }
 
@@ -300,9 +332,9 @@ final class ImportValidator
                 $errors[] = [
                     'column' => $col->key,
                     'message' => (string) __('import_export::errors.invalid_date', [
-                        'column' => $col->label(),
+                        'column' => $label,
                         'format' => $dateFormat,
-                    ]),
+                    ], $locale),
                 ];
             }
         }

@@ -77,11 +77,14 @@
             @foreach ($rows as $row)
                 @php
                     $mapped = $row->data['mapped'] ?? $row->data;
+                    $displayData = is_array($row->data['display'] ?? null) ? $row->data['display'] : [];
                     $parts = [];
                     if (is_array($mapped)) {
                         foreach ($mapped as $k => $v) {
                             if ($v !== null && $v !== '') {
-                                $parts[] = "{$k}: {$v}";
+                                $colLabel = $columnLabels[$k] ?? $k;
+                                $displayVal = $displayData[$k] ?? $v;
+                                $parts[] = "{$colLabel}: {$displayVal}";
                             }
                         }
                     }

@@ -18,6 +18,9 @@ it('validates mobile, username, branch code, missing identifiers, and warnings o
     $actor = inTenant($fixture->orgA, fn () => actingAsRole('org_owner', $fixture->orgA, $branch));
 
     inTenant($fixture->orgA, function () use ($actor, $branch, $fixture): void {
+        $branch->name_ur = 'اہم شاخ';
+        $branch->save();
+
         $definition = app(UsersImportDefinition::class);
         $context = new ImportContext(
             organizationId: $fixture->orgA->id,
@@ -69,6 +72,27 @@ it('validates mobile, username, branch code, missing identifiers, and warnings o
 
         expect($validNoRole->hasErrors())->toBeFalse()
             ->and($validNoRole->hasWarnings())->toBeTrue();
+
+        // Urdu display labels populate for valid role and branch
+        $urContext = new ImportContext(
+            organizationId: $fixture->orgA->id,
+            branchId: $branch->id,
+            userId: (int) $actor->id,
+            importJobId: 102,
+            importJobUuid: '01JTESTEDGE000000000000102',
+            locale: 'ur',
+        );
+        $urResult = $definition->validateRow([
+            'name' => 'Urdu Row',
+            'mobile' => '03005556678',
+            'email' => 'urduedge@school.test',
+            'branch_code' => $branch->code,
+            'role_slug' => 'subject_teacher',
+        ], $urContext);
+
+        expect($urResult->hasErrors())->toBeFalse()
+            ->and($urResult->displayData)->toHaveKeys(['branch_code', 'role_slug'])
+            ->and($urResult->displayData['branch_code'])->toBe('اہم شاخ');
     });
 });
 

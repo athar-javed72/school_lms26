@@ -8,7 +8,7 @@ return [
     'role_has_assignments' => 'اس کردار پر ابھی بھی فعال تفویضات ہیں، حذف ممکن نہیں۔',
     'escalation_denied' => 'آپ اپنی موجودہ رسائی سے زیادہ اختیارات یا کردار نہیں دے سکتے۔',
     'overlapping_assignment' => 'اسی کردار اور دائرہ کار کے لیے پہلے سے متداخل تفویض موجود ہے۔',
-    'principal_role_not_allowed' => 'پرنسپل کردار :role_slug تفویض نہیں کر سکتا۔',
+    'principal_role_not_allowed' => 'پرنسپل کردار :role تفویض نہیں کر سکتا۔',
     'invalid_scope' => 'تفویض کا دائرہ کار آپ کی مجاز حد سے باہر ہے۔',
     'reason_required' => 'کم از کم ۱۰ حروف کی وجہ درکار ہے۔',
     'user_inactive' => 'صارف پہلے سے غیرفعال ہے۔',

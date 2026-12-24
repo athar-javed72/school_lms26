@@ -49,7 +49,11 @@ final class ErrorFileBuilder
             }
         }
 
-        $exportHeaders = array_merge($headers, ['row_number', 'errors']);
+        $locale = is_string($options['locale'] ?? null) && $options['locale'] === 'ur' ? 'ur' : 'en';
+        $exportHeaders = array_merge($headers, [
+            (string) __('import_export::screens.show.row_number', [], $locale),
+            (string) __('import_export::screens.history.columns.errors', [], $locale),
+        ]);
         $rows = [];
 
         foreach ($errorRows as $row) {

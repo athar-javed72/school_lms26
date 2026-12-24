@@ -136,14 +136,26 @@ async function main() {
   await mkdir(outDir, { recursive: true });
   const seed = phpSeed();
   const stamp = Date.now();
-  const csvPath = path.join(os.tmpdir(), `p023-demo-users-${stamp}.csv`);
+  const csvPathEn = path.join(os.tmpdir(), `p023-demo-users-en-${stamp}.csv`);
+  const csvPathUr = path.join(os.tmpdir(), `p023-demo-users-ur-${stamp}.csv`);
   await writeFile(
-    csvPath,
+    csvPathEn,
     [
       'Full name,Urdu name,Mobile,Email,Username,Initial role slug,Branch code',
       `Amina Tariq,آمنہ طارق,0309111${String(stamp).slice(-4)},amina.${stamp}@ms04demo.test,amina_${stamp},subject_teacher,${seed.branch_code}`,
       `Bilal Ahmed,بلال احمد,0309222${String(stamp).slice(-4)},bilal.${stamp}@ms04demo.test,bilal_${stamp},class_teacher,${seed.branch_code}`,
       `Bad Role User,,0309333${String(stamp).slice(-4)},bad.${stamp}@ms04demo.test,bad_${stamp},invalid_role,${seed.branch_code}`,
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  await writeFile(
+    csvPathUr,
+    [
+      'پورا نام,اردو نام,موبائل نمبر,ای میل,صارف نام,ابتدائی کردار کوڈ,شاخ کوڈ',
+      `Sana Malik,ثنا ملک,0309444${String(stamp).slice(-4)},sana.${stamp}@ms04demo.test,sana_${stamp},subject_teacher,${seed.branch_code}`,
+      `Hamza Ali,حمزہ علی,0309555${String(stamp).slice(-4)},hamza.${stamp}@ms04demo.test,hamza_${stamp},class_teacher,${seed.branch_code}`,
+      `Bad Role Urdu,غلط کردار صارف,0309666${String(stamp).slice(-4)},badur.${stamp}@ms04demo.test,badur_${stamp},invalid_role,${seed.branch_code}`,
       '',
     ].join('\n'),
     'utf8',
@@ -185,10 +197,10 @@ async function main() {
     // Step 1-2: SCR-IMX-002 upload screen
     await shootBoth(page, 'scr-imx-002-upload', hostUrl(seed.host, '/app/import-export/import-jobs/create?type=users'), seed.owner_email);
 
-    // Upload CSV through wizard
+    // Upload English CSV through wizard
     setLocale(seed.owner_email, 'en');
     await page.goto(hostUrl(seed.host, '/app/import-export/import-jobs/create?type=users&locale=en'), { waitUntil: 'networkidle' });
-    await page.setInputFiles('input[name="file"]', csvPath);
+    await page.setInputFiles('input[name="file"]', csvPathEn);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('form button[type="submit"]').first().click(),
@@ -199,31 +211,86 @@ async function main() {
     // Step 3: Mapping screenshots
     await shootBoth(page, 'scr-imx-002-map', mapUrl, seed.owner_email);
 
-    // Submit validation (with sync queue)
+    // Submit English validation (with sync queue)
     setLocale(seed.owner_email, 'en');
     await page.goto(mapUrl + '?locale=en', { waitUntil: 'networkidle' });
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('form[action$="/validate"] button[type="submit"]').click(),
     ]);
-    const previewUrl = page.url();
-    console.log('PREVIEW_URL:', previewUrl);
+    const previewUrlEn = page.url();
+    console.log('PREVIEW_URL_EN:', previewUrlEn);
 
-    // Step 4: Preview screenshots
-    await shootBoth(page, 'scr-imx-002-preview', previewUrl, seed.owner_email);
+    // Step 4: English Preview screenshots
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 1200 });
+      await sleep(200);
+      const file = path.join(outDir, `P02.3-scr-imx-002-preview-en-${width}.png`);
+      await assertPageOk(page, file, 'en');
+      await page.screenshot({ path: file, fullPage: false });
+    }
 
-    // Step 5: Commit valid rows (with sync queue)
-    setLocale(seed.owner_email, 'en');
-    await page.goto(previewUrl + '?locale=en', { waitUntil: 'networkidle' });
+    // Step 5: Commit English valid rows (with sync queue)
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('form[action$="/commit"] button[type="submit"]').click(),
     ]);
-    const showUrl = page.url();
-    console.log('SHOW_URL:', showUrl);
+    const showUrlEn = page.url();
+    console.log('SHOW_URL_EN:', showUrlEn);
 
-    // SCR-IMX-003 job status screenshots
-    await shootBoth(page, 'scr-imx-003-show', showUrl, seed.owner_email);
+    // SCR-IMX-003 English job status screenshots
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 1200 });
+      await sleep(200);
+      const file = path.join(outDir, `P02.3-scr-imx-003-show-en-${width}.png`);
+      await assertPageOk(page, file, 'en');
+      await page.screenshot({ path: file, fullPage: false });
+    }
+
+    // Upload & validate a separate Urdu CSV so validation messages are generated in Urdu
+    setLocale(seed.owner_email, 'ur');
+    await page.goto(hostUrl(seed.host, '/app/import-export/import-jobs/create?type=users&locale=ur'), { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[name="file"]', csvPathUr);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle' }),
+      page.locator('form button[type="submit"]').first().click(),
+    ]);
+    const mapUrlUr = page.url();
+    console.log('MAP_URL_UR:', mapUrlUr);
+
+    await page.goto(mapUrlUr + '?locale=ur', { waitUntil: 'networkidle' });
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle' }),
+      page.locator('form[action$="/validate"] button[type="submit"]').click(),
+    ]);
+    const previewUrlUr = page.url();
+    console.log('PREVIEW_URL_UR:', previewUrlUr);
+
+    // Step 4: Urdu Preview screenshots
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 1200 });
+      await sleep(200);
+      const file = path.join(outDir, `P02.3-scr-imx-002-preview-ur-${width}.png`);
+      await assertPageOk(page, file, 'ur');
+      await page.screenshot({ path: file, fullPage: false });
+    }
+
+    // Step 5: Commit Urdu valid rows (with sync queue)
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle' }),
+      page.locator('form[action$="/commit"] button[type="submit"]').click(),
+    ]);
+    const showUrlUr = page.url();
+    console.log('SHOW_URL_UR:', showUrlUr);
+
+    // SCR-IMX-003 Urdu job status screenshots
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 1200 });
+      await sleep(200);
+      const file = path.join(outDir, `P02.3-scr-imx-003-show-ur-${width}.png`);
+      await assertPageOk(page, file, 'ur');
+      await page.screenshot({ path: file, fullPage: false });
+    }
 
     // SCR-AUD-005 export audit log screen + submit export
     await shootBoth(page, 'scr-aud-005-export', hostUrl(seed.host, '/app/audit/logs/export'), seed.owner_email);
@@ -241,7 +308,8 @@ async function main() {
     await browser.close();
   } finally {
     server.kill();
-    await rm(csvPath, { force: true });
+    await rm(csvPathEn, { force: true });
+    await rm(csvPathUr, { force: true });
   }
 }
 

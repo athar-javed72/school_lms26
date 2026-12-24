@@ -170,6 +170,8 @@ final class UsersImportDefinition implements ImportDefinition
     {
         $errors = [];
         $warnings = [];
+        $displayData = [];
+        $locale = $context->locale === 'ur' ? 'ur' : 'en';
 
         $name = $this->cleanString($row['name'] ?? null);
         $nameUr = $this->cleanString($row['name_ur'] ?? null);
@@ -187,7 +189,7 @@ final class UsersImportDefinition implements ImportDefinition
             } catch (DomainRuleViolation) {
                 $errors[] = [
                     'column' => 'mobile',
-                    'message' => __('identity::screens.imports.users.errors.invalid_mobile'),
+                    'message' => __('identity::screens.imports.users.errors.invalid_mobile', [], $locale),
                 ];
             }
         }
@@ -195,14 +197,14 @@ final class UsersImportDefinition implements ImportDefinition
         if ($email === null && $mobileE164 === null && $username === null) {
             $errors[] = [
                 'column' => 'email',
-                'message' => __('identity::screens.imports.users.errors.identifier_required'),
+                'message' => __('identity::screens.imports.users.errors.identifier_required', [], $locale),
             ];
         }
 
         if ($username !== null && preg_match('/^[A-Za-z0-9._-]{3,60}$/', $username) !== 1) {
             $errors[] = [
                 'column' => 'username',
-                'message' => __('identity::screens.imports.users.errors.invalid_username'),
+                'message' => __('identity::screens.imports.users.errors.invalid_username', [], $locale),
             ];
         }
 
@@ -212,8 +214,10 @@ final class UsersImportDefinition implements ImportDefinition
             if (! $branch instanceof Branch) {
                 $errors[] = [
                     'column' => 'branch_code',
-                    'message' => __('identity::screens.imports.users.errors.invalid_branch', ['code' => $branchCode]),
+                    'message' => __('identity::screens.imports.users.errors.invalid_branch', ['code' => $branchCode], $locale),
                 ];
+            } else {
+                $displayData['branch_code'] = $this->branchDisplayName($branch, $locale);
             }
         }
 
@@ -223,22 +227,25 @@ final class UsersImportDefinition implements ImportDefinition
             if (! $role instanceof Role) {
                 $errors[] = [
                     'column' => 'role_slug',
-                    'message' => __('identity::screens.imports.users.errors.invalid_role', ['slug' => $roleSlug]),
+                    'message' => __('identity::screens.imports.users.errors.invalid_role', ['slug' => $roleSlug], $locale),
                 ];
             } else {
+                $roleLabel = $this->roleDisplayName($role, $locale);
+                $displayData['role_slug'] = $roleLabel;
+
                 $actor = $this->resolveActor($context->organizationId, $context->userId);
                 if ($actor instanceof User) {
                     $scopeType = $branch instanceof Branch ? ScopeType::Branch : ScopeType::Organization;
                     $scopeId = $branch instanceof Branch ? (int) $branch->id : null;
-                    $subsetError = $this->checkSubsetCached($context->importJobId, $actor, $role, $scopeType, $scopeId);
+                    $subsetError = $this->checkSubsetCached($context->importJobId, $actor, $role, $scopeType, $scopeId, $locale);
 
                     if ($subsetError !== null) {
                         $errors[] = [
                             'column' => 'role_slug',
                             'message' => __('identity::screens.imports.users.errors.subset_denied', [
-                                'slug' => $roleSlug,
+                                'role' => $roleLabel,
                                 'reason' => $subsetError,
-                            ]),
+                            ], $locale),
                         ];
                     }
                 }
@@ -246,14 +253,14 @@ final class UsersImportDefinition implements ImportDefinition
         } else {
             $warnings[] = [
                 'column' => 'role_slug',
-                'message' => __('identity::screens.imports.users.warnings.no_role'),
+                'message' => __('identity::screens.imports.users.warnings.no_role', [], $locale),
             ];
         }
 
         if ($email === null) {
             $warnings[] = [
                 'column' => 'email',
-                'message' => __('identity::screens.imports.users.warnings.no_email_invite'),
+                'message' => __('identity::screens.imports.users.warnings.no_email_invite', [], $locale),
             ];
         }
 
@@ -269,12 +276,14 @@ final class UsersImportDefinition implements ImportDefinition
                 'role_slug' => $roleSlug,
                 'branch_code' => $branchCode,
             ],
+            displayData: $displayData,
         );
     }
 
     public function findDuplicate(array $row, ImportContext $context): ?DuplicateMatch
     {
         $cache = $this->loadExistingIdentifiers($context->organizationId, $context->importJobId);
+        $locale = $context->locale === 'ur' ? 'ur' : 'en';
 
         $email = $this->cleanString($row['email'] ?? null);
         if ($email !== null) {
@@ -284,7 +293,7 @@ final class UsersImportDefinition implements ImportDefinition
                     scope: 'database',
                     key: 'email',
                     value: $key,
-                    message: __('identity::screens.imports.users.errors.duplicate_email', ['value' => $email]),
+                    message: __('identity::screens.imports.users.errors.duplicate_email', ['value' => $email], $locale),
                 );
             }
         }
@@ -296,7 +305,7 @@ final class UsersImportDefinition implements ImportDefinition
                     scope: 'database',
                     key: 'mobile',
                     value: $mobile,
-                    message: __('identity::screens.imports.users.errors.duplicate_mobile', ['value' => $mobile]),
+                    message: __('identity::screens.imports.users.errors.duplicate_mobile', ['value' => $mobile], $locale),
                 );
             }
         }
@@ -309,7 +318,7 @@ final class UsersImportDefinition implements ImportDefinition
                     scope: 'database',
                     key: 'username',
                     value: $username,
-                    message: __('identity::screens.imports.users.errors.duplicate_username', ['value' => $username]),
+                    message: __('identity::screens.imports.users.errors.duplicate_username', ['value' => $username], $locale),
                 );
             }
         }
@@ -530,11 +539,15 @@ final class UsersImportDefinition implements ImportDefinition
         Role $role,
         ScopeType $scopeType,
         ?int $scopeId,
+        string $locale,
     ): ?string {
-        $key = "{$importJobId}:{$actor->id}:{$role->id}:{$scopeType->value}:".($scopeId ?? 'org');
+        $key = "{$importJobId}:{$actor->id}:{$role->id}:{$scopeType->value}:".($scopeId ?? 'org').":{$locale}";
         if (array_key_exists($key, $this->subsetDecisionCache)) {
             return $this->subsetDecisionCache[$key];
         }
+
+        $previousLocale = app()->getLocale();
+        app()->setLocale($locale);
 
         try {
             $this->subsetRuleChecker->assertCanAssignRole(
@@ -549,7 +562,23 @@ final class UsersImportDefinition implements ImportDefinition
             return $this->subsetDecisionCache[$key] = null;
         } catch (DomainRuleViolation $e) {
             return $this->subsetDecisionCache[$key] = $e->getMessage();
+        } finally {
+            app()->setLocale($previousLocale);
         }
+    }
+
+    private function roleDisplayName(Role $role, string $locale): string
+    {
+        return $locale === 'ur' && is_string($role->name_ur) && $role->name_ur !== ''
+            ? $role->name_ur
+            : $role->name;
+    }
+
+    private function branchDisplayName(Branch $branch, string $locale): string
+    {
+        return $locale === 'ur' && is_string($branch->name_ur) && $branch->name_ur !== ''
+            ? $branch->name_ur
+            : $branch->name;
     }
 
     private function cleanString(mixed $value): ?string

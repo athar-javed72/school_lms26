@@ -166,6 +166,7 @@ final class ImportController extends Controller
             updateExisting: (bool) ($request->validated('update_existing') ?? false),
             importMappingId: $mappingId,
             saveMappingName: is_string($saveName) && $saveName !== '' ? $saveName : null,
+            locale: app()->getLocale(),
         );
 
         return redirect()->route('app.import_export.import_jobs.preview', $importJob);
@@ -177,6 +178,10 @@ final class ImportController extends Controller
 
         $definition = $registry->get($importJob->import_type);
         $limit = (int) config('import_export.preview_limit', 50);
+        $columnLabels = [];
+        foreach ($definition->columns() as $col) {
+            $columnLabels[$col->key] = $col->label();
+        }
 
         $validPreview = ImportJobRow::query()
             ->where('import_job_id', $importJob->id)
@@ -214,6 +219,7 @@ final class ImportController extends Controller
             'errorRows' => $errorPreview,
             'duplicateRows' => $duplicateRows,
             'previewLimit' => $limit,
+            'columnLabels' => $columnLabels,
         ]);
     }
 
@@ -242,6 +248,10 @@ final class ImportController extends Controller
         $this->authorize('view', $importJob);
 
         $definition = $registry->get($importJob->import_type);
+        $columnLabels = [];
+        foreach ($definition->columns() as $col) {
+            $columnLabels[$col->key] = $col->label();
+        }
         $statusFilter = $request->query('status');
         $rowsQuery = ImportJobRow::query()
             ->where('import_job_id', $importJob->id)
@@ -260,6 +270,7 @@ final class ImportController extends Controller
             'rows' => $rowsQuery->paginate(50)->withQueryString(),
             'statusFilter' => is_string($statusFilter) ? $statusFilter : '',
             'canManage' => Gate::allows('manage', $importJob),
+            'columnLabels' => $columnLabels,
         ]);
     }
 

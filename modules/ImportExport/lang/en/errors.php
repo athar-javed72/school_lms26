@@ -19,7 +19,7 @@ return [
     'invalid_email' => ':column must be a valid email address.',
     'invalid_integer' => ':column must be a whole number.',
     'invalid_boolean' => ':column must be yes/no, true/false, or 1/0.',
-    'invalid_enum' => ':column must be one of: :values.',
+    'invalid_enum' => ':column value is invalid: :value.',
     'invalid_date' => ':column must match date format :format.',
     'formula_rejected' => 'Formulas are not allowed in import files (:column).',
     'duplicate_in_file' => 'Duplicate :field inside file (matches row :row).',
