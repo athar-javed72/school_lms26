@@ -31,6 +31,7 @@ return [
         'localization' => 'زبان اور شکلیں',
         'general' => 'عمومی',
         'branding' => 'برانڈنگ',
+        'notification' => 'اطلاعات',
     ],
     'types' => [
         'bool' => 'ہاں یا نہیں',

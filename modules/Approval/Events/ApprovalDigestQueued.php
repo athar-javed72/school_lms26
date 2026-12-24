@@ -7,6 +7,7 @@ namespace Modules\Approval\Events;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Route;
 use Modules\Identity\Models\User;
 
 /**
@@ -26,4 +27,15 @@ final class ApprovalDigestQueued implements ShouldDispatchAfterCommit
         public readonly array $pendingRequestIds,
         public readonly int $organizationId,
     ) {}
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    public function notificationPayload(): array
+    {
+        return [
+            'count' => count($this->pendingRequestIds),
+            'url' => Route::has('app.approval.inbox.index') ? route('app.approval.inbox.index', [], false) : null,
+        ];
+    }
 }

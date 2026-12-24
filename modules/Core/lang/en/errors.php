@@ -35,4 +35,10 @@ return [
     'impersonation_approval_blocked' => 'Money approvals are not allowed during a support session.',
     'numbering_counter_reduced' => 'A numbering counter cannot be reduced.',
     'period_open_items' => 'This period still has open items and cannot be locked. :items',
+    'outbound_url_invalid' => 'The configured URL is invalid or not allowed.',
+    'outbound_url_scheme_denied' => 'The URL must use HTTPS.',
+    'outbound_url_port_denied' => 'The URL port is not allowed. Allowed ports: :ports.',
+    'outbound_url_ip_literal' => 'IP addresses cannot be used directly; enter a public domain name.',
+    'outbound_url_unresolved' => 'The hostname could not be resolved to an IP address.',
+    'outbound_url_reserved_ip' => 'The hostname resolves to a private, loopback, link-local, or reserved IP address and is blocked.',
 ];

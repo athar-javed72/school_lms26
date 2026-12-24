@@ -169,12 +169,14 @@ it('enforces fail-closed tenant isolation, scoping, and guarded organization_id 
     // 1. Queries in A never return B rows; count, update, delete on B affect nothing
     inTenant($fixture->orgA, static function () use ($modelClass, $recordA, $recordB, $fixture, $platformRecord): void {
         $visibleIds = $modelClass::query()->pluck('id')->all();
+        $updateColumn = $modelClass::UPDATED_AT ?? $modelClass::CREATED_AT;
+        $updatePayload = $updateColumn !== null ? [$updateColumn => now()] : ['organization_id' => $fixture->orgA->id];
 
         expect($visibleIds)->toContain($recordA->getKey())
             ->not->toContain($recordB->getKey())
             ->and($modelClass::query()->find($recordB->getKey()))->toBeNull()
             ->and($modelClass::query()->whereKey($recordB->getKey())->count())->toBe(0)
-            ->and($modelClass::query()->whereKey($recordB->getKey())->update(['updated_at' => now()]))->toBe(0)
+            ->and($modelClass::query()->whereKey($recordB->getKey())->update($updatePayload))->toBe(0)
             ->and($modelClass::query()->whereKey($recordB->getKey())->delete())->toBe(0);
 
         if ($platformRecord !== null) {
