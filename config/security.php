@@ -65,6 +65,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Outbound URL guard (DEC-327, Master §12)
+    |--------------------------------------------------------------------------
+    |
+    | Restricts tenant- and admin-configured outbound URLs to HTTPS on
+    | allowlisted ports resolving only to public IPs. allow_insecure may only
+    | take effect in local or testing environments (for local capture servers).
+    |
+    */
+    'outbound' => [
+        'allow_insecure' => (bool) env('SECURITY_OUTBOUND_ALLOW_INSECURE', false),
+        'allowed_ports' => array_values(array_filter(array_map(
+            static fn (string $port): int => (int) trim($port),
+            explode(',', (string) env('SECURITY_OUTBOUND_ALLOWED_PORTS', '443')),
+        ), static fn (int $port): bool => $port > 0 && $port <= 65535)),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Session idle and absolute lifetimes (DEC-189)
     |--------------------------------------------------------------------------
     |

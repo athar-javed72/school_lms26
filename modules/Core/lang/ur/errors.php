@@ -35,4 +35,10 @@ return [
     'impersonation_approval_blocked' => 'معاون سیشن کے دوران رقم کی منظوری نہیں دی جا سکتی۔',
     'numbering_counter_reduced' => 'نمبرنگ کا شمار کم نہیں کیا جا سکتا۔',
     'period_open_items' => 'اس مدت میں کھلی اشیاء باقی ہیں، اس لیے اسے مقفل نہیں کیا جا سکتا۔ :items',
+    'outbound_url_invalid' => 'فراہم کردہ URL درست یا مجاز نہیں ہے۔',
+    'outbound_url_scheme_denied' => 'URL کے لیے HTTPS استعمال کرنا ضروری ہے۔',
+    'outbound_url_port_denied' => 'URL کی یہ پورٹ مجاز نہیں ہے۔ مجاز پورٹس: :ports۔',
+    'outbound_url_ip_literal' => 'براہِ راست IP پتہ استعمال نہیں کیا جا سکتا؛ کوئی عوامی ڈومین نام درج کریں۔',
+    'outbound_url_unresolved' => 'اس ہوسٹ نام کو کسی IP پتے پر حل نہیں کیا جا سکا۔',
+    'outbound_url_reserved_ip' => 'یہ ہوسٹ نام نجی، لوپ بیک، لنک لوکل یا محفوظ IP پتے کی طرف جاتا ہے اس لیے بلاک کر دیا گیا ہے۔',
 ];

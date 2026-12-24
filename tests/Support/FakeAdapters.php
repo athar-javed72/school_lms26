@@ -6,6 +6,8 @@ namespace Tests\Support;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Http;
+use Modules\Core\Adapters\Dns\FakeDnsResolver;
+use Modules\Core\Contracts\DnsResolver;
 use Modules\Document\Adapters\Pdf\FakePdfRenderer;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
@@ -28,6 +30,9 @@ final class FakeAdapters
 
         $container->singleton(FakeSmsGateway::class, static fn (): FakeSmsGateway => new FakeSmsGateway);
         $container->bind(SmsGateway::class, FakeSmsGateway::class);
+
+        $container->singleton(FakeDnsResolver::class, static fn (): FakeDnsResolver => new FakeDnsResolver);
+        $container->bind(DnsResolver::class, FakeDnsResolver::class);
     }
 
     public static function useRealPdfRenderer(?Application $app = null): GotenbergPdfRenderer

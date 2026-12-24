@@ -154,6 +154,11 @@ async function main() {
   });
   const server = spawn(phpBin, ['artisan', 'serve', '--host=127.0.0.1', `--port=${appPort}`], {
     stdio: 'ignore',
+    env: {
+      ...process.env,
+      SECURITY_OUTBOUND_ALLOW_INSECURE: 'true',
+      SECURITY_OUTBOUND_ALLOWED_PORTS: `443,${smsPort}`,
+    },
   });
 
   try {
@@ -175,7 +180,12 @@ async function main() {
     `;
     const otpResult = spawnSync(phpBin, ['-r', otpCode], {
       encoding: 'utf8',
-      env: { ...process.env, QUEUE_CONNECTION: 'sync' },
+      env: {
+        ...process.env,
+        QUEUE_CONNECTION: 'sync',
+        SECURITY_OUTBOUND_ALLOW_INSECURE: 'true',
+        SECURITY_OUTBOUND_ALLOWED_PORTS: `443,${smsPort}`,
+      },
     });
     if (otpResult.status !== 0) {
       throw new Error(otpResult.stderr || otpResult.stdout || 'Urdu OTP capture failed');

@@ -7,6 +7,7 @@ namespace Modules\Notification\Services;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
+use Modules\Core\Services\OutboundUrlGuard;
 use Modules\Notification\Adapters\FakeSmsGateway;
 use Modules\Notification\Adapters\HttpSmsGateway;
 use Modules\Notification\Adapters\LogSmsGateway;
@@ -81,7 +82,7 @@ final class SmsGatewayFactory
     public function build(string $driver, array $credentials, ?string $senderId, string $label): SmsGateway
     {
         return match ($driver) {
-            'http' => new HttpSmsGateway($credentials, $senderId, $label),
+            'http' => new HttpSmsGateway($credentials, $senderId, $label, app(OutboundUrlGuard::class)),
             'log' => app(LogSmsGateway::class),
             'fake' => app(FakeSmsGateway::class),
             default => throw new InvalidArgumentException("Unknown SMS driver [{$driver}]."),

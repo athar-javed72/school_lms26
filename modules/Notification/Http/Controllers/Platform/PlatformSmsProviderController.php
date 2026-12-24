@@ -34,7 +34,10 @@ final class PlatformSmsProviderController extends Controller
                 credentials: $request->credentials(),
             );
         } catch (DomainRuleViolation $e) {
-            return back()->withInput($request->except('credentials'))->with('toast', $e->translatedMessage());
+            return back()
+                ->withInput($request->except('credentials'))
+                ->withErrors(['credentials' => $e->translatedMessage()])
+                ->with('toast', $e->translatedMessage());
         }
 
         return redirect()

@@ -66,7 +66,10 @@ final class ProviderController extends Controller
         try {
             $action->execute($actor, null, $request->providerAttributes(), $request->credentials(), $request->webhookToken());
         } catch (DomainRuleViolation $e) {
-            return back()->withInput($request->except(['credentials', 'webhook_token']))->with('toast', $e->translatedMessage());
+            return back()
+                ->withInput($request->except(['credentials', 'webhook_token']))
+                ->withErrors(['credentials' => $e->translatedMessage()])
+                ->with('toast', $e->translatedMessage());
         }
 
         return redirect()
@@ -101,7 +104,10 @@ final class ProviderController extends Controller
         try {
             $action->execute($actor, $record, $request->providerAttributes(), $request->credentials(), $request->webhookToken());
         } catch (DomainRuleViolation $e) {
-            return back()->withInput($request->except(['credentials', 'webhook_token']))->with('toast', $e->translatedMessage());
+            return back()
+                ->withInput($request->except(['credentials', 'webhook_token']))
+                ->withErrors(['credentials' => $e->translatedMessage()])
+                ->with('toast', $e->translatedMessage());
         }
 
         return redirect()

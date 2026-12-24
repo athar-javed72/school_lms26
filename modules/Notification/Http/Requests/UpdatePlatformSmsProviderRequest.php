@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Notification\Http\Requests;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
+use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Services\OutboundUrlGuard;
 use Modules\Notification\Actions\SaveNotificationProvider;
+use Modules\Notification\Services\SmsGatewayFactory;
+use Modules\Settings\Models\PlatformSetting;
 
 /**
  * SCR-PLT-016 platform SMS fallback provider (DEC-243): platform super admin only.
@@ -39,15 +45,59 @@ final class UpdatePlatformSmsProviderRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $raw = $this->input('credentials');
-            if (! is_string($raw) || trim($raw) === '') {
+            $decoded = null;
+
+            if (is_string($raw) && trim($raw) !== '') {
+                $decoded = json_decode($raw, true);
+                if (! is_array($decoded) || array_is_list($decoded)) {
+                    $validator->errors()->add('credentials', (string) __('notification::errors.provider_credentials_json'));
+
+                    return;
+                }
+            }
+
+            if ($this->input('driver') !== 'http') {
                 return;
             }
 
-            $decoded = json_decode($raw, true);
-            if (! is_array($decoded) || array_is_list($decoded)) {
-                $validator->errors()->add('credentials', (string) __('notification::errors.provider_credentials_json'));
+            $rawUrl = is_array($decoded) && is_string($decoded['url'] ?? null) && trim($decoded['url']) !== ''
+                ? $decoded['url']
+                : $this->existingUrl();
+
+            if (! is_string($rawUrl) || trim($rawUrl) === '') {
+                $validator->errors()->add('credentials', (string) __('notification::errors.provider_url_required'));
+
+                return;
+            }
+
+            try {
+                app(OutboundUrlGuard::class)->validate($rawUrl);
+            } catch (DomainRuleViolation $violation) {
+                $validator->errors()->add('credentials', $violation->translatedMessage());
             }
         });
+    }
+
+    private function existingUrl(): ?string
+    {
+        $stored = PlatformSetting::query()->where('setting_key', SmsGatewayFactory::PLATFORM_SETTING_KEY)->value('value');
+        if (! is_array($stored)) {
+            return null;
+        }
+
+        $credentials = $stored['credentials'] ?? null;
+        if (is_string($credentials) && $credentials !== '') {
+            try {
+                $credentials = Crypt::decryptString($credentials);
+            } catch (DecryptException) {
+                // Plain JSON.
+            }
+            $credentials = json_decode($credentials, true);
+        }
+
+        $url = is_array($credentials) ? ($credentials['url'] ?? null) : null;
+
+        return is_string($url) && trim($url) !== '' ? $url : null;
     }
 
     /**

@@ -6,6 +6,8 @@ namespace Modules\Notification\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
+use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Services\OutboundUrlGuard;
 use Modules\Notification\Actions\SaveNotificationProvider;
 use Modules\Notification\Models\NotificationProvider;
 
@@ -55,13 +57,36 @@ final class SaveNotificationProviderRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $raw = $this->input('credentials');
-            if (! is_string($raw) || trim($raw) === '') {
+            $decoded = null;
+
+            if (is_string($raw) && trim($raw) !== '') {
+                $decoded = json_decode($raw, true);
+                if (! is_array($decoded) || array_is_list($decoded)) {
+                    $validator->errors()->add('credentials', (string) __('notification::errors.provider_credentials_json'));
+
+                    return;
+                }
+            }
+
+            if ($this->input('driver') !== 'http') {
                 return;
             }
 
-            $decoded = json_decode($raw, true);
-            if (! is_array($decoded) || array_is_list($decoded)) {
-                $validator->errors()->add('credentials', (string) __('notification::errors.provider_credentials_json'));
+            $existingUrl = $this->provider()?->credentials['url'] ?? null;
+            $rawUrl = is_array($decoded) && is_string($decoded['url'] ?? null) && trim($decoded['url']) !== ''
+                ? $decoded['url']
+                : $existingUrl;
+
+            if (! is_string($rawUrl) || trim($rawUrl) === '') {
+                $validator->errors()->add('credentials', (string) __('notification::errors.provider_url_required'));
+
+                return;
+            }
+
+            try {
+                app(OutboundUrlGuard::class)->validate($rawUrl);
+            } catch (DomainRuleViolation $violation) {
+                $validator->errors()->add('credentials', $violation->translatedMessage());
             }
         });
     }

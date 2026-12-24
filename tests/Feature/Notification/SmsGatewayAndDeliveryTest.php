@@ -7,6 +7,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Modules\Core\Adapters\Dns\FakeDnsResolver;
 use Modules\Core\Enums\WebhookReceiptStatus;
 use Modules\Core\Models\WebhookReceipt;
 use Modules\Identity\Enums\OtpChannel;
@@ -33,11 +34,18 @@ afterEach(function (): void {
 });
 
 it('builds configured HTTP aggregator requests with HttpSmsGateway and strips secrets from summaries', function (): void {
+    app(FakeDnsResolver::class)->set('sms.example.pk', ['93.184.216.34']);
+
+    $capturedOptions = [];
     Http::fake([
-        'https://sms.example.pk/api/send*' => Http::response([
-            'status' => 'OK',
-            'data' => ['message_id' => 'agg-991', 'cost' => 1.75],
-        ], 200),
+        'https://sms.example.pk/api/send*' => static function (Request $request, array $options) use (&$capturedOptions) {
+            $capturedOptions = $options;
+
+            return Http::response([
+                'status' => 'OK',
+                'data' => ['message_id' => 'agg-991', 'cost' => 1.75],
+            ], 200);
+        },
     ]);
 
     $gateway = new HttpSmsGateway([
@@ -61,7 +69,10 @@ it('builds configured HTTP aggregator requests with HttpSmsGateway and strips se
         ->and($result->costUnits)->toBe(1.75)
         ->and($result->requestSummary['to'])->toBe('********4567')
         ->and($result->requestSummary['unicode'])->toBeTrue()
-        ->and(json_encode($result->requestSummary))->not->toContain('super-secret-token-value');
+        ->and(json_encode($result->requestSummary))->not->toContain('super-secret-token-value')
+        ->and($capturedOptions['allow_redirects'] ?? null)->toBeFalse()
+        ->and($capturedOptions['curl'][CURLOPT_RESOLVE] ?? null)->toBe(['sms.example.pk:443:93.184.216.34'])
+        ->and($capturedOptions['timeout'] ?? null)->toBeLessThanOrEqual(30);
 
     Http::assertSent(static function (Request $request): bool {
         $data = $request->data();
@@ -77,6 +88,10 @@ it('builds configured HTTP aggregator requests with HttpSmsGateway and strips se
 
 it('retries 1, 5, and 15 minutes on primary failure, then tries fallback, then fails with error (AC-NTF-03)', function (): void {
     $fixture = TwoTenantFixture::create();
+    app(FakeDnsResolver::class)->map([
+        'primary.sms.test' => ['93.184.216.34'],
+        'fallback.sms.test' => ['93.184.216.34'],
+    ]);
 
     Http::fake([
         'https://primary.sms.test/send' => Http::response(['error' => ['message' => 'Primary gateway overloaded']], 503),
@@ -185,6 +200,8 @@ it('uses platform fallback provider only for identity_critical events when organ
     $fixture = TwoTenantFixture::create();
     $user = ActsAsRole::perform('org_admin', $fixture->orgA, $fixture->tenantA['branch1']);
     $user->forceFill(['mobile_e164' => '+923009998877', 'locale' => 'ur'])->save();
+
+    app(FakeDnsResolver::class)->set('platform-sms.test', ['93.184.216.34']);
 
     Http::fake([
         'https://platform-sms.test/send' => Http::response(['status' => 'OK', 'message_id' => 'plt-1'], 200),
@@ -351,4 +368,86 @@ it('stores delivery receipt webhooks first, verifies per-provider token, and upd
         'organizationId' => (int) $fixture->orgA->id,
         'webhookReceiptId' => (int) $receipt->id,
     ]);
+});
+
+it('refuses SSRF URLs in HttpSmsGateway without making any HTTP request', function (string $url, array $ips): void {
+    app(FakeDnsResolver::class)->set('ssrf.sms.test', $ips);
+    Http::fake();
+
+    $gateway = new HttpSmsGateway([
+        'method' => 'POST',
+        'url' => $url,
+    ], 'DARSORA', 'Unsafe');
+
+    $result = $gateway->send('+923001234567', 'Hello', false);
+
+    expect($result->success)->toBeFalse()
+        ->and($result->error)->not->toBe('')
+        ->and($result->error)->not->toStartWith('core::errors.');
+
+    Http::assertNothingSent();
+})->with([
+    'http default' => ['http://ssrf.sms.test/send', ['93.184.216.34']],
+    'metadata literal' => ['https://169.254.169.254/latest/meta-data/', []],
+    'host resolving private' => ['https://ssrf.sms.test/send', ['10.0.0.5']],
+    'host resolving loopback' => ['https://ssrf.sms.test/send', ['127.0.0.1']],
+    'host resolving ipv6 ula' => ['https://ssrf.sms.test/send', ['fd00::1']],
+    'non-443 port' => ['https://ssrf.sms.test:8443/send', ['93.184.216.34']],
+]);
+
+it('blocks redirect responses and truncates redacted provider response bodies to 500 characters', function (): void {
+    app(FakeDnsResolver::class)->set('redirect.sms.test', ['93.184.216.34']);
+    app(FakeDnsResolver::class)->set('verbose.sms.test', ['93.184.216.34']);
+
+    $fixture = TwoTenantFixture::create();
+    $longBody = 'SECRET_VALUE '.str_repeat('x', 900);
+
+    Http::fake([
+        'https://redirect.sms.test/send' => Http::response('Moved', 302, ['Location' => 'http://169.254.169.254/latest/meta-data/']),
+        'https://verbose.sms.test/send' => Http::response($longBody, 500),
+    ]);
+
+    $redirectGateway = new HttpSmsGateway([
+        'method' => 'POST',
+        'url' => 'https://redirect.sms.test/send',
+        'success' => ['http_status' => [200, 302]],
+    ], 'DARSORA', 'Redirecting');
+
+    $redirectResult = $redirectGateway->send('+923001234567', 'Hello', false);
+    expect($redirectResult->success)->toBeFalse()
+        ->and($redirectResult->responseCode)->toBe('302')
+        ->and($redirectResult->error)->toBe(__('notification::errors.provider_redirect_blocked'));
+
+    Http::assertSentCount(1);
+
+    inTenant($fixture->orgA, static function (): void {
+        NotificationProvider::factory()->create([
+            'name' => 'Verbose Gateway',
+            'driver' => 'http',
+            'credentials' => [
+                'method' => 'POST',
+                'url' => 'https://verbose.sms.test/send',
+                'auth' => ['type' => 'bearer', 'token' => 'SECRET_VALUE'],
+                'timeout' => 120,
+            ],
+        ]);
+
+        $dispatch = NotificationDispatch::factory()->create([
+            'channel' => NotificationChannel::Sms->value,
+            'status' => DispatchStatus::Queued->value,
+            'rendered_body' => 'Hello',
+        ]);
+
+        app(ChannelSender::class)->send($dispatch);
+
+        $attempt = NotificationDeliveryAttempt::query()
+            ->where('notification_dispatch_id', $dispatch->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        expect($attempt->response_body)->not->toBeNull()
+            ->and($attempt->response_body)->toContain('[redacted]')
+            ->and($attempt->response_body)->not->toContain('SECRET_VALUE')
+            ->and(mb_strlen((string) $attempt->response_body))->toBeLessThanOrEqual(500);
+    });
 });

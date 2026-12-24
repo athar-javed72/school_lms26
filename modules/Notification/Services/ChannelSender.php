@@ -275,7 +275,7 @@ final class ChannelSender
             'notification_provider_id' => $providerId,
             'request_summary' => $result->requestSummary,
             'response_code' => $result->responseCode !== null ? Str::limit($result->responseCode, 20, '') : null,
-            'response_body' => $result->responseBody !== null ? Str::limit($result->responseBody, 2000) : null,
+            'response_body' => $result->responseBody !== null ? Str::limit($result->responseBody, 500, '') : null,
             'status' => $result->success ? DeliveryAttemptStatus::Succeeded->value : DeliveryAttemptStatus::Failed->value,
             'error' => $result->error !== null ? Str::limit($result->error, 500, '') : null,
             'created_at' => CarbonImmutable::now(),

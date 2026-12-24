@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Services\OutboundUrlGuard;
 use Modules\Identity\Models\User;
 use Modules\Notification\Services\ProviderCredentials;
 use Modules\Notification\Services\SmsGatewayFactory;
@@ -24,6 +25,7 @@ final class UpdatePlatformSmsProvider
     public function __construct(
         private readonly ProviderCredentials $credentials,
         private readonly AuditRecorder $auditRecorder,
+        private readonly OutboundUrlGuard $urlGuard,
     ) {}
 
     /**
@@ -57,13 +59,14 @@ final class UpdatePlatformSmsProvider
 
             if ($driver === 'http') {
                 $url = $merged['url'] ?? null;
-                if (! is_string($url) || filter_var($url, FILTER_VALIDATE_URL) === false
-                    || ! in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                if (! is_string($url) || trim($url) === '') {
                     throw new DomainRuleViolation(
                         errorCode: 'notification.provider_url_required',
                         translationKey: 'notification::errors.provider_url_required',
                     );
                 }
+
+                $this->urlGuard->validate($url);
             }
 
             $senderId = $senderId !== null && trim($senderId) !== '' ? trim($senderId) : null;

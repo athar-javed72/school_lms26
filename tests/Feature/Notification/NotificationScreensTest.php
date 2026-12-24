@@ -7,6 +7,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Audit\Models\AuditLog;
+use Modules\Core\Adapters\Dns\FakeDnsResolver;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Identity\Models\Permission;
@@ -268,6 +269,7 @@ it('manages rules on SCR-NTF-005 while keeping critical events locked on', funct
 
 it('manages SMS providers on SCR-NTF-006 and SCR-NTF-007 with credential masking, 404 isolation, and auditing', function (): void {
     $fixture = TwoTenantFixture::create();
+    app(FakeDnsResolver::class)->set('jazz.example.test', ['93.184.216.34']);
     $hostA = 'http://'.$fixture->tenantA['domain']->domain;
     $hostB = 'http://'.$fixture->tenantB['domain']->domain;
 
@@ -549,6 +551,7 @@ it('estimates and publishes staff broadcasts on SCR-NTF-009 via BulkOperation', 
 });
 
 it('configures platform SMS fallback provider on SCR-PLT-016 for super admin only', function (): void {
+    app(FakeDnsResolver::class)->set('platform-gw.example.test', ['93.184.216.34']);
     $platformHost = 'http://'.config('darsora.hosts.platform');
     $superAdmin = platformSuperAdmin();
 
@@ -597,5 +600,48 @@ it('configures platform SMS fallback provider on SCR-PLT-016 for super admin onl
             'credentials' => json_encode(['url' => 'ftp://invalid.example.test/send'], JSON_THROW_ON_ERROR),
         ])
         ->assertRedirect()
-        ->assertSessionHas('toast');
+        ->assertSessionHasErrors('credentials');
 });
+
+it('rejects SSRF provider URLs with 422 and translated messages in en and ur on SCR-NTF-006/007 and SCR-PLT-016', function (string $locale, string $url, array $ips, string $expectedKey): void {
+    $fixture = TwoTenantFixture::create();
+    $hostA = 'http://'.$fixture->tenantA['domain']->domain;
+    $platformHost = 'http://'.config('darsora.hosts.platform');
+    app(FakeDnsResolver::class)->set('private.sms.test', $ips);
+
+    $itAdminA = ActsAsRole::perform('it_admin', $fixture->orgA, $fixture->tenantA['branch1']);
+    $itAdminA->forceFill(['locale' => $locale])->save();
+
+    $superAdmin = platformSuperAdmin();
+    $superAdmin->forceFill(['locale' => $locale])->save();
+
+    $expectedMessage = (string) __($expectedKey, ['ports' => '443'], $locale);
+
+    $this->actingAs($itAdminA)
+        ->postJson($hostA.'/app/notification/providers?locale='.$locale, [
+            'name' => 'Blocked Gateway',
+            'driver' => 'http',
+            'credentials' => json_encode(['url' => $url], JSON_THROW_ON_ERROR),
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.credentials.0', $expectedMessage);
+
+    Tenancy::forget();
+    $this->withSession(['auth.two_factor_confirmed' => true])
+        ->actingAs($superAdmin)
+        ->putJson($platformHost.'/platform/notification/platform-sms-provider?locale='.$locale, [
+            'driver' => 'http',
+            'is_active' => '1',
+            'credentials' => json_encode(['url' => $url], JSON_THROW_ON_ERROR),
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.credentials.0', $expectedMessage);
+})->with([
+    'en http scheme' => ['en', 'http://private.sms.test/send', ['93.184.216.34'], 'core::errors.outbound_url_scheme_denied'],
+    'ur http scheme' => ['ur', 'http://private.sms.test/send', ['93.184.216.34'], 'core::errors.outbound_url_scheme_denied'],
+    'en metadata ip' => ['en', 'https://169.254.169.254/latest/meta-data/', [], 'core::errors.outbound_url_ip_literal'],
+    'ur metadata ip' => ['ur', 'https://169.254.169.254/latest/meta-data/', [], 'core::errors.outbound_url_ip_literal'],
+    'en private dns' => ['en', 'https://private.sms.test/send', ['10.0.0.5'], 'core::errors.outbound_url_reserved_ip'],
+    'ur private dns' => ['ur', 'https://private.sms.test/send', ['10.0.0.5'], 'core::errors.outbound_url_reserved_ip'],
+    'en non-443 port' => ['en', 'https://private.sms.test:8443/send', ['93.184.216.34'], 'core::errors.outbound_url_port_denied'],
+]);

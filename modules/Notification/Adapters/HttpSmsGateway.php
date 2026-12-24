@@ -10,6 +10,8 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Services\OutboundUrlGuard;
 use Modules\Notification\Contracts\SmsGateway;
 use Modules\Notification\Data\ProviderResult;
 use Throwable;
@@ -47,13 +49,21 @@ final class HttpSmsGateway implements SmsGateway
         private readonly array $config,
         private readonly ?string $senderId = null,
         private readonly string $label = 'http',
+        private readonly ?OutboundUrlGuard $urlGuard = null,
     ) {}
 
     public function send(string $to, string $body, bool $unicode): ProviderResult
     {
         $url = $this->string('url');
-        if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
-            return ProviderResult::failed('Provider URL is not configured.', $this->summary($to, $body, $unicode, []));
+        if ($url === '') {
+            return ProviderResult::failed((string) __('core::errors.outbound_url_invalid'), $this->summary($to, $body, $unicode, []));
+        }
+
+        $guard = $this->urlGuard ?? app(OutboundUrlGuard::class);
+        try {
+            $vetted = $guard->validate($url);
+        } catch (DomainRuleViolation $violation) {
+            return ProviderResult::failed($violation->translatedMessage(), $this->summary($to, $body, $unicode, []));
         }
 
         $method = strtoupper($this->string('method', 'POST'));
@@ -62,8 +72,16 @@ final class HttpSmsGateway implements SmsGateway
         $summary = $this->summary($to, $body, $unicode, $params);
 
         try {
-            $request = $this->authenticate(Http::timeout($this->timeout())->acceptJson(), $params);
-            $response = $this->dispatch($request, $method, $format, $url, $params);
+            $pending = Http::timeout($this->timeout())
+                ->acceptJson()
+                ->withoutRedirecting()
+                ->withOptions([
+                    'curl' => [
+                        CURLOPT_RESOLVE => [$vetted->curlResolveEntry()],
+                    ],
+                ]);
+            $request = $this->authenticate($pending, $params);
+            $response = $this->dispatch($request, $method, $format, $vetted->url, $params);
         } catch (ConnectionException $exception) {
             return ProviderResult::failed('Connection failed: '.$this->safeMessage($exception), $summary);
         } catch (Throwable $exception) {
@@ -158,7 +176,16 @@ final class HttpSmsGateway implements SmsGateway
         $json = $response->json();
         $json = is_array($json) ? $json : null;
         $responseCode = (string) $status;
-        $responseBody = Str::limit($this->redact($rawBody), 2000);
+        $responseBody = Str::limit($this->redact($rawBody), 500, '');
+
+        if ($status >= 300 && $status < 400) {
+            return ProviderResult::failed(
+                error: (string) __('notification::errors.provider_redirect_blocked'),
+                requestSummary: $summary,
+                responseCode: $responseCode,
+                responseBody: $responseBody,
+            );
+        }
 
         if ($this->isSuccess($status, $rawBody, $json)) {
             $messageId = $this->path($json, 'message_id_path');
