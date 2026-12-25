@@ -12,6 +12,8 @@ on:
       - 'deploy/docker/gotenberg/**'
       - 'modules/Document/**'
       - 'tests/Feature/Document/Rendering/**'
+      - 'tests/Fixtures/Document/**'
+      - 'tests/Fixtures/pdf/**'
       - 'tests/Browser/**'
       - 'composer.json'
       - 'composer.lock'

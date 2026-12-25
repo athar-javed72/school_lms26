@@ -106,6 +106,7 @@ return [
         'completed' => 'Completed',
         'resulted' => 'Resulted',
         'rejected' => 'Rejected',
+        'revoked' => 'Revoked',
         'overdue' => 'Overdue',
         'fail' => 'Fail',
         'failed' => 'Failed',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Document\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\View;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
 use Modules\Document\Data\PdfOptions;
@@ -205,12 +206,12 @@ final class SpikeRenderCommand extends Command
     private function renderViewHtml(string $type, int $index): string
     {
         if ($type === 'challan') {
-            return view('document::pdf.spike.challan', [
+            return View::file(base_path('tests/Fixtures/pdf/challan.blade.php'), [
                 'challan' => SpikeSampleData::challanForIndex($index),
             ])->render();
         }
 
-        return view('document::pdf.spike.report-card', [
+        return View::file(base_path('tests/Fixtures/pdf/report-card.blade.php'), [
             'report' => SpikeSampleData::reportCardForDefault(),
         ])->render();
     }

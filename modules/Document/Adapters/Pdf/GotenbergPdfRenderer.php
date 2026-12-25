@@ -97,8 +97,9 @@ final class GotenbergPdfRenderer implements PdfRenderer
         }
 
         $preset = $this->resolvePreset($options->paperPreset);
-        $widthInches = $preset['landscape'] ? $preset['height'] : $preset['width'];
-        $heightInches = $preset['landscape'] ? $preset['width'] : $preset['height'];
+        $isLandscape = $options->landscape ?? $preset['landscape'];
+        $widthInches = $isLandscape ? $preset['height'] : $preset['width'];
+        $heightInches = $isLandscape ? $preset['width'] : $preset['height'];
 
         $widthPx = (int) round($widthInches * 96.0);
         $heightPx = (int) round($heightInches * 96.0);
@@ -225,7 +226,7 @@ final class GotenbergPdfRenderer implements PdfRenderer
             )
             ->emulatePrintMediaType();
 
-        if ($preset['landscape']) {
+        if ($options->landscape ?? $preset['landscape']) {
             $chromium->landscape();
         }
 
