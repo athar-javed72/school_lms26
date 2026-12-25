@@ -32,6 +32,7 @@ return [
         'general' => 'General',
         'branding' => 'Branding',
         'notification' => 'Notifications',
+        'document' => 'Documents',
     ],
     'types' => [
         'bool' => 'Yes or no',
@@ -80,6 +81,7 @@ return [
     'options' => [
         'en' => 'English',
         'ur' => 'Urdu',
+        'bilingual' => 'Bilingual',
         'international' => 'International',
         'south_asian' => 'South Asian',
         'nastaliq' => 'Nastaliq',

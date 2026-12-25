@@ -37,6 +37,7 @@ final class StatusTone
         'resulted' => ['role' => 'success', 'icon' => 'check-circle'],
 
         'rejected' => ['role' => 'danger', 'icon' => 'x-circle'],
+        'revoked' => ['role' => 'danger', 'icon' => 'x-circle'],
         'overdue' => ['role' => 'danger', 'icon' => 'x-circle'],
         'fail' => ['role' => 'danger', 'icon' => 'x-circle'],
         'failed' => ['role' => 'danger', 'icon' => 'x-circle'],

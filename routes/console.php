@@ -49,3 +49,8 @@ Schedule::command('import-export:purge-old-rows')
     ->dailyAt('02:30')
     ->onOneServer()
     ->withoutOverlapping();
+
+Schedule::command('document:purge-prerendered')
+    ->dailyAt('03:15')
+    ->onOneServer()
+    ->withoutOverlapping();

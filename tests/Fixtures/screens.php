@@ -6,6 +6,8 @@ use Modules\Approval\Actions\SubmitApprovalRequest;
 use Modules\Approval\Services\WorkflowResolver;
 use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
+use Modules\Document\Models\DocumentTemplate;
+use Modules\Document\Models\IssuedDocument;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\ImportExport\Models\ImportJob;
@@ -936,5 +938,52 @@ return [
         'release' => 'R1',
         'method' => 'GET',
         'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-DOC-001',
+        'route' => 'app.document.templates.index',
+        'permission' => 'document.template.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-DOC-002',
+        'route' => 'app.document.templates.edit',
+        'permission' => 'document.template.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (): array => [
+            'template' => DocumentTemplate::factory()->create()->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-DOC-004',
+        'route' => 'app.document.issued.index',
+        'permission' => 'document.issued.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-DOC-005',
+        'route' => 'app.document.issued.manage',
+        'permission' => 'document.issued.issue',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'issued_document' => inBranch(
+                $fixture->orgA,
+                $fixture->tenantA['branch1'],
+                static fn (): IssuedDocument => IssuedDocument::factory()->create([
+                    'subject_type' => 'user',
+                    'subject_id' => User::factory()->inOrganization($fixture->orgA)->create()->id,
+                ]),
+            )->uuid,
+        ],
     ],
 ];

@@ -9,6 +9,9 @@ on:
       - 'modules/Document/**'
       - 'deploy/docker/gotenberg/**'
       - 'resources/css/pdf.css'
+      - 'tests/Fixtures/Document/**'
+      - 'tests/Fixtures/pdf/**'
+      - 'tools/ci-verify-p024.php'
       - '.github/workflows/pdf-spike.yml'
 
 jobs:
@@ -120,6 +123,7 @@ jobs:
           sed -i 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' .env
           sed -i 's|^GOTENBERG_URL=.*|GOTENBERG_URL=http://127.0.0.1:3000|' .env
           php artisan migrate --force
+          php artisan identity:sync-permissions
 
       - name: Run Gotenberg Pest group
         id: gotenberg_test
@@ -134,98 +138,56 @@ jobs:
           GOTENBERG_URL: http://127.0.0.1:3000
         run: ./vendor/bin/pest --group=gotenberg
 
-      - name: Render single spike PDFs, PNG screenshots, and pdftotext output
+      - name: Run P02.4 certificate verification and 1,000-document batch benchmark
         env:
           APP_ENV: local
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: darsora_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          FILESYSTEM_DISK: private
           GOTENBERG_URL: http://127.0.0.1:3000
         run: |
-          mkdir -p storage/app/tmp/spike-single
-          php artisan document:spike-render \
-            --type=both \
-            --count=1 \
-            --screenshots \
-            --out=storage/app/tmp/spike-single | tee storage/app/tmp/spike-single/single-timings.txt
-          pdftotext storage/app/tmp/spike-single/challan.pdf storage/app/tmp/spike-single/challan.pdftotext.txt
-          pdftotext -raw storage/app/tmp/spike-single/challan.pdf storage/app/tmp/spike-single/challan.pdftotext-raw.txt
-          pdftotext storage/app/tmp/spike-single/report-card.pdf storage/app/tmp/spike-single/report-card.pdftotext.txt
-          pdftotext -raw storage/app/tmp/spike-single/report-card.pdf storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
-          pdfinfo storage/app/tmp/spike-single/challan.pdf > storage/app/tmp/spike-single/challan.pdfinfo.txt
-          pdfinfo storage/app/tmp/spike-single/report-card.pdf > storage/app/tmp/spike-single/report-card.pdfinfo.txt
-          echo "=== Challan pdfinfo ==="
-          cat storage/app/tmp/spike-single/challan.pdfinfo.txt
-          echo "=== Report card pdfinfo ==="
-          cat storage/app/tmp/spike-single/report-card.pdfinfo.txt
-          echo "=== Challan pdftotext ==="
-          cat storage/app/tmp/spike-single/challan.pdftotext.txt
-          echo "=== Report card pdftotext ==="
-          cat storage/app/tmp/spike-single/report-card.pdftotext.txt
-          echo "=== Report card pdftotext -raw ==="
-          cat storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
-
-      - name: Render and merge 1,000 challans at concurrency 4
-        env:
-          APP_ENV: local
-          GOTENBERG_URL: http://127.0.0.1:3000
-        run: |
-          mkdir -p storage/app/tmp/spike-batch
+          mkdir -p storage/app/tmp/p024-ci
           {
             echo "Runner CPUs: $(nproc)"
             free -m
-          } > storage/app/tmp/spike-batch/runner-limits.txt
-          php artisan document:spike-render \
-            --type=challan \
-            --count=1000 \
-            --concurrency=4 \
-            --out=storage/app/tmp/spike-batch | tee storage/app/tmp/spike-batch/batch-timings.txt
-          pdfinfo storage/app/tmp/spike-batch/challan-merged.pdf > storage/app/tmp/spike-batch/merged.pdfinfo.txt
-          cat storage/app/tmp/spike-batch/merged.pdfinfo.txt
+            lscpu | grep -E "Model name|CPU\(s\):" || true
+          } > storage/app/tmp/p024-ci/runner-limits.txt
+          php tools/ci-verify-p024.php storage/app/tmp/p024-ci | tee storage/app/tmp/p024-ci/stdout.txt
+          for mode in en ur bilingual; do
+            pdfinfo "storage/app/tmp/p024-ci/test-certificate-${mode}.pdf" > "storage/app/tmp/p024-ci/test-certificate-${mode}.pdfinfo.txt"
+            pdftotext "storage/app/tmp/p024-ci/test-certificate-${mode}.pdf" "storage/app/tmp/p024-ci/test-certificate-${mode}.pdftotext.txt"
+          done
+          pdfinfo storage/app/tmp/p024-ci/test-certificate-1000-merged.pdf > storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
+          cat storage/app/tmp/p024-ci/runner-limits.txt
+          cat storage/app/tmp/p024-ci/summary.txt
+          cat storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
 
       - name: Stop Gotenberg container
         if: always()
         run: docker rm -f gotenberg-spike || true
 
-      - name: Upload single spike evidence artifact
+      - name: Upload P02.4 certificate and batch timing artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-spike-single
+          name: p024-document-evidence
           path: |
-            storage/app/tmp/spike-single/challan.pdf
-            storage/app/tmp/spike-single/report-card.pdf
-            storage/app/tmp/spike-single/challan.png
-            storage/app/tmp/spike-single/report-card.png
-            storage/app/tmp/spike-single/challan.pdftotext.txt
-            storage/app/tmp/spike-single/challan.pdftotext-raw.txt
-            storage/app/tmp/spike-single/report-card.pdftotext.txt
-            storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
-            storage/app/tmp/spike-single/challan.pdfinfo.txt
-            storage/app/tmp/spike-single/report-card.pdfinfo.txt
-            storage/app/tmp/spike-single/single-timings.txt
-            storage/app/tmp/spike-batch/runner-limits.txt
-            storage/app/tmp/spike-batch/batch-timings.txt
-            storage/app/tmp/spike-batch/merged.pdfinfo.txt
-
-      - name: Upload PDF spike evidence artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pdf-spike-evidence
-          path: |
-            storage/app/tmp/spike-single/challan.pdf
-            storage/app/tmp/spike-single/report-card.pdf
-            storage/app/tmp/spike-single/challan.png
-            storage/app/tmp/spike-single/report-card.png
-            storage/app/tmp/spike-single/challan.pdftotext.txt
-            storage/app/tmp/spike-single/challan.pdftotext-raw.txt
-            storage/app/tmp/spike-single/report-card.pdftotext.txt
-            storage/app/tmp/spike-single/report-card.pdftotext-raw.txt
-            storage/app/tmp/spike-single/challan.pdfinfo.txt
-            storage/app/tmp/spike-single/report-card.pdfinfo.txt
-            storage/app/tmp/spike-single/single-timings.txt
-            storage/app/tmp/spike-batch/runner-limits.txt
-            storage/app/tmp/spike-batch/batch-timings.txt
-            storage/app/tmp/spike-batch/merged.pdfinfo.txt
-            storage/app/tmp/spike-batch/challan-merged.pdf
+            storage/app/tmp/p024-ci/test-certificate-en.pdf
+            storage/app/tmp/p024-ci/test-certificate-en.png
+            storage/app/tmp/p024-ci/test-certificate-ur.pdf
+            storage/app/tmp/p024-ci/test-certificate-ur.png
+            storage/app/tmp/p024-ci/test-certificate-bilingual.pdf
+            storage/app/tmp/p024-ci/test-certificate-bilingual.png
+            storage/app/tmp/p024-ci/test-certificate-*.pdfinfo.txt
+            storage/app/tmp/p024-ci/test-certificate-*.pdftotext.txt
+            storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
+            storage/app/tmp/p024-ci/runner-limits.txt
+            storage/app/tmp/p024-ci/summary.txt
+            storage/app/tmp/p024-ci/stdout.txt
 
       - name: Enforce Gotenberg Pest group result
         if: steps.gotenberg_test.outcome == 'failure'
