@@ -123,14 +123,14 @@ it('composes branding, logo, tenant accent colour, and locale modes in DocumentC
             ->toContain('data:image/png;base64,')
             ->toContain('background-color: #7A1F2B')
             ->toContain('Certificate of Merit')
-            ->toContain('سندِ امتیاز')
+            ->toContain('سند امتیاز')
             ->toContain('data:image/svg+xml;base64,')
             ->toContain('SMPL23456789')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('pageNumber')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('totalPages')
             ->and($english->html)->toContain('Certificate of Merit')
-            ->not->toContain('سندِ امتیاز')
-            ->and($urdu->html)->toContain('سندِ امتیاز')
+            ->not->toContain('سند امتیاز')
+            ->and($urdu->html)->toContain('سند امتیاز')
             ->not->toContain('Certificate of Merit');
     });
 });

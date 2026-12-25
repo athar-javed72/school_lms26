@@ -75,8 +75,14 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     }
 
     if ($mode->includesUrdu()) {
-        expect($normalized)->toContain(PdfTextNormalizer::normalize('سندِ امتیاز'))
-            ->and($normalized)->toContain(PdfTextNormalizer::normalize('عائشہ خان'));
+        expect($normalized)->toContain(PdfTextNormalizer::normalize('سند امتیاز'))
+            ->and($normalized)->toContain(PdfTextNormalizer::normalize('عائشہ خان'))
+            ->and($normalized)->toContain(PdfTextNormalizer::normalize('تصدیق کی جاتی ہے'))
+            ->and($normalized)->toContain(PdfTextNormalizer::normalize('سالانہ امتحان میں نمایاں'));
+    }
+
+    if ($mode === DocumentLocaleMode::Ur) {
+        expect($normalized)->toContain(PdfTextNormalizer::normalize('صفحہ 1 از 1'));
     }
 
     if ($mode === DocumentLocaleMode::Bilingual) {

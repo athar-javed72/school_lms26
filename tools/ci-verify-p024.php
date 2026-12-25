@@ -13,6 +13,8 @@ declare(strict_types=1);
  */
 
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
+use Modules\Core\Enums\ScopeType;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Document\Actions\IssueDocument;
 use Modules\Document\Actions\ReissueDocument;
@@ -24,11 +26,13 @@ use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Models\IssuedDocument;
 use Modules\Document\Services\DocumentComposer;
 use Modules\Document\Services\DocumentPdfStorage;
+use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
+use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
+use Modules\Identity\Models\UserRoleAssignment;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Institution;
 use Modules\Organization\Models\Organization;
-use Tests\Support\ActsAsRole;
 use Tests\Support\RegistersTestDocumentType;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -93,7 +97,29 @@ Tenancy::current()->allowedBranchIds = [$branch->id];
 Tenancy::current()->institutionIds = [$institution->id];
 Tenancy::current()->organizationUuid = $org->uuid;
 
-$principal = ActsAsRole::perform('principal', $org, $branch);
+$app->make(SeedRoleTemplatesForOrganization::class)->execute($org);
+Artisan::call('identity:sync-permissions');
+Tenancy::actAs($org, $branch);
+Tenancy::current()->activeBranchId = $branch->id;
+Tenancy::current()->allowedBranchIds = [$branch->id];
+Tenancy::current()->institutionIds = [$institution->id];
+Tenancy::current()->organizationUuid = $org->uuid;
+
+$principal = User::factory()->inOrganization($org)->create(['name' => 'Principal CI']);
+$principalRole = Role::query()->where('slug', 'principal')->firstOrFail();
+UserRoleAssignment::query()->create([
+    'user_id' => $principal->id,
+    'role_id' => $principalRole->id,
+    'scope_type' => ScopeType::Branch,
+    'scope_id' => $branch->id,
+    'visibility' => null,
+    'starts_on' => now()->toDateString(),
+    'ends_on' => null,
+    'assigned_by' => $principal->id,
+    'reason' => 'P02.4 CI verification seed',
+    'created_by' => $principal->id,
+    'updated_by' => $principal->id,
+]);
 Tenancy::current()->userId = $principal->id;
 $student = User::factory()->inOrganization($org)->create(['name' => 'Ayesha Khan']);
 
@@ -179,7 +205,7 @@ $baseData = new DocumentData(
         'issued_date' => '24 Dec 2026',
     ],
     titleEn: 'Certificate of Merit',
-    titleUr: 'سندِ امتیاز',
+    titleUr: 'سند امتیاز',
     subjectType: 'user',
     subjectId: $student->id,
     institutionId: $institution->id,
