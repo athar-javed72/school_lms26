@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Enums\BulkOperationStatus;
 use Modules\Core\Models\BulkOperation;
@@ -62,6 +63,8 @@ it('renders 120 subjects into 3 chunks and merges them into one pre-rendered PDF
         ->and($operation->summary['prerendered'])->toBeTrue()
         ->and($operation->summary['retention_months'])->toBe(13)
         ->and($operation->summary['retain_until'])->toBeString()
+        ->and($operation->summary['timings'])->toHaveKeys(['provide_ms', 'compose_ms', 'render_ms', 'merge_ms', 'wall_ms'])
+        ->and(Cache::has(RenderDocumentBatch::contextCacheKey($org->id, (int) $operation->id)))->toBeFalse()
         ->and($fake->renderCount())->toBe(120)
         ->and($fake->mergeCount())->toBe(4); // 3 chunk merges + 1 final batch merge
 });

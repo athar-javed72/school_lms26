@@ -13,6 +13,7 @@ use Modules\Core\Tenancy\Tenancy;
 use Modules\Document\Contracts\DocumentType;
 use Modules\Document\Data\ComposedDocument;
 use Modules\Document\Data\DocumentData;
+use Modules\Document\Data\DocumentRenderContext;
 use Modules\Document\Data\PdfOptions;
 use Modules\Document\Data\TemplateBrandingData;
 use Modules\Document\Enums\DocumentLocaleMode;
@@ -28,6 +29,11 @@ final class DocumentComposer
 {
     private const DEFAULT_HEADER_COLOR = '#283E5D';
 
+    private static ?string $activeInlineCss = null;
+
+    /** @var array{path: string, mtime: int, css: string}|null */
+    private static ?array $cachedPdfStyles = null;
+
     public function __construct(
         private readonly DocumentTypeRegistry $typeRegistry,
         private readonly DocumentTemplateResolver $templateResolver,
@@ -36,6 +42,181 @@ final class DocumentComposer
         private readonly VerificationUrlBuilder $verificationUrlBuilder,
         private readonly SettingReader $settings,
     ) {}
+
+    /**
+     * Return resources/css/pdf.css cached in memory per batch or file modification time.
+     */
+    public static function inlinePdfStyles(): string
+    {
+        if (self::$activeInlineCss !== null) {
+            return self::$activeInlineCss;
+        }
+
+        $path = resource_path('css/pdf.css');
+        $mtime = is_file($path) ? (int) filemtime($path) : 0;
+
+        if (
+            self::$cachedPdfStyles !== null
+            && self::$cachedPdfStyles['path'] === $path
+            && self::$cachedPdfStyles['mtime'] === $mtime
+        ) {
+            return self::$cachedPdfStyles['css'];
+        }
+
+        $css = is_file($path) ? (file_get_contents($path) ?: '') : '';
+        self::$cachedPdfStyles = [
+            'path' => $path,
+            'mtime' => $mtime,
+            'css' => $css,
+        ];
+
+        return $css;
+    }
+
+    /**
+     * Pre-resolve template, branding, logo, signatures, CSS, timezone, and verify base URL once per batch.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function prepareContext(
+        string $documentTypeKey,
+        ?DocumentTemplate $template = null,
+        ?DocumentLocaleMode $localeMode = null,
+        ?string $printedByName = null,
+        ?int $institutionId = null,
+        ?int $branchId = null,
+        array $options = [],
+    ): DocumentRenderContext {
+        $type = $this->typeRegistry->get($documentTypeKey);
+        $resolvedBranchId = $branchId ?? Tenancy::current()->activeBranchId;
+
+        $resolvedTemplate = $template ?? $this->templateResolver->resolve($type, $institutionId);
+        $templateOptions = $resolvedTemplate !== null ? $resolvedTemplate->options : [];
+        $normalizedOptions = $this->templateResolver->normalizeOptions(
+            array_merge($templateOptions, $options),
+            $type,
+        );
+
+        $resolvedLocale = $this->resolveLocaleMode($type, $resolvedTemplate, $localeMode);
+        $paperPreset = $resolvedTemplate !== null ? $resolvedTemplate->paper_size : $type->paperPreset();
+        $orientation = $resolvedTemplate !== null ? $resolvedTemplate->orientation : $type->orientation();
+        $viewKey = $this->resolveViewKey($type, $resolvedTemplate);
+
+        $branding = $this->resolveBranding($institutionId, $resolvedBranchId, $normalizedOptions);
+        $timezone = $this->resolveTimezone();
+        $resolvedPrintedBy = $printedByName ?? $this->resolvePrintedByName();
+        $verifyBaseUrl = $normalizedOptions['footer']['show_qr']
+            ? $this->verificationUrlBuilder->baseUrl()
+            : null;
+
+        return new DocumentRenderContext(
+            documentTypeKey: $type->key(),
+            templateId: $resolvedTemplate?->id,
+            templateVersion: $resolvedTemplate !== null ? $resolvedTemplate->version : 1,
+            viewKey: $viewKey,
+            localeMode: $resolvedLocale,
+            orientation: $orientation,
+            paperPreset: $paperPreset,
+            branding: $branding,
+            options: $normalizedOptions,
+            timezone: $timezone,
+            printedByName: $resolvedPrintedBy,
+            verifyBaseUrl: $verifyBaseUrl,
+            inlineCss: self::inlinePdfStyles(),
+        );
+    }
+
+    /**
+     * Compose a document strictly from a pre-resolved context with zero DB queries or disk reads.
+     */
+    public function composeWithContext(
+        DocumentRenderContext $context,
+        DocumentData $data,
+        ?string $serialNo = null,
+        ?string $verificationCode = null,
+        ?string $printedByName = null,
+        ?CarbonImmutable $printedAtUtc = null,
+        ?DocumentTemplate $template = null,
+    ): ComposedDocument {
+        $type = $this->typeRegistry->get($context->documentTypeKey);
+        $printedTimestamp = ($printedAtUtc ?? now('UTC')->toImmutable())->setTimezone($context->timezone);
+        // Format date/time in D09 9.21 LTR order (j M Y, g:i A) so <bdi dir="ltr"> never reorders digits in Urdu mode.
+        $formattedPrintedAt = Formatting::date($printedTimestamp, 'datetime', $context->timezone, 'en');
+        $resolvedPrintedBy = $printedByName ?? $context->printedByName;
+
+        $qrDataUri = null;
+        $verificationUrl = null;
+        $showQr = (bool) ($context->options['footer']['show_qr'] ?? true);
+        if ($verificationCode !== null && $verificationCode !== '' && $showQr) {
+            $base = $context->verifyBaseUrl ?? $this->verificationUrlBuilder->baseUrl();
+            $verificationUrl = $base.'/'.$verificationCode;
+            $qrDataUri = $this->qrCodeGenerator->svgDataUri($verificationUrl, 128);
+        }
+
+        $previousCss = self::$activeInlineCss;
+        self::$activeInlineCss = $context->inlineCss;
+
+        try {
+            $html = View::make($context->viewKey, [
+                'documentType' => $type,
+                'template' => $template,
+                'templateOptions' => $context->options,
+                'localeMode' => $context->localeMode,
+                'orientation' => $context->orientation,
+                'paperPreset' => $context->paperPreset,
+                'branding' => $context->branding,
+                'data' => $data,
+                'serialNo' => $serialNo,
+                'verificationCode' => $verificationCode,
+                'verificationUrl' => $verificationUrl,
+                'qrDataUri' => $qrDataUri,
+                'printedBy' => $resolvedPrintedBy,
+                'printedAt' => $formattedPrintedAt,
+                'fieldsShown' => $context->options['fields_shown'] ?? [],
+            ])->render();
+        } finally {
+            self::$activeInlineCss = $previousCss;
+        }
+
+        $html = $this->injectBrandHeaderStyle($html, $context->branding->headerBandColor);
+
+        $footerHtml = $this->buildRunningFooterHtml(
+            printedBy: $resolvedPrintedBy,
+            printedAt: $formattedPrintedAt,
+            serialNo: $serialNo,
+            verificationCode: $verificationCode,
+            localeMode: $context->localeMode,
+            showPrintedBy: (bool) ($context->options['footer']['show_printed_by'] ?? true),
+            showPrintedAt: (bool) ($context->options['footer']['show_printed_at'] ?? true),
+        );
+
+        $defaultMargin = $context->paperPreset->defaultMarginMm();
+        $pdfOptions = new PdfOptions(
+            paperPreset: $context->paperPreset,
+            marginTopMm: $defaultMargin,
+            marginBottomMm: max($defaultMargin, 16.0),
+            marginLeftMm: $defaultMargin,
+            marginRightMm: $defaultMargin,
+            printBackground: true,
+            headerHtml: null,
+            footerHtml: $footerHtml,
+            landscape: $context->orientation === DocumentOrientation::Landscape,
+        );
+
+        return new ComposedDocument(
+            documentType: $context->documentTypeKey,
+            template: $template,
+            templateVersion: $context->templateVersion,
+            viewKey: $context->viewKey,
+            localeMode: $context->localeMode,
+            orientation: $context->orientation,
+            html: $html,
+            pdfOptions: $pdfOptions,
+            branding: $context->branding,
+            data: $data,
+            options: $context->options,
+        );
+    }
 
     /**
      * Compose a document for live rendering or issuing.
@@ -58,87 +239,26 @@ final class DocumentComposer
         $type = $this->typeRegistry->get($documentTypeKey);
         $resolvedInstitutionId = $institutionId ?? $data->institutionId;
         $resolvedBranchId = $branchId ?? $data->branchId ?? Tenancy::current()->activeBranchId;
-
         $resolvedTemplate = $template ?? $this->templateResolver->resolve($type, $resolvedInstitutionId);
-        $templateOptions = $resolvedTemplate !== null ? $resolvedTemplate->options : [];
-        $normalizedOptions = $this->templateResolver->normalizeOptions(
-            array_merge($templateOptions, $options),
-            $type,
+
+        $context = $this->prepareContext(
+            documentTypeKey: $documentTypeKey,
+            template: $resolvedTemplate,
+            localeMode: $localeMode,
+            printedByName: $printedByName,
+            institutionId: $resolvedInstitutionId,
+            branchId: $resolvedBranchId,
+            options: $options,
         );
 
-        $resolvedLocale = $this->resolveLocaleMode($type, $resolvedTemplate, $localeMode);
-        $paperPreset = $resolvedTemplate !== null ? $resolvedTemplate->paper_size : $type->paperPreset();
-        $orientation = $resolvedTemplate !== null ? $resolvedTemplate->orientation : $type->orientation();
-        $viewKey = $this->resolveViewKey($type, $resolvedTemplate);
-
-        $branding = $this->resolveBranding($resolvedInstitutionId, $resolvedBranchId, $normalizedOptions);
-        $timezone = $this->resolveTimezone();
-        $printedTimestamp = ($printedAtUtc ?? now('UTC')->toImmutable())->setTimezone($timezone);
-        $formattedPrintedAt = Formatting::date($printedTimestamp, 'datetime', $timezone, $resolvedLocale->htmlLang());
-        $resolvedPrintedBy = $printedByName ?? $this->resolvePrintedByName();
-
-        $qrDataUri = null;
-        $verificationUrl = null;
-        if ($verificationCode !== null && $verificationCode !== '' && $normalizedOptions['footer']['show_qr']) {
-            $verificationUrl = $this->verificationUrlBuilder->build($verificationCode);
-            $qrDataUri = $this->qrCodeGenerator->svgDataUri($verificationUrl, 128);
-        }
-
-        $html = View::make($viewKey, [
-            'documentType' => $type,
-            'template' => $resolvedTemplate,
-            'templateOptions' => $normalizedOptions,
-            'localeMode' => $resolvedLocale,
-            'orientation' => $orientation,
-            'paperPreset' => $paperPreset,
-            'branding' => $branding,
-            'data' => $data,
-            'serialNo' => $serialNo,
-            'verificationCode' => $verificationCode,
-            'verificationUrl' => $verificationUrl,
-            'qrDataUri' => $qrDataUri,
-            'printedBy' => $resolvedPrintedBy,
-            'printedAt' => $formattedPrintedAt,
-            'fieldsShown' => $normalizedOptions['fields_shown'],
-        ])->render();
-
-        $html = $this->injectBrandHeaderStyle($html, $branding->headerBandColor);
-
-        $footerHtml = $this->buildRunningFooterHtml(
-            printedBy: $resolvedPrintedBy,
-            printedAt: $formattedPrintedAt,
+        return $this->composeWithContext(
+            context: $context,
+            data: $data,
             serialNo: $serialNo,
             verificationCode: $verificationCode,
-            localeMode: $resolvedLocale,
-            showPrintedBy: $normalizedOptions['footer']['show_printed_by'],
-            showPrintedAt: $normalizedOptions['footer']['show_printed_at'],
-        );
-
-        $defaultMargin = $paperPreset->defaultMarginMm();
-        $pdfOptions = new PdfOptions(
-            paperPreset: $paperPreset,
-            marginTopMm: $defaultMargin,
-            marginBottomMm: max($defaultMargin, 14.0),
-            marginLeftMm: $defaultMargin,
-            marginRightMm: $defaultMargin,
-            printBackground: true,
-            headerHtml: null,
-            footerHtml: $footerHtml,
-            landscape: $orientation === DocumentOrientation::Landscape,
-        );
-
-        return new ComposedDocument(
-            documentType: $type->key(),
+            printedByName: $printedByName,
+            printedAtUtc: $printedAtUtc,
             template: $resolvedTemplate,
-            templateVersion: $resolvedTemplate !== null ? $resolvedTemplate->version : 1,
-            viewKey: $viewKey,
-            localeMode: $resolvedLocale,
-            orientation: $orientation,
-            html: $html,
-            pdfOptions: $pdfOptions,
-            branding: $branding,
-            data: $data,
-            options: $normalizedOptions,
         );
     }
 
@@ -396,28 +516,43 @@ final class DocumentComposer
         bool $showPrintedBy,
         bool $showPrintedAt,
     ): string {
+        $isUrdu = $localeMode === DocumentLocaleMode::Ur;
         $parts = [];
+
         if ($showPrintedBy) {
-            $parts[] = e($printedBy);
+            $parts[] = $isUrdu
+                ? 'پرنٹ کنندہ: <bdi>'.e($printedBy).'</bdi>'
+                : '<bdi>'.e($printedBy).'</bdi>';
         }
         if ($showPrintedAt) {
-            $parts[] = '<span dir="ltr">'.e($printedAt).'</span>';
+            $parts[] = $isUrdu
+                ? 'وقتِ اشاعت: <bdi dir="ltr" class="num">'.e($printedAt).'</bdi>'
+                : '<bdi dir="ltr" class="num">'.e($printedAt).'</bdi>';
         }
         if ($serialNo !== null && $serialNo !== '') {
-            $parts[] = 'Serial: <span dir="ltr">'.e($serialNo).'</span>';
+            $parts[] = $isUrdu
+                ? 'سیریل نمبر: <bdi dir="ltr" class="num">'.e($serialNo).'</bdi>'
+                : 'Serial: <bdi dir="ltr" class="num">'.e($serialNo).'</bdi>';
         }
         if ($verificationCode !== null && $verificationCode !== '') {
-            $parts[] = 'Code: <span dir="ltr">'.e($verificationCode).'</span>';
+            $parts[] = $isUrdu
+                ? 'تصدیقی کوڈ: <bdi dir="ltr" class="num">'.e($verificationCode).'</bdi>'
+                : 'Code: <bdi dir="ltr" class="num">'.e($verificationCode).'</bdi>';
         }
 
-        $leftMeta = implode(' | ', $parts);
-        $pageLabel = $localeMode === DocumentLocaleMode::Ur
-            ? 'صفحہ <span class="pageNumber"></span> از <span class="totalPages"></span>'
-            : 'Page <span class="pageNumber"></span> of <span class="totalPages"></span>';
+        $meta = implode(' | ', $parts);
+        $pageLabel = $isUrdu
+            ? '<span lang="ur" dir="rtl">صفحہ <bdi dir="ltr" class="num"><span class="pageNumber"></span></bdi> از <bdi dir="ltr" class="num"><span class="totalPages"></span></bdi></span>'
+            : '<bdi dir="ltr" class="num">Page <span class="pageNumber"></span> of <span class="totalPages"></span></bdi>';
 
-        return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
-            .'body{margin:0;padding:0 12mm;font-family:"Noto Sans","Noto Nastaliq Urdu",sans-serif;font-size:7pt;color:#5B626C;width:100%;box-sizing:border-box;}'
-            .'.rf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADFE5;padding-top:3px;width:100%;}'
-            .'</style></head><body><div class="rf"><span>'.$leftMeta.'</span><span dir="ltr">'.$pageLabel.'</span></div></body></html>';
+        $dir = $isUrdu ? 'rtl' : 'ltr';
+        $lang = $isUrdu ? 'ur' : 'en';
+
+        return '<!DOCTYPE html><html lang="'.$lang.'" dir="'.$dir.'"><head><meta charset="utf-8"><style>'
+            .'body{margin:0;padding:0 12mm 2mm 12mm;font-family:"Noto Sans","Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;font-size:7pt;line-height:1.45;color:#5B626C;width:100%;box-sizing:border-box;}'
+            .':lang(ur){font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;}'
+            .'.num{font-family:"Noto Sans",sans-serif;font-size:7pt;line-height:1.4;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}'
+            .'.rf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADFE5;padding-top:3px;width:100%;gap:8px;}'
+            .'</style></head><body><div class="rf" dir="'.$dir.'" lang="'.$lang.'"><span>'.$meta.'</span>'.$pageLabel.'</div></body></html>';
     }
 }

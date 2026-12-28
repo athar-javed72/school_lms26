@@ -12,9 +12,9 @@
             <div>
                 @if ($showPrintedBy)
                     @if ($localeMode === \Modules\Document\Enums\DocumentLocaleMode::Ur)
-                        <span lang="ur" dir="rtl">پرنٹ کنندہ: {{ $printedBy }}</span>
+                        <span lang="ur" dir="rtl">پرنٹ کنندہ: <bdi>{{ $printedBy }}</bdi></span>
                     @else
-                        <span>Printed by: {{ $printedBy }}</span>
+                        <span>Printed by: <bdi>{{ $printedBy }}</bdi></span>
                     @endif
                 @endif
                 @if ($showPrintedBy && $showPrintedAt)

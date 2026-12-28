@@ -65,8 +65,11 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     $rawText = extractCertificatePdfText($pdfBytes);
     $normalized = PdfTextNormalizer::normalize($rawText);
 
+    $expectedPrintedAt = $issued->issued_at->setTimezone('Asia/Karachi')->format('j M Y, g:i A');
+
     expect($normalized)->toContain(PdfTextNormalizer::normalize($issued->serial_no))
-        ->and($normalized)->toContain(PdfTextNormalizer::normalize($issued->verification_code));
+        ->and($normalized)->toContain(PdfTextNormalizer::normalize($issued->verification_code))
+        ->and($normalized)->toContain(PdfTextNormalizer::normalize($expectedPrintedAt));
 
     if ($mode->includesEnglish()) {
         expect($normalized)->toContain(PdfTextNormalizer::normalize('Certificate of Merit'))

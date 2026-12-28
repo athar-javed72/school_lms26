@@ -62,7 +62,7 @@ final class DocumentServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Blade::directive('pdfStyles', static function (): string {
-            return "<?php echo '<style>' . (file_get_contents(resource_path('css/pdf.css')) ?: '') . '</style>'; ?>";
+            return "<?php echo '<style>' . \\Modules\\Document\\Services\\DocumentComposer::inlinePdfStyles() . '</style>'; ?>";
         });
     }
 

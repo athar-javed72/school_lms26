@@ -10,12 +10,19 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\Concerns\DispatchesWithTenant;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Tenancy\Tenancy;
+use Modules\Document\Actions\RenderDocumentBatch;
+use Modules\Document\Contracts\BatchDocumentDataProvider;
+use Modules\Document\Contracts\ConcurrentPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
+use Modules\Document\Data\DocumentData;
+use Modules\Document\Data\DocumentRenderContext;
+use Modules\Document\Data\PdfOptions;
 use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Models\DocumentTemplate;
 use Modules\Document\Services\DocumentComposer;
@@ -77,47 +84,91 @@ final class RenderDocumentChunk implements ShouldQueue
             return;
         }
 
+        $chunkStartNs = hrtime(true);
+        $organizationId = Tenancy::current()->requireOrganization();
+        $cacheKey = RenderDocumentBatch::contextCacheKey($organizationId, $this->bulkOperationId);
+
         $type = $typeRegistry->get($this->documentTypeKey);
         $provider = $typeRegistry->resolveProvider($type);
-        $template = $this->templateId !== null ? DocumentTemplate::query()->find($this->templateId) : null;
-        $localeMode = $this->localeMode !== null ? DocumentLocaleMode::tryFrom($this->localeMode) : null;
-        $actorName = $this->actorId !== null
-            ? User::query()->whereKey($this->actorId)->value('name')
-            : null;
-        $printedBy = is_string($actorName) && $actorName !== '' ? $actorName : null;
+        $template = null;
+        $cachedContext = Cache::get($cacheKey);
+        if (is_array($cachedContext)) {
+            $context = DocumentRenderContext::fromArray($cachedContext);
+        } else {
+            $template = $this->templateId !== null ? DocumentTemplate::query()->find($this->templateId) : null;
+            $localeMode = $this->localeMode !== null ? DocumentLocaleMode::tryFrom($this->localeMode) : null;
+            $actorName = $this->actorId !== null
+                ? User::query()->whereKey($this->actorId)->value('name')
+                : null;
+            $printedBy = is_string($actorName) && $actorName !== '' ? $actorName : null;
 
-        /** @var list<string> $renderedPdfs */
-        $renderedPdfs = [];
+            $context = $composer->prepareContext(
+                documentTypeKey: $type->key(),
+                template: $template,
+                localeMode: $localeMode,
+                printedByName: $printedBy,
+                institutionId: $this->institutionId,
+                branchId: $this->branchId,
+                options: $this->options,
+            );
+            Cache::put($cacheKey, $context->toArray(), RenderDocumentBatch::CONTEXT_CACHE_TTL_SECONDS);
+        }
+
         /** @var list<array{subject: string, chunk_index: int, error: string}> $failedSubjects */
         $failedSubjects = [];
+        /** @var list<array{index: int, label: string, html: string, options: PdfOptions}> $preparedItems */
+        $preparedItems = [];
 
+        $provideStartNs = hrtime(true);
+        /** @var array<int, DocumentData> $batchData */
+        $batchData = [];
+        $batchProvided = false;
+
+        if ($provider instanceof BatchDocumentDataProvider) {
+            $rawSubjects = [];
+            foreach ($this->subjects as $itemIndex => $entry) {
+                $rawSubjects[$itemIndex] = $entry['subject'] ?? $entry;
+            }
+
+            try {
+                $batchData = $provider->provideMany(array_values($rawSubjects), $this->options);
+                $batchProvided = true;
+            } catch (Throwable) {
+                // Fall back to per-subject provide() so only failing subjects are reported.
+                $batchProvided = false;
+            }
+        }
+        $provideNs = hrtime(true) - $provideStartNs;
+
+        $composeStartNs = hrtime(true);
+        $fallbackProvideNs = 0;
         foreach ($this->subjects as $itemIndex => $entry) {
             $subjectLabel = $this->subjectLabel($entry, $itemIndex);
             $subjectPayload = $entry['subject'] ?? $entry;
 
             try {
-                $data = $provider->provide($subjectPayload, $this->options);
-                $composed = $composer->compose(
-                    documentTypeKey: $type->key(),
+                if ($batchProvided && isset($batchData[$itemIndex])) {
+                    $data = $batchData[$itemIndex];
+                } else {
+                    $p0 = hrtime(true);
+                    $data = $provider->provide($subjectPayload, $this->options);
+                    $fallbackProvideNs += hrtime(true) - $p0;
+                }
+
+                $composed = $composer->composeWithContext(
+                    context: $context,
                     data: $data,
                     template: $template,
-                    localeMode: $localeMode,
-                    printedByName: $printedBy,
-                    institutionId: $this->institutionId ?? $data->institutionId,
-                    branchId: $this->branchId ?? $data->branchId,
-                    options: $this->options,
                 );
 
-                $renderedPdfs[] = $pdfRenderer->render($composed->html, $composed->pdfOptions);
+                $preparedItems[] = [
+                    'index' => $itemIndex,
+                    'label' => $subjectLabel,
+                    'html' => $composed->html,
+                    'options' => $composed->pdfOptions,
+                ];
             } catch (Throwable $e) {
-                Log::warning('Document batch subject render failed', [
-                    'bulk_operation_id' => $this->bulkOperationId,
-                    'document_type' => $this->documentTypeKey,
-                    'chunk_index' => $this->chunkIndex,
-                    'subject' => $subjectLabel,
-                    'error' => $e->getMessage(),
-                ]);
-
+                $this->logSubjectFailure($subjectLabel, $e);
                 $failedSubjects[] = [
                     'subject' => $subjectLabel,
                     'chunk_index' => $this->chunkIndex,
@@ -125,7 +176,59 @@ final class RenderDocumentChunk implements ShouldQueue
                 ];
             }
         }
+        $provideNs += $fallbackProvideNs;
+        $composeNs = max(0, (hrtime(true) - $composeStartNs) - $fallbackProvideNs);
 
+        $renderStartNs = hrtime(true);
+        /** @var list<string> $renderedPdfs */
+        $renderedPdfs = [];
+        $concurrency = max(1, (int) config('document.batch_concurrency', 4));
+
+        if ($preparedItems !== []) {
+            $renderInput = array_map(
+                static fn (array $item): array => ['html' => $item['html'], 'options' => $item['options']],
+                $preparedItems,
+            );
+
+            if ($pdfRenderer instanceof ConcurrentPdfRenderer) {
+                try {
+                    $results = $pdfRenderer->renderManyConcurrent($renderInput, $concurrency);
+                    foreach ($results as $result) {
+                        $renderedPdfs[] = $result['pdf'];
+                    }
+                } catch (Throwable) {
+                    // Retry individually so a single bad document does not fail the entire chunk.
+                    foreach ($preparedItems as $item) {
+                        try {
+                            $renderedPdfs[] = $pdfRenderer->render($item['html'], $item['options']);
+                        } catch (Throwable $e) {
+                            $this->logSubjectFailure($item['label'], $e);
+                            $failedSubjects[] = [
+                                'subject' => $item['label'],
+                                'chunk_index' => $this->chunkIndex,
+                                'error' => mb_substr($e->getMessage(), 0, 240),
+                            ];
+                        }
+                    }
+                }
+            } else {
+                foreach ($preparedItems as $item) {
+                    try {
+                        $renderedPdfs[] = $pdfRenderer->render($item['html'], $item['options']);
+                    } catch (Throwable $e) {
+                        $this->logSubjectFailure($item['label'], $e);
+                        $failedSubjects[] = [
+                            'subject' => $item['label'],
+                            'chunk_index' => $this->chunkIndex,
+                            'error' => mb_substr($e->getMessage(), 0, 240),
+                        ];
+                    }
+                }
+            }
+        }
+        $renderNs = hrtime(true) - $renderStartNs;
+
+        $mergeStartNs = hrtime(true);
         $chunkFile = null;
         if ($renderedPdfs !== []) {
             $chunkBytes = count($renderedPdfs) === 1
@@ -140,12 +243,22 @@ final class RenderDocumentChunk implements ShouldQueue
                 userId: $this->actorId,
             );
         }
+        $mergeNs = hrtime(true) - $mergeStartNs;
+        $totalChunkNs = hrtime(true) - $chunkStartNs;
 
         $totalInChunk = count($this->subjects);
         $renderedCount = count($renderedPdfs);
         $failedCount = count($failedSubjects);
         $chunkIndex = $this->chunkIndex;
         $operationId = $this->bulkOperationId;
+
+        $timings = [
+            'provide_ms' => round($provideNs / 1_000_000.0, 2),
+            'compose_ms' => round($composeNs / 1_000_000.0, 2),
+            'render_ms' => round($renderNs / 1_000_000.0, 2),
+            'merge_ms' => round($mergeNs / 1_000_000.0, 2),
+            'duration_ms' => round($totalChunkNs / 1_000_000.0, 2),
+        ];
 
         DB::transaction(static function () use (
             $operationId,
@@ -155,6 +268,7 @@ final class RenderDocumentChunk implements ShouldQueue
             $failedCount,
             $totalInChunk,
             $failedSubjects,
+            $timings,
         ): void {
             /** @var BulkOperation $locked */
             $locked = BulkOperation::query()
@@ -168,13 +282,13 @@ final class RenderDocumentChunk implements ShouldQueue
             /** @var list<array<string, mixed>> $existingFailures */
             $existingFailures = is_array($summary['failed_subjects'] ?? null) ? $summary['failed_subjects'] : [];
 
-            $chunks[$chunkIndex] = [
+            $chunks[$chunkIndex] = array_merge([
                 'chunk_index' => $chunkIndex,
                 'stored_file_id' => $chunkFile?->id,
                 'stored_file_uuid' => $chunkFile?->uuid,
                 'rendered_count' => $renderedCount,
                 'failed_count' => $failedCount,
-            ];
+            ], $timings);
 
             $summary['chunks'] = $chunks;
             $summary['failed_subjects'] = array_merge($existingFailures, $failedSubjects);
@@ -251,6 +365,17 @@ final class RenderDocumentChunk implements ShouldQueue
             Tenancy::current()->restore($previous);
             Tenancy::syncLaravelContext(Tenancy::current());
         }
+    }
+
+    private function logSubjectFailure(string $subjectLabel, Throwable $e): void
+    {
+        Log::warning('Document batch subject render failed', [
+            'bulk_operation_id' => $this->bulkOperationId,
+            'document_type' => $this->documentTypeKey,
+            'chunk_index' => $this->chunkIndex,
+            'subject' => $subjectLabel,
+            'error' => $e->getMessage(),
+        ]);
     }
 
     /**

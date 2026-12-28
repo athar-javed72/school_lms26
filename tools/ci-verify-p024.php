@@ -5,34 +5,44 @@ declare(strict_types=1);
 /**
  * CI-only P02.4 Gotenberg verification script (DEC-326).
  *
- * Issues test_certificate PDFs + 150 DPI PNGs in en, ur, and bilingual modes,
- * exercises reissue and revoke, and benchmarks a 1,000-document batch render + merge
- * at concurrency 4.
+ * Issues test_certificate PDFs in en, ur, and bilingual modes, renders 150 DPI PNGs
+ * directly from the PDFs via pdftoppm (preserving Gotenberg's running footer),
+ * exercises reissue and revoke, and benchmarks a 1,000-document batch using
+ * cached DocumentRenderContext, per-chunk DB eager loading (1 query per chunk),
+ * and 2 parallel chunk workers x concurrency 2 (effective concurrency 4).
  *
  * Usage: php tools/ci-verify-p024.php <outDir>
  */
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Document\Actions\IssueDocument;
 use Modules\Document\Actions\ReissueDocument;
+use Modules\Document\Actions\RenderDocumentBatch;
 use Modules\Document\Actions\RevokeDocument;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
-use Modules\Document\Data\DocumentData;
+use Modules\Document\Data\DocumentRenderContext;
 use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Models\IssuedDocument;
 use Modules\Document\Services\DocumentComposer;
 use Modules\Document\Services\DocumentPdfStorage;
 use Modules\Identity\Actions\SeedRoleTemplatesForOrganization;
+use Modules\Identity\Enums\UserStatus;
 use Modules\Identity\Models\Role;
 use Modules\Identity\Models\User;
 use Modules\Identity\Models\UserRoleAssignment;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Institution;
 use Modules\Organization\Models\Organization;
+use Symfony\Component\Process\Process;
+use Tests\Fixtures\Document\TestCertificateDataProvider;
 use Tests\Support\RegistersTestDocumentType;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -124,7 +134,6 @@ Tenancy::current()->userId = $principal->id;
 $student = User::factory()->inOrganization($org)->create(['name' => 'Ayesha Khan']);
 
 $issueAction = $app->make(IssueDocument::class);
-$composer = $app->make(DocumentComposer::class);
 $storage = $app->make(DocumentPdfStorage::class);
 
 $summary = [];
@@ -145,18 +154,24 @@ foreach ([DocumentLocaleMode::En, DocumentLocaleMode::Ur, DocumentLocaleMode::Bi
     $pdfPath = $outDir."/test-certificate-{$mode->value}.pdf";
     file_put_contents($pdfPath, $pdfBytes);
 
-    $composed = $composer->composeFromIssued($doc, $principal->name);
-    $pngBytes = $renderer->screenshot($composed->html, $composed->pdfOptions, 150);
-    $pngPath = $outDir."/test-certificate-{$mode->value}.png";
-    file_put_contents($pngPath, $pngBytes);
+    // Rasterize the real PDF via pdftoppm so Gotenberg's running footer (Page x of y) is visible in the PNG.
+    $pngPrefix = $outDir."/test-certificate-{$mode->value}";
+    $pngPath = $pngPrefix.'.png';
+    $pdftoppm = new Process(['pdftoppm', '-png', '-r', '150', '-singlefile', $pdfPath, $pngPrefix]);
+    $pdftoppm->run();
+    if (! $pdftoppm->isSuccessful() || ! is_file($pngPath)) {
+        fwrite(STDERR, "pdftoppm failed for {$mode->value}: ".$pdftoppm->getErrorOutput()."\n");
+        exit(1);
+    }
 
+    $pngBytes = file_get_contents($pngPath);
     $summary[] = sprintf(
         'ISSUED mode=%s serial=%s code=%s pdf_bytes=%d png_bytes=%d',
         $mode->value,
         $doc->serial_no,
         $doc->verification_code,
         strlen($pdfBytes),
-        strlen($pngBytes),
+        is_string($pngBytes) ? strlen($pngBytes) : 0,
     );
 
     $lastIssued = $doc;
@@ -183,115 +198,353 @@ if ($lastIssued instanceof IssuedDocument) {
     );
 }
 
-// 1,000-document batch render + merge benchmark at concurrency 4 (chunks of 50).
+// Seed 1,000 real student user rows before starting the batch timer so chunk jobs eager-load 50 rows in 1 query.
 $count = 1000;
 $chunkSize = 50;
-$concurrency = 4;
-$batchStart = hrtime(true);
-$renderNs = 0;
-$mergeNs = 0;
-/** @var list<float> $latenciesMs */
-$latenciesMs = [];
-/** @var list<string> $chunkFiles */
-$chunkFiles = [];
+$workers = extension_loaded('pcntl') ? 2 : 1;
+$concurrencyPerWorker = $workers === 2 ? 2 : 4;
+$effectiveConcurrency = $workers * $concurrencyPerWorker;
+$hashedPassword = Hash::make('BenchPassword123!');
+$nowStr = now('UTC')->toDateTimeString();
 
-$baseData = new DocumentData(
-    fields: [
-        'class_name' => '9-A',
-        'achievement_en' => 'Awarded for securing First Position in the Annual Examination 2026.',
-        'achievement_ur' => 'سالانہ امتحان 2026 میں پہلی پوزیشن حاصل کرنے پر عطا کیا گیا۔',
-        'remarks_en' => 'Consistent effort throughout the year.',
-        'remarks_ur' => 'عائشہ نے اس سال بہت محنت کی۔',
-        'issued_date' => '24 Dec 2026',
-    ],
-    titleEn: 'Certificate of Merit',
-    titleUr: 'سند امتیاز',
-    subjectType: 'user',
-    subjectId: $student->id,
-    institutionId: $institution->id,
-    branchId: $branch->id,
-    holderName: 'Ayesha Khan',
-    holderNameUr: 'عائشہ خان',
-);
+$batchRows = [];
+for ($i = 1; $i <= $count; $i++) {
+    $batchRows[] = [
+        'uuid' => (string) Str::ulid(),
+        'organization_id' => $org->id,
+        'name' => sprintf('Student %04d', $i),
+        'name_ur' => sprintf('طالب علم %04d', $i),
+        'email' => sprintf('bench.%s.%04d@darsora.test', $slug, $i),
+        'mobile_e164' => sprintf('+92399%07d', $i),
+        'username' => sprintf('bench_%s_%04d', str_replace('-', '_', $slug), $i),
+        'password' => $hashedPassword,
+        'locale' => 'ur',
+        'status' => UserStatus::Active->value,
+        'must_change_password' => false,
+        'failed_login_count' => 0,
+        'preferred_portal' => 'student',
+        'created_at' => $nowStr,
+        'updated_at' => $nowStr,
+    ];
+}
 
+foreach (array_chunk($batchRows, 250) as $insertChunk) {
+    DB::table('users')->insert($insertChunk);
+}
+
+/** @var list<int> $subjectIds */
+$subjectIds = User::query()
+    ->where('email', 'like', "bench.{$slug}.%@darsora.test")
+    ->orderBy('id')
+    ->pluck('id')
+    ->map(static fn (mixed $id): int => (int) $id)
+    ->all();
+
+if (count($subjectIds) !== $count) {
+    fwrite(STDERR, 'Expected 1,000 seeded users, got '.count($subjectIds)."\n");
+    exit(1);
+}
+
+$chunks = array_chunk($subjectIds, $chunkSize);
 $chunksDir = $outDir.'/batch-chunks';
 if (! is_dir($chunksDir)) {
     mkdir($chunksDir, 0755, true);
 }
 
-for ($offset = 0; $offset < $count; $offset += $chunkSize) {
-    $items = [];
-    $limit = min($chunkSize, $count - $offset);
-    for ($i = 0; $i < $limit; $i++) {
-        $seq = $offset + $i + 1;
-        $composed = $composer->compose(
-            documentTypeKey: 'test_certificate',
-            data: $baseData,
-            localeMode: DocumentLocaleMode::Bilingual,
-            serialNo: sprintf('TC-MAIN-2026-%04d', $seq),
-            verificationCode: sprintf('BR%010d', $seq),
-            printedByName: $principal->name,
-            institutionId: $institution->id,
-            branchId: $branch->id,
-        );
-        $items[] = [
-            'html' => $composed->html,
-            'options' => $composed->pdfOptions,
-        ];
+// === End-to-end timed batch starts here ===
+$batchStartNs = hrtime(true);
+
+/** @var DocumentComposer $composer */
+$composer = $app->make(DocumentComposer::class);
+$cacheKey = RenderDocumentBatch::contextCacheKey($org->id, 999001);
+
+DB::flushQueryLog();
+DB::enableQueryLog();
+$prepareStartNs = hrtime(true);
+$renderContext = $composer->prepareContext(
+    documentTypeKey: 'test_certificate',
+    localeMode: DocumentLocaleMode::Bilingual,
+    printedByName: $principal->name,
+    institutionId: $institution->id,
+    branchId: $branch->id,
+);
+Cache::put($cacheKey, $renderContext->toArray(), RenderDocumentBatch::CONTEXT_CACHE_TTL_SECONDS);
+$prepareNs = hrtime(true) - $prepareStartNs;
+$prepareQueries = count(DB::getQueryLog());
+DB::disableQueryLog();
+
+$workerRunner = static function (int $workerId) use (
+    $chunks,
+    $workers,
+    $concurrencyPerWorker,
+    $chunkSize,
+    $chunksDir,
+    $cacheKey,
+    $org,
+    $branch,
+    $institution,
+    $principal,
+): array {
+    Tenancy::actAs($org, $branch);
+    Tenancy::current()->activeBranchId = $branch->id;
+    Tenancy::current()->allowedBranchIds = [$branch->id];
+    Tenancy::current()->institutionIds = [$institution->id];
+    Tenancy::current()->organizationUuid = $org->uuid;
+    Tenancy::current()->userId = $principal->id;
+
+    /** @var DocumentComposer $workerComposer */
+    $workerComposer = app(DocumentComposer::class);
+    /** @var GotenbergPdfRenderer $workerRenderer */
+    $workerRenderer = new GotenbergPdfRenderer(
+        baseUrl: (string) config('pdf.gotenberg_url', 'http://127.0.0.1:3000'),
+        connectTimeout: (int) config('pdf.connect_timeout', 5),
+        requestTimeout: (int) config('pdf.request_timeout', 30),
+        mergeTimeout: (int) config('pdf.merge_timeout', 120),
+        presets: config('pdf.presets', []),
+    );
+    $provider = new TestCertificateDataProvider;
+
+    $cached = Cache::get($cacheKey);
+    if (! is_array($cached)) {
+        throw new RuntimeException("Missing cached batch context [{$cacheKey}] in worker {$workerId}.");
+    }
+    $context = DocumentRenderContext::fromArray($cached);
+
+    $provideNs = 0;
+    $composeNs = 0;
+    $renderNs = 0;
+    $chunkMergeNs = 0;
+    $chunkQueryCounts = [];
+    $latenciesMs = [];
+    $chunkFiles = [];
+    $workerPeakBytes = 0;
+
+    foreach ($chunks as $chunkIndex => $chunkIds) {
+        if ($chunkIndex % $workers !== $workerId) {
+            continue;
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $tProvide = hrtime(true);
+        $dataByIdx = $provider->provideMany($chunkIds, [
+            'institution_id' => $institution->id,
+            'branch_id' => $branch->id,
+        ]);
+        $provideNs += hrtime(true) - $tProvide;
+        $chunkQueryCounts[] = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $tCompose = hrtime(true);
+        $items = [];
+        $offset = $chunkIndex * $chunkSize;
+        foreach ($chunkIds as $idx => $uid) {
+            $seq = $offset + $idx + 1;
+            $data = $dataByIdx[$idx];
+            $composed = $workerComposer->composeWithContext(
+                context: $context,
+                data: $data,
+                serialNo: sprintf('TC-MAIN-2026-%04d', $seq),
+                verificationCode: sprintf('BR%010d', $seq),
+                printedByName: $principal->name,
+            );
+            $items[] = [
+                'html' => $composed->html,
+                'options' => $composed->pdfOptions,
+            ];
+        }
+        $composeNs += hrtime(true) - $tCompose;
+
+        $tRender = hrtime(true);
+        $rendered = $workerRenderer->renderManyConcurrent($items, $concurrencyPerWorker);
+        $renderNs += hrtime(true) - $tRender;
+
+        $chunkPdfs = [];
+        foreach ($rendered as $r) {
+            $latenciesMs[] = $r['duration_ms'];
+            $chunkPdfs[] = $r['pdf'];
+        }
+
+        $tMerge = hrtime(true);
+        $mergedChunk = $workerRenderer->merge($chunkPdfs);
+        $chunkMergeNs += hrtime(true) - $tMerge;
+
+        $chunkPath = sprintf('%s/chunk_%04d.pdf', $chunksDir, $chunkIndex + 1);
+        file_put_contents($chunkPath, $mergedChunk);
+        $chunkFiles[$chunkIndex] = $chunkPath;
+
+        $workerPeakBytes = max($workerPeakBytes, memory_get_peak_usage(true));
+        unset($items, $rendered, $chunkPdfs, $mergedChunk, $dataByIdx);
     }
 
-    $t0 = hrtime(true);
-    $rendered = $renderer->renderManyConcurrent($items, $concurrency);
-    $renderNs += hrtime(true) - $t0;
+    return [
+        'provide_ns' => $provideNs,
+        'compose_ns' => $composeNs,
+        'render_ns' => $renderNs,
+        'chunk_merge_ns' => $chunkMergeNs,
+        'chunk_queries' => $chunkQueryCounts,
+        'latencies_ms' => $latenciesMs,
+        'chunk_files' => $chunkFiles,
+        'peak_bytes' => $workerPeakBytes,
+    ];
+};
 
-    $chunkPdfs = [];
-    foreach ($rendered as $r) {
-        $latenciesMs[] = $r['duration_ms'];
-        $chunkPdfs[] = $r['pdf'];
+$workerStats = [];
+if ($workers === 2) {
+    DB::disconnect();
+    $pids = [];
+    for ($w = 0; $w < $workers; $w++) {
+        $pid = pcntl_fork();
+        if ($pid === -1) {
+            fwrite(STDERR, "pcntl_fork failed for worker {$w}.\n");
+            exit(1);
+        }
+        if ($pid === 0) {
+            try {
+                DB::reconnect();
+                $stats = $workerRunner($w);
+                file_put_contents("{$chunksDir}/worker_{$w}.json", json_encode($stats, JSON_THROW_ON_ERROR));
+                exit(0);
+            } catch (Throwable $e) {
+                fwrite(STDERR, "Worker {$w} failed: ".$e->getMessage()."\n".$e->getTraceAsString()."\n");
+                exit(1);
+            }
+        }
+        $pids[$w] = $pid;
     }
 
-    $t1 = hrtime(true);
-    $mergedChunk = $renderer->merge($chunkPdfs);
-    $mergeNs += hrtime(true) - $t1;
+    $failed = false;
+    foreach ($pids as $w => $pid) {
+        $status = 0;
+        pcntl_waitpid($pid, $status);
+        if (! pcntl_wifexited($status) || pcntl_wexitstatus($status) !== 0) {
+            fwrite(STDERR, "Worker {$w} (pid {$pid}) exited abnormally.\n");
+            $failed = true;
+        }
+    }
+    DB::reconnect();
 
-    $chunkPath = sprintf('%s/chunk_%04d.pdf', $chunksDir, intdiv($offset, $chunkSize) + 1);
-    file_put_contents($chunkPath, $mergedChunk);
-    $chunkFiles[] = $chunkPath;
-    unset($items, $rendered, $chunkPdfs, $mergedChunk);
+    if ($failed) {
+        exit(1);
+    }
+
+    for ($w = 0; $w < $workers; $w++) {
+        $raw = file_get_contents("{$chunksDir}/worker_{$w}.json");
+        @unlink("{$chunksDir}/worker_{$w}.json");
+        if (! is_string($raw)) {
+            fwrite(STDERR, "Missing worker stats for worker {$w}.\n");
+            exit(1);
+        }
+        /** @var array<string, mixed> $decoded */
+        $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        $workerStats[] = $decoded;
+    }
+} else {
+    $workerStats[] = $workerRunner(0);
 }
 
+$provideSumNs = 0;
+$composeSumNs = 0;
+$renderSumNs = 0;
+$chunkMergeSumNs = 0;
+$composeMaxNs = 0;
+$renderMaxNs = 0;
+$chunkMergeMaxNs = 0;
+$allChunkQueries = [];
+$latenciesMs = [];
+$chunkFiles = [];
+$peakBytes = memory_get_peak_usage(true);
+
+foreach ($workerStats as $ws) {
+    $provideSumNs += (int) $ws['provide_ns'];
+    $composeSumNs += (int) $ws['compose_ns'];
+    $renderSumNs += (int) $ws['render_ns'];
+    $chunkMergeSumNs += (int) $ws['chunk_merge_ns'];
+    $composeMaxNs = max($composeMaxNs, (int) $ws['compose_ns']);
+    $renderMaxNs = max($renderMaxNs, (int) $ws['render_ns']);
+    $chunkMergeMaxNs = max($chunkMergeMaxNs, (int) $ws['chunk_merge_ns']);
+    foreach ($ws['chunk_queries'] as $qCount) {
+        $allChunkQueries[] = (int) $qCount;
+    }
+    foreach ($ws['latencies_ms'] as $ms) {
+        $latenciesMs[] = (float) $ms;
+    }
+    foreach ($ws['chunk_files'] as $idx => $path) {
+        $chunkFiles[(int) $idx] = (string) $path;
+    }
+    $peakBytes = max($peakBytes, (int) $ws['peak_bytes']);
+}
+
+ksort($chunkFiles, SORT_NUMERIC);
 $chunkPayloads = [];
 foreach ($chunkFiles as $cf) {
     $bytes = file_get_contents($cf);
-    if ($bytes !== false) {
+    if (is_string($bytes)) {
         $chunkPayloads[] = $bytes;
     }
 }
 
-$t2 = hrtime(true);
+$finalMergeStartNs = hrtime(true);
 $finalPdf = $renderer->merge($chunkPayloads);
-$mergeNs += hrtime(true) - $t2;
+$finalMergeNs = hrtime(true) - $finalMergeStartNs;
 
 $finalPath = $outDir.'/test-certificate-1000-merged.pdf';
 file_put_contents($finalPath, $finalPdf);
 $finalBytes = strlen($finalPdf);
+$peakBytes = max($peakBytes, memory_get_peak_usage(true));
+Cache::forget($cacheKey);
 unset($chunkPayloads, $finalPdf);
+
+$wallSec = (hrtime(true) - $batchStartNs) / 1_000_000_000.0;
 
 foreach ($chunkFiles as $cf) {
     @unlink($cf);
 }
 @rmdir($chunksDir);
 
-$totalSec = (hrtime(true) - $batchStart) / 1_000_000_000.0;
 sort($latenciesMs);
 $p50 = $latenciesMs[(int) max(0, ceil(0.50 * count($latenciesMs)) - 1)];
 $p95 = $latenciesMs[(int) max(0, ceil(0.95 * count($latenciesMs)) - 1)];
 $max = $latenciesMs[count($latenciesMs) - 1];
-$peakMb = memory_get_peak_usage(true) / (1024 * 1024);
+$peakMb = $peakBytes / (1024 * 1024);
+$avgChunkQueries = $allChunkQueries !== [] ? array_sum($allChunkQueries) / count($allChunkQueries) : 0.0;
+$budgetVerdict = $wallSec <= 300.0 ? 'PASS' : 'FAIL';
 
-$summary[] = sprintf('BATCH count=%d chunk_size=%d chunks=%d concurrency=%d', $count, $chunkSize, count($chunkFiles), $concurrency);
+$summary[] = sprintf(
+    'BATCH count=%d chunk_size=%d chunks=%d workers=%d concurrency_per_worker=%d effective_concurrency=%d',
+    $count,
+    $chunkSize,
+    count($chunkFiles),
+    $workers,
+    $concurrencyPerWorker,
+    $effectiveConcurrency,
+);
+$summary[] = sprintf(
+    'BATCH prepare_s=%.3f prepare_queries=%d chunk_queries_avg=%.2f provide_sum_s=%.3f',
+    $prepareNs / 1e9,
+    $prepareQueries,
+    $avgChunkQueries,
+    $provideSumNs / 1e9,
+);
+$summary[] = sprintf(
+    'BATCH compose_sum_s=%.3f compose_worker_max_s=%.3f render_sum_s=%.3f render_worker_max_s=%.3f chunk_merge_sum_s=%.3f chunk_merge_worker_max_s=%.3f final_merge_s=%.3f',
+    $composeSumNs / 1e9,
+    $composeMaxNs / 1e9,
+    $renderSumNs / 1e9,
+    $renderMaxNs / 1e9,
+    $chunkMergeSumNs / 1e9,
+    $chunkMergeMaxNs / 1e9,
+    $finalMergeNs / 1e9,
+);
 $summary[] = sprintf('BATCH single_p50_ms=%.2f single_p95_ms=%.2f single_max_ms=%.2f', $p50, $p95, $max);
-$summary[] = sprintf('BATCH render_s=%.3f merge_s=%.3f total_s=%.3f output_bytes=%d output_mb=%.2f peak_mb=%.2f', $renderNs / 1e9, $mergeNs / 1e9, $totalSec, $finalBytes, $finalBytes / (1024 * 1024), $peakMb);
+$summary[] = sprintf(
+    'BATCH wall_s=%.3f output_bytes=%d output_mb=%.2f peak_mb=%.2f budget_300s=%s',
+    $wallSec,
+    $finalBytes,
+    $finalBytes / (1024 * 1024),
+    $peakMb,
+    $budgetVerdict,
+);
 
 file_put_contents($outDir.'/summary.txt', implode("\n", $summary)."\n");
 echo implode("\n", $summary)."\n";

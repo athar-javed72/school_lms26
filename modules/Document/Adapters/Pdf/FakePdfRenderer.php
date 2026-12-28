@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\Document\Adapters\Pdf;
 
 use InvalidArgumentException;
-use Modules\Document\Contracts\PdfRenderer;
+use Modules\Document\Contracts\ConcurrentPdfRenderer;
 use Modules\Document\Data\PdfOptions;
 
-final class FakePdfRenderer implements PdfRenderer
+final class FakePdfRenderer implements ConcurrentPdfRenderer
 {
     public const DEFAULT_PDF_BYTES = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
 
@@ -30,6 +30,23 @@ final class FakePdfRenderer implements PdfRenderer
         ];
 
         return $this->fixedBytes;
+    }
+
+    /**
+     * @param  list<array{html: string, options: PdfOptions}>  $items
+     * @return list<array{pdf: string, duration_ms: float}>
+     */
+    public function renderManyConcurrent(array $items, int $concurrency = 4): array
+    {
+        $results = [];
+        foreach ($items as $item) {
+            $results[] = [
+                'pdf' => $this->render($item['html'], $item['options']),
+                'duration_ms' => 0.0,
+            ];
+        }
+
+        return $results;
     }
 
     /**

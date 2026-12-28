@@ -12,7 +12,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Pool;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use InvalidArgumentException;
-use Modules\Document\Contracts\PdfRenderer;
+use Modules\Document\Contracts\ConcurrentPdfRenderer;
 use Modules\Document\Data\PdfOptions;
 use Modules\Document\Enums\PdfPaperPreset;
 use Modules\Document\Exceptions\RemotePdfAssetForbidden;
@@ -22,9 +22,11 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
 
-final class GotenbergPdfRenderer implements PdfRenderer
+final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
 {
     private readonly string $baseUrl;
+
+    private ?Client $poolClient = null;
 
     /**
      * @param  array<string, array{width: float, height: float, landscape: bool, margin_mm?: float}>  $presets
@@ -153,7 +155,7 @@ final class GotenbergPdfRenderer implements PdfRenderer
             $requests[$index] = $this->buildPdfRequest($item['html'], $item['options']);
         }
 
-        $client = new Client([
+        $client = $this->poolClient ??= new Client([
             'connect_timeout' => $this->connectTimeout,
             'timeout' => $this->requestTimeout,
             'http_errors' => false,
@@ -252,35 +254,45 @@ final class GotenbergPdfRenderer implements PdfRenderer
     {
         $this->assertNoRemoteUrls($html);
 
-        // Inline local <link rel="stylesheet" href="..."> tags.
-        $html = (string) preg_replace_callback(
-            '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*\/?>/i',
-            function (array $matches): string {
-                $css = $this->readLocalAsset($matches[1]);
+        $modified = false;
 
-                return "<style>\n".$css."\n</style>";
-            },
-            $html,
-        );
+        // Inline local <link rel="stylesheet" href="..."> tags when present.
+        if (stripos($html, '<link') !== false) {
+            $html = (string) preg_replace_callback(
+                '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*\/?>/i',
+                function (array $matches) use (&$modified): string {
+                    $modified = true;
+                    $css = $this->readLocalAsset($matches[1]);
+
+                    return "<style>\n".$css."\n</style>";
+                },
+                $html,
+            );
+        }
 
         // Inline local <img ... src="..."> tags when not already data: URIs.
-        $html = (string) preg_replace_callback(
-            '/(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'][^>]*>)/i',
-            function (array $matches): string {
-                $src = trim($matches[2]);
-                if (str_starts_with(strtolower($src), 'data:')) {
-                    return $matches[0];
-                }
+        if (stripos($html, '<img') !== false) {
+            $html = (string) preg_replace_callback(
+                '/(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'][^>]*>)/i',
+                function (array $matches) use (&$modified): string {
+                    $src = trim($matches[2]);
+                    if (str_starts_with(strtolower($src), 'data:')) {
+                        return $matches[0];
+                    }
 
-                $bytes = $this->readLocalAsset($src);
-                $mime = $this->detectImageMime($src, $bytes);
+                    $modified = true;
+                    $bytes = $this->readLocalAsset($src);
+                    $mime = $this->detectImageMime($src, $bytes);
 
-                return $matches[1].'data:'.$mime.';base64,'.base64_encode($bytes).$matches[3];
-            },
-            $html,
-        );
+                    return $matches[1].'data:'.$mime.';base64,'.base64_encode($bytes).$matches[3];
+                },
+                $html,
+            );
+        }
 
-        $this->assertNoRemoteUrls($html);
+        if ($modified) {
+            $this->assertNoRemoteUrls($html);
+        }
 
         return $html;
     }

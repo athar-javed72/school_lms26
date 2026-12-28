@@ -12,6 +12,9 @@ use BaconQrCode\Writer;
 
 final class QrCodeGenerator
 {
+    /** @var array<int, Writer> */
+    private array $writers = [];
+
     /**
      * Generate a self-contained SVG data URI for inline embedding in PDFs (no remote fetches).
      */
@@ -24,12 +27,11 @@ final class QrCodeGenerator
 
     public function svg(string $payload, int $size = 120): string
     {
-        $renderer = new ImageRenderer(
-            new RendererStyle(max(48, $size), 1),
+        $resolvedSize = max(48, $size);
+        $writer = $this->writers[$resolvedSize] ??= new Writer(new ImageRenderer(
+            new RendererStyle($resolvedSize, 1),
             new SvgImageBackEnd,
-        );
-
-        $writer = new Writer($renderer);
+        ));
 
         return $writer->writeString($payload, 'UTF-8', ErrorCorrectionLevel::M());
     }

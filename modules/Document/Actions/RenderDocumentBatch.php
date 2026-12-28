@@ -6,6 +6,7 @@ namespace Modules\Document\Actions;
 
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Modules\Core\Enums\BulkOperationStatus;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Tenancy\Tenancy;
@@ -13,16 +14,25 @@ use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Jobs\MergeBatchPdf;
 use Modules\Document\Jobs\RenderDocumentChunk;
 use Modules\Document\Models\DocumentTemplate;
+use Modules\Document\Services\DocumentComposer;
 use Modules\Document\Services\DocumentTemplateResolver;
 use Modules\Document\Services\DocumentTypeRegistry;
 use Modules\Identity\Models\User;
 
 final class RenderDocumentBatch
 {
+    public const CONTEXT_CACHE_TTL_SECONDS = 3600;
+
     public function __construct(
         private readonly DocumentTypeRegistry $typeRegistry,
         private readonly DocumentTemplateResolver $templateResolver,
+        private readonly DocumentComposer $composer,
     ) {}
+
+    public static function contextCacheKey(int $organizationId, int $operationId): string
+    {
+        return "org:{$organizationId}:document:batch-ctx:{$operationId}:v1";
+    }
 
     /**
      * Queue chunked batch rendering (50 subjects per chunk) on the `documents` queue
@@ -98,6 +108,21 @@ final class RenderDocumentBatch
 
             return $operation;
         }
+
+        $renderContext = $this->composer->prepareContext(
+            documentTypeKey: $type->key(),
+            template: $resolvedTemplate,
+            localeMode: $localeMode,
+            printedByName: $actor->name,
+            institutionId: $institutionId,
+            branchId: $resolvedBranchId,
+            options: $options,
+        );
+        Cache::put(
+            self::contextCacheKey($organizationId, (int) $operation->id),
+            $renderContext->toArray(),
+            self::CONTEXT_CACHE_TTL_SECONDS,
+        );
 
         $jobs = [];
         foreach ($chunks as $chunkIndex => $chunkSubjects) {

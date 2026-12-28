@@ -4,12 +4,53 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Document;
 
-use Modules\Document\Contracts\DocumentDataProvider;
+use Modules\Document\Contracts\BatchDocumentDataProvider;
 use Modules\Document\Data\DocumentData;
+use Modules\Identity\Models\User;
 use RuntimeException;
 
-final class TestCertificateDataProvider implements DocumentDataProvider
+final class TestCertificateDataProvider implements BatchDocumentDataProvider
 {
+    /**
+     * @param  list<mixed>  $subjects
+     * @param  array<string, mixed>  $options
+     * @return array<int, DocumentData>
+     */
+    public function provideMany(array $subjects, array $options = []): array
+    {
+        $userIds = [];
+        foreach ($subjects as $subject) {
+            if (is_int($subject)) {
+                $userIds[] = $subject;
+            }
+        }
+
+        $users = $userIds !== []
+            ? User::query()->whereIn('id', array_values(array_unique($userIds)))->get()->keyBy('id')
+            : collect();
+
+        $results = [];
+        foreach ($subjects as $index => $subject) {
+            if (is_int($subject)) {
+                $user = $users->get($subject);
+                if ($user === null) {
+                    continue;
+                }
+                $results[$index] = $this->provide($user, $options);
+
+                continue;
+            }
+
+            if (is_array($subject) && ($subject['should_fail'] ?? false) === true) {
+                continue;
+            }
+
+            $results[$index] = $this->provide($subject, $options);
+        }
+
+        return $results;
+    }
+
     /**
      * @param  array<string, mixed>  $options
      */

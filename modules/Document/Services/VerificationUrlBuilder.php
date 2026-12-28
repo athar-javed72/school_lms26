@@ -16,6 +16,11 @@ final class VerificationUrlBuilder
 
     public function build(string $verificationCode, ?int $organizationId = null): string
     {
+        return $this->baseUrl($organizationId).'/'.$verificationCode;
+    }
+
+    public function baseUrl(?int $organizationId = null): string
+    {
         $prefix = '/'.trim((string) config('document.verify_path_prefix', '/verify'), '/');
         $orgId = $organizationId ?? Tenancy::current()->organizationId;
 
@@ -36,12 +41,12 @@ final class VerificationUrlBuilder
         if ($host === null) {
             $base = rtrim((string) config('app.url', 'https://darsora.app'), '/');
 
-            return "{$base}{$prefix}/{$verificationCode}";
+            return "{$base}{$prefix}";
         }
 
         $scheme = parse_url((string) config('app.url', 'https://darsora.app'), PHP_URL_SCHEME);
         $resolvedScheme = is_string($scheme) && in_array($scheme, ['http', 'https'], true) ? $scheme : 'https';
 
-        return "{$resolvedScheme}://{$host}{$prefix}/{$verificationCode}";
+        return "{$resolvedScheme}://{$host}{$prefix}";
     }
 }

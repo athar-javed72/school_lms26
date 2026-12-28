@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Exceptions\DomainRuleViolation;
@@ -128,10 +129,40 @@ it('composes branding, logo, tenant accent colour, and locale modes in DocumentC
             ->toContain('SMPL23456789')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('pageNumber')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('totalPages')
+            ->and($bilingual->pdfOptions->footerHtml)->toContain('<bdi dir="ltr"')
             ->and($english->html)->toContain('Certificate of Merit')
             ->not->toContain('سند امتیاز')
             ->and($urdu->html)->toContain('سند امتیاز')
-            ->not->toContain('Certificate of Merit');
+            ->not->toContain('Certificate of Merit')
+            ->and($urdu->pdfOptions->footerHtml)->toContain('dir="rtl" lang="ur"')
+            ->and($urdu->pdfOptions->footerHtml)->toContain('صفحہ <bdi dir="ltr" class="num"><span class="pageNumber"></span></bdi> از <bdi dir="ltr" class="num"><span class="totalPages"></span></bdi>')
+            ->and($urdu->pdfOptions->footerHtml)->not->toContain('دسمبر');
+
+        // Cached DocumentRenderContext composes documents with zero DB queries.
+        $context = $composer->prepareContext(
+            documentTypeKey: 'test_certificate',
+            template: $template,
+            localeMode: DocumentLocaleMode::Bilingual,
+            printedByName: $actor->name,
+            institutionId: $institution->id,
+        );
+        $sampleData = app(DocumentTypeRegistry::class)->resolveProvider($type)->sample();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $zeroQueryDoc = $composer->composeWithContext(
+            context: $context,
+            data: $sampleData,
+            serialNo: 'TC-ZERO-2026-0001',
+            verificationCode: 'ZERO23456789',
+        );
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        expect($queries)->toHaveCount(0)
+            ->and($zeroQueryDoc->html)->toContain('TC-ZERO-2026-0001')
+            ->and($zeroQueryDoc->html)->toContain('ZERO23456789')
+            ->and($zeroQueryDoc->html)->toContain('<bdi dir="ltr"');
     });
 });
 
