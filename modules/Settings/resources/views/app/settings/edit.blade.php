@@ -29,6 +29,30 @@
                                     </option>
                                 @endforeach
                             </select>
+                        @elseif ($definition->type->value === 'json')
+                            @php
+                                $jsonDefault = is_array($resolved->value)
+                                    ? json_encode($resolved->value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+                                    : (string) $resolved->value;
+                                $jsonValue = old('settings.'.$definition->key, $jsonDefault);
+                                if (is_array($jsonValue)) {
+                                    $jsonValue = json_encode($jsonValue, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+                                }
+                            @endphp
+                            <textarea
+                                id="setting-{{ str_replace('.', '-', $definition->key) }}"
+                                name="{{ $input }}"
+                                rows="12"
+                                dir="ltr"
+                                class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-xs text-ink"
+                            >{{ (string) $jsonValue }}</textarea>
+                        @elseif ($definition->type->value === 'string')
+                            <x-ui.input
+                                :id="'setting-'.str_replace('.', '-', $definition->key)"
+                                :name="$input"
+                                :value="old('settings.'.$definition->key, $resolved->value)"
+                                type="text"
+                            />
                         @else
                             <x-ui.input
                                 :id="'setting-'.str_replace('.', '-', $definition->key)"

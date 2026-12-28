@@ -33,6 +33,7 @@ return [
         'branding' => 'برانڈنگ',
         'notification' => 'اطلاعات',
         'document' => 'دستاویزات',
+        'academic' => 'تعلیمی',
     ],
     'types' => [
         'bool' => 'ہاں یا نہیں',

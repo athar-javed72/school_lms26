@@ -89,6 +89,8 @@ return [
 
     'statuses' => [
         'draft' => 'مسودہ',
+        'planning' => 'منصوبہ بندی',
+        'closing' => 'اختتام پذیر',
         'pending' => 'زیر التواء',
         'submitted' => 'جمع شدہ',
         'issued' => 'جاری شدہ',
