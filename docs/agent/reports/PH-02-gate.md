@@ -41,5 +41,6 @@ Source: `coverage-php-8.4.xml` evaluated by `deploy/scripts/check-coverage.php` 
 
 ## Sign-off
 - **Prepared by:** Implementation agent (P02.4 completion)
-- **Product owner decision:** `[ ] Approved to proceed to PH-03`  |  `[ ] Changes requested`
-- **Signature / Date:** ____________________________
+- **Product owner decision:** `[x] Approved to proceed to PH-03` (conditional pass)
+- **Conditions:** Staging items of G-1 (including the real SMS sandbox), G-4, G-8 and G-10 pending P00.5b under EX-13 (DEC-326). All other checks PASS.
+- **Signature / Date:** Athar Javed, 28 Dec 2026
