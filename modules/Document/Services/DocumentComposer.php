@@ -18,6 +18,7 @@ use Modules\Document\Data\PdfOptions;
 use Modules\Document\Data\TemplateBrandingData;
 use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Enums\DocumentOrientation;
+use Modules\Document\Enums\PdfPaperPreset;
 use Modules\Document\Models\DocumentTemplate;
 use Modules\Document\Models\IssuedDocument;
 use Modules\Identity\Models\User;
@@ -140,8 +141,9 @@ final class DocumentComposer
     ): ComposedDocument {
         $type = $this->typeRegistry->get($context->documentTypeKey);
         $printedTimestamp = ($printedAtUtc ?? now('UTC')->toImmutable())->setTimezone($context->timezone);
-        // Format date/time in D09 9.21 LTR order (j M Y, g:i A) so <bdi dir="ltr"> never reorders digits in Urdu mode.
-        $formattedPrintedAt = Formatting::date($printedTimestamp, 'datetime', $context->timezone, 'en');
+        $isUrdu = $context->localeMode === DocumentLocaleMode::Ur;
+        $dateLocale = $isUrdu ? 'ur' : 'en';
+        $formattedPrintedAt = Formatting::date($printedTimestamp, 'datetime', $context->timezone, $dateLocale);
         $resolvedPrintedBy = $printedByName ?? $context->printedByName;
 
         $qrDataUri = null;
@@ -180,17 +182,31 @@ final class DocumentComposer
 
         $html = $this->injectBrandHeaderStyle($html, $context->branding->headerBandColor);
 
+        $defaultMargin = $context->paperPreset->defaultMarginMm();
+        $showPrintedBy = (bool) ($context->options['footer']['show_printed_by'] ?? true);
+        $showPrintedAt = (bool) ($context->options['footer']['show_printed_at'] ?? true);
+
         $footerHtml = $this->buildRunningFooterHtml(
             printedBy: $resolvedPrintedBy,
             printedAt: $formattedPrintedAt,
             serialNo: $serialNo,
             verificationCode: $verificationCode,
             localeMode: $context->localeMode,
-            showPrintedBy: (bool) ($context->options['footer']['show_printed_by'] ?? true),
-            showPrintedAt: (bool) ($context->options['footer']['show_printed_at'] ?? true),
+            showPrintedBy: $showPrintedBy,
+            showPrintedAt: $showPrintedAt,
+            marginMm: $defaultMargin,
+        );
+        $inlineFooterHtml = $this->buildFooterInnerHtml(
+            printedBy: $resolvedPrintedBy,
+            printedAt: $formattedPrintedAt,
+            serialNo: $serialNo,
+            verificationCode: $verificationCode,
+            localeMode: $context->localeMode,
+            showPrintedBy: $showPrintedBy,
+            showPrintedAt: $showPrintedAt,
+            staticSinglePage: true,
         );
 
-        $defaultMargin = $context->paperPreset->defaultMarginMm();
         $pdfOptions = new PdfOptions(
             paperPreset: $context->paperPreset,
             marginTopMm: $defaultMargin,
@@ -215,7 +231,70 @@ final class DocumentComposer
             branding: $context->branding,
             data: $data,
             options: $context->options,
+            inlineFooterHtml: $inlineFooterHtml,
         );
+    }
+
+    /**
+     * Combine multiple composed documents into a single HTML payload with one shared head,
+     * per-section lang/dir and page breaks, and an inline bottom footer ("Page 1 of 1" / "صفحہ 1 از 1")
+     * so Chromium converts the entire chunk in one request without a running footer.
+     *
+     * @param  list<ComposedDocument>  $documents
+     * @return array{html: string, options: PdfOptions}
+     */
+    public function composeChunk(DocumentRenderContext $context, array $documents): array
+    {
+        $defaultMargin = $context->paperPreset->defaultMarginMm();
+        $isLandscape = $context->orientation === DocumentOrientation::Landscape;
+        $minHeightMm = $this->printableHeightMm(
+            $context->paperPreset,
+            $isLandscape,
+            $defaultMargin,
+            $defaultMargin,
+        );
+
+        $headInner = $this->extractHeadInner($documents[0]->html ?? '', $context->inlineCss);
+        $chunkCss = $this->buildChunkLayoutCss($minHeightMm);
+
+        $sections = [];
+        foreach ($documents as $index => $doc) {
+            [$lang, $dir] = $this->extractHtmlLangDir($doc->html, $doc->localeMode);
+            $bodyInner = $this->extractBodyInner($doc->html);
+            $footerLang = $doc->localeMode === DocumentLocaleMode::Ur ? 'ur' : 'en';
+            $footerDir = $doc->localeMode === DocumentLocaleMode::Ur ? 'rtl' : 'ltr';
+            $footerInner = $doc->inlineFooterHtml ?? '';
+
+            $sections[] = '<section class="doc-chunk-section" data-doc-chunk-item="'.$index
+                .'" lang="'.e($lang).'" dir="'.e($dir).'">'
+                .'<div class="doc-chunk-body">'.$bodyInner.'</div>'
+                .'<div class="doc-chunk-footer" lang="'.$footerLang.'" dir="'.$footerDir.'">'.$footerInner.'</div>'
+                .'</section>';
+        }
+
+        $rootLang = $context->localeMode->htmlLang();
+        $rootDir = $context->localeMode->htmlDir();
+
+        $html = '<!DOCTYPE html><html lang="'.$rootLang.'" dir="'.$rootDir.'">'
+            .'<head>'.$headInner.'<style>'.$chunkCss.'</style></head>'
+            .'<body>'.implode("\n", $sections).'</body></html>';
+
+        $pdfOptions = new PdfOptions(
+            paperPreset: $context->paperPreset,
+            marginTopMm: $defaultMargin,
+            marginBottomMm: $defaultMargin,
+            marginLeftMm: $defaultMargin,
+            marginRightMm: $defaultMargin,
+            printBackground: true,
+            headerHtml: null,
+            footerHtml: null,
+            landscape: $isLandscape,
+        );
+
+        return [
+            'html' => $html,
+            'options' => $pdfOptions,
+        ];
     }
 
     /**
@@ -515,6 +594,41 @@ final class DocumentComposer
         DocumentLocaleMode $localeMode,
         bool $showPrintedBy,
         bool $showPrintedAt,
+        float $marginMm = 12.0,
+    ): string {
+        $isUrdu = $localeMode === DocumentLocaleMode::Ur;
+        $dir = $isUrdu ? 'rtl' : 'ltr';
+        $lang = $isUrdu ? 'ur' : 'en';
+        $margin = rtrim(rtrim(number_format($marginMm, 2, '.', ''), '0'), '.').'mm';
+        $inner = $this->buildFooterInnerHtml(
+            printedBy: $printedBy,
+            printedAt: $printedAt,
+            serialNo: $serialNo,
+            verificationCode: $verificationCode,
+            localeMode: $localeMode,
+            showPrintedBy: $showPrintedBy,
+            showPrintedAt: $showPrintedAt,
+            staticSinglePage: false,
+        );
+
+        return '<!DOCTYPE html><html lang="'.$lang.'" dir="'.$dir.'"><head><meta charset="utf-8"><style>'
+            .'body{margin:0;padding:0 '.$margin.' 2mm '.$margin.';font-family:"Noto Sans","Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;font-size:7pt;line-height:1.45;color:#5B626C;width:100%;box-sizing:border-box;}'
+            .':lang(ur){font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;}'
+            .'.num{font-family:"Noto Sans",sans-serif;font-size:7pt;line-height:1.4;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}'
+            .'.date-ur{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;font-variant-numeric:tabular-nums;direction:rtl;unicode-bidi:isolate;white-space:nowrap;}'
+            .'.rf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADFE5;padding-top:3px;width:100%;gap:8px;}'
+            .'</style></head><body>'.$inner.'</body></html>';
+    }
+
+    private function buildFooterInnerHtml(
+        string $printedBy,
+        string $printedAt,
+        ?string $serialNo,
+        ?string $verificationCode,
+        DocumentLocaleMode $localeMode,
+        bool $showPrintedBy,
+        bool $showPrintedAt,
+        bool $staticSinglePage,
     ): string {
         $isUrdu = $localeMode === DocumentLocaleMode::Ur;
         $parts = [];
@@ -526,7 +640,7 @@ final class DocumentComposer
         }
         if ($showPrintedAt) {
             $parts[] = $isUrdu
-                ? 'وقتِ اشاعت: <bdi dir="ltr" class="num">'.e($printedAt).'</bdi>'
+                ? 'وقتِ اشاعت: <bdi dir="rtl" class="date-ur">'.e($printedAt).'</bdi>'
                 : '<bdi dir="ltr" class="num">'.e($printedAt).'</bdi>';
         }
         if ($serialNo !== null && $serialNo !== '') {
@@ -541,18 +655,113 @@ final class DocumentComposer
         }
 
         $meta = implode(' | ', $parts);
+        $pageNumberHtml = $staticSinglePage ? '1' : '<span class="pageNumber"></span>';
+        $totalPagesHtml = $staticSinglePage ? '1' : '<span class="totalPages"></span>';
         $pageLabel = $isUrdu
-            ? '<span lang="ur" dir="rtl">صفحہ <bdi dir="ltr" class="num"><span class="pageNumber"></span></bdi> از <bdi dir="ltr" class="num"><span class="totalPages"></span></bdi></span>'
-            : '<bdi dir="ltr" class="num">Page <span class="pageNumber"></span> of <span class="totalPages"></span></bdi>';
+            ? '<span lang="ur" dir="rtl">صفحہ <bdi dir="ltr" class="num">'.$pageNumberHtml.'</bdi> از <bdi dir="ltr" class="num">'.$totalPagesHtml.'</bdi></span>'
+            : '<bdi dir="ltr" class="num">Page '.$pageNumberHtml.' of '.$totalPagesHtml.'</bdi>';
 
         $dir = $isUrdu ? 'rtl' : 'ltr';
         $lang = $isUrdu ? 'ur' : 'en';
 
-        return '<!DOCTYPE html><html lang="'.$lang.'" dir="'.$dir.'"><head><meta charset="utf-8"><style>'
-            .'body{margin:0;padding:0 12mm 2mm 12mm;font-family:"Noto Sans","Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;font-size:7pt;line-height:1.45;color:#5B626C;width:100%;box-sizing:border-box;}'
-            .':lang(ur){font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;}'
-            .'.num{font-family:"Noto Sans",sans-serif;font-size:7pt;line-height:1.4;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}'
-            .'.rf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADFE5;padding-top:3px;width:100%;gap:8px;}'
-            .'</style></head><body><div class="rf" dir="'.$dir.'" lang="'.$lang.'"><span>'.$meta.'</span>'.$pageLabel.'</div></body></html>';
+        return '<div class="rf" dir="'.$dir.'" lang="'.$lang.'"><span>'.$meta.'</span>'.$pageLabel.'</div>';
+    }
+
+    private function buildChunkLayoutCss(float $minHeightMm): string
+    {
+        $minHeight = rtrim(rtrim(number_format($minHeightMm, 2, '.', ''), '0'), '.').'mm';
+
+        return '.doc-chunk-section{display:flex;flex-direction:column;min-height:'.$minHeight.';break-after:page;page-break-after:always;}'
+            .'.doc-chunk-section:last-child{break-after:auto;page-break-after:auto;}'
+            .'.doc-chunk-body{flex:1 0 auto;}'
+            .'.doc-chunk-footer{margin-top:auto;flex-shrink:0;padding-top:2mm;font-family:"Noto Sans","Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;font-size:7pt;line-height:1.45;color:#5B626C;width:100%;box-sizing:border-box;}'
+            .'.doc-chunk-footer[lang="ur"],.doc-chunk-footer :lang(ur){font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;}'
+            .'.doc-chunk-footer .num{font-family:"Noto Sans",sans-serif;font-size:7pt;line-height:1.4;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}'
+            .'.doc-chunk-footer .date-ur{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans",sans-serif;font-size:7.5pt;line-height:1.9;font-variant-numeric:tabular-nums;direction:rtl;unicode-bidi:isolate;white-space:nowrap;}'
+            .'.doc-chunk-footer .rf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADFE5;padding-top:3px;width:100%;gap:8px;}';
+    }
+
+    private function printableHeightMm(
+        PdfPaperPreset $preset,
+        bool $isLandscape,
+        float $marginTopMm,
+        float $marginBottomMm,
+    ): float {
+        /** @var array<string, array{width?: float|int, height?: float|int}> $presets */
+        $presets = config('pdf.presets', []);
+        $configured = $presets[$preset->value] ?? null;
+
+        [$widthIn, $heightIn] = match (true) {
+            is_array($configured) && isset($configured['width'], $configured['height']) => [
+                (float) $configured['width'],
+                (float) $configured['height'],
+            ],
+            $preset === PdfPaperPreset::Legal => [8.5, 14.0],
+            $preset === PdfPaperPreset::A5 => [5.83, 8.27],
+            default => [8.27, 11.69],
+        };
+
+        $pageHeightIn = $isLandscape ? $widthIn : $heightIn;
+        $printableMm = ($pageHeightIn * 25.4) - $marginTopMm - $marginBottomMm;
+
+        // Floor to whole mm so sub-pixel Chromium rounding never pushes a 1-page section onto a second page.
+        return max(1.0, floor($printableMm));
+    }
+
+    private function extractHeadInner(string $html, string $fallbackCss): string
+    {
+        $headStart = stripos($html, '<head');
+        if ($headStart !== false) {
+            $headOpenEnd = strpos($html, '>', $headStart);
+            $headEnd = strripos($html, '</head>');
+            if ($headOpenEnd !== false && $headEnd !== false && $headEnd > $headOpenEnd) {
+                return substr($html, $headOpenEnd + 1, $headEnd - $headOpenEnd - 1);
+            }
+        }
+
+        return '<meta charset="utf-8"><style>'.$fallbackCss.'</style>';
+    }
+
+    private function extractBodyInner(string $html): string
+    {
+        $bodyStart = stripos($html, '<body');
+        if ($bodyStart !== false) {
+            $bodyOpenEnd = strpos($html, '>', $bodyStart);
+            $bodyEnd = strripos($html, '</body>');
+            if ($bodyOpenEnd !== false && $bodyEnd !== false && $bodyEnd > $bodyOpenEnd) {
+                return substr($html, $bodyOpenEnd + 1, $bodyEnd - $bodyOpenEnd - 1);
+            }
+        }
+
+        return $html;
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function extractHtmlLangDir(string $html, DocumentLocaleMode $fallbackMode): array
+    {
+        $lang = $fallbackMode->htmlLang();
+        $dir = $fallbackMode->htmlDir();
+
+        $htmlStart = stripos($html, '<html');
+        if ($htmlStart === false) {
+            return [$lang, $dir];
+        }
+
+        $htmlEnd = strpos($html, '>', $htmlStart);
+        if ($htmlEnd === false) {
+            return [$lang, $dir];
+        }
+
+        $openTag = substr($html, $htmlStart, $htmlEnd - $htmlStart + 1);
+        if (preg_match('/\blang=["\']([^"\']+)["\']/i', $openTag, $langMatch) === 1) {
+            $lang = $langMatch[1];
+        }
+        if (preg_match('/\bdir=["\']([^"\']+)["\']/i', $openTag, $dirMatch) === 1) {
+            $dir = $dirMatch[1];
+        }
+
+        return [$lang, $dir];
     }
 }

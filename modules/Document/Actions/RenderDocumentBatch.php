@@ -8,6 +8,7 @@ use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Modules\Core\Enums\BulkOperationStatus;
+use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Tenancy\Tenancy;
 use Modules\Document\Enums\DocumentLocaleMode;
@@ -56,6 +57,14 @@ final class RenderDocumentBatch
         $context = Tenancy::current();
         $organizationId = $context->requireOrganization();
         $type = $this->typeRegistry->get($documentTypeKey);
+        if ($type->issuable()) {
+            throw new DomainRuleViolation(
+                errorCode: 'document.type_is_issuable',
+                translationKey: 'document::errors.type_is_issuable',
+                context: ['type' => $documentTypeKey],
+            );
+        }
+
         $resolvedBranchId = $branchId ?? $context->activeBranchId;
         $resolvedTemplate = $template ?? $this->templateResolver->resolve($type, $institutionId);
 

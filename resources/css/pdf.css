@@ -35,6 +35,14 @@ body {
   white-space: nowrap;
 }
 
+.date-ur {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

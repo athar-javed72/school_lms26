@@ -7,6 +7,7 @@ namespace Modules\Document\Actions;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
+use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Models\StoredFile;
 use Modules\Document\Contracts\PdfRenderer;
 use Modules\Document\Enums\DocumentLocaleMode;
@@ -47,6 +48,14 @@ final class RenderDocument
         array $options = [],
     ): array {
         $type = $this->typeRegistry->get($documentTypeKey);
+        if ($type->issuable()) {
+            throw new DomainRuleViolation(
+                errorCode: 'document.type_is_issuable',
+                translationKey: 'document::errors.type_is_issuable',
+                context: ['type' => $documentTypeKey],
+            );
+        }
+
         $provider = $this->typeRegistry->resolveProvider($type);
         $data = $provider->provide($subject, $options);
 

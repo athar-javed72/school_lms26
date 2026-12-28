@@ -118,11 +118,15 @@ final class MergeBatchPdf implements ShouldQueue
         $composeMsSum = 0.0;
         $renderMsSum = 0.0;
         $chunkMergeMsSum = 0.0;
+        $fallbackChunkCount = 0;
         foreach ($chunks as $chunkMeta) {
             $provideMsSum += is_numeric($chunkMeta['provide_ms'] ?? null) ? (float) $chunkMeta['provide_ms'] : 0.0;
             $composeMsSum += is_numeric($chunkMeta['compose_ms'] ?? null) ? (float) $chunkMeta['compose_ms'] : 0.0;
             $renderMsSum += is_numeric($chunkMeta['render_ms'] ?? null) ? (float) $chunkMeta['render_ms'] : 0.0;
             $chunkMergeMsSum += is_numeric($chunkMeta['merge_ms'] ?? null) ? (float) $chunkMeta['merge_ms'] : 0.0;
+            if (! empty($chunkMeta['used_per_document_fallback'])) {
+                $fallbackChunkCount++;
+            }
         }
 
         $now = now('UTC');
@@ -140,6 +144,7 @@ final class MergeBatchPdf implements ShouldQueue
         $finalSummary = [
             'chunks' => array_values($chunks),
             'chunk_count' => count($chunks),
+            'fallback_chunk_count' => $fallbackChunkCount,
             'failed_subjects' => is_array($summary['failed_subjects'] ?? null) ? array_values($summary['failed_subjects']) : [],
             'prerendered' => true,
             'retention_months' => $retentionMonths,

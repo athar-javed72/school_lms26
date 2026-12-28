@@ -23,10 +23,13 @@
                 <span>
                     @if ($localeMode === \Modules\Document\Enums\DocumentLocaleMode::Ur)
                         <span lang="ur" dir="rtl">تاریخ:</span>
+                        @if (! empty($data->fields['issued_date']))
+                            <bdi dir="rtl" class="date-ur">{{ \Modules\Core\Services\Formatting::date($data->fields['issued_date'], 'date', null, 'ur') }}</bdi>
+                        @endif
                     @else
                         <span>Date:</span>
+                        <bdi dir="ltr" class="numeric tabular-nums">{{ $data->fields['issued_date'] ?? '' }}</bdi>
                     @endif
-                    <bdi dir="ltr" class="numeric tabular-nums">{{ $data->fields['issued_date'] ?? '' }}</bdi>
                 </span>
             </div>
         @endif

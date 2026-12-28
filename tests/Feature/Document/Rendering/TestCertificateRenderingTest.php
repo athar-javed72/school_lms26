@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Modules\Core\Services\Formatting;
 use Modules\Document\Actions\IssueDocument;
 use Modules\Document\Actions\ReissueDocument;
 use Modules\Document\Actions\RevokeDocument;
+use Modules\Document\Data\DocumentData;
 use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Enums\IssuedDocumentStatus;
 use Modules\Document\Models\IssuedDocument;
+use Modules\Document\Services\DocumentComposer;
 use Modules\Document\Services\DocumentPdfStorage;
+use Modules\Document\Support\PdfPageCounter;
 use Modules\Identity\Models\User;
 use Symfony\Component\Process\Process;
 use Tests\Support\ActsAsRole;
@@ -22,14 +26,17 @@ use Tests\Support\TwoTenantFixture;
 uses(RefreshDatabase::class);
 uses()->group('gotenberg');
 
-function extractCertificatePdfText(string $pdfBytes): string
+function extractCertificatePdfText(string $pdfBytes, ?int $page = null): string
 {
     $tmp = tempnam(sys_get_temp_dir(), 'darsora_cert_');
     expect($tmp)->not->toBeFalse();
     file_put_contents($tmp, $pdfBytes);
 
     try {
-        $process = new Process(['pdftotext', $tmp, '-']);
+        $command = $page !== null
+            ? ['pdftotext', '-f', (string) $page, '-l', (string) $page, $tmp, '-']
+            : ['pdftotext', $tmp, '-'];
+        $process = new Process($command);
         $process->run();
         expect($process->isSuccessful())->toBeTrue('pdftotext failed: '.$process->getErrorOutput());
 
@@ -60,20 +67,29 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     ));
 
     $pdfBytes = inBranch($org, $branch, static fn (): string => app(DocumentPdfStorage::class)->readBytes($issued->storedFile));
-    expect(str_starts_with($pdfBytes, '%PDF-'))->toBeTrue();
+    expect(str_starts_with($pdfBytes, '%PDF-'))->toBeTrue()
+        ->and(PdfPageCounter::count($pdfBytes))->toBe(1);
 
     $rawText = extractCertificatePdfText($pdfBytes);
     $normalized = PdfTextNormalizer::normalize($rawText);
 
-    $expectedPrintedAt = $issued->issued_at->setTimezone('Asia/Karachi')->format('j M Y, g:i A');
+    $expectedPrintedAt = Formatting::date(
+        $issued->issued_at->setTimezone('Asia/Karachi'),
+        'datetime',
+        'Asia/Karachi',
+        $mode === DocumentLocaleMode::Ur ? 'ur' : 'en',
+    );
+    $expectedPrintedBy = PdfTextNormalizer::normalize($principal->name);
 
     expect($normalized)->toContain(PdfTextNormalizer::normalize($issued->serial_no))
         ->and($normalized)->toContain(PdfTextNormalizer::normalize($issued->verification_code))
-        ->and($normalized)->toContain(PdfTextNormalizer::normalize($expectedPrintedAt));
+        ->and(substr_count($normalized, PdfTextNormalizer::normalize($expectedPrintedAt)))->toBe(1)
+        ->and(substr_count($normalized, $expectedPrintedBy))->toBe(1);
 
     if ($mode->includesEnglish()) {
         expect($normalized)->toContain(PdfTextNormalizer::normalize('Certificate of Merit'))
             ->and($normalized)->toContain(PdfTextNormalizer::normalize('Ayesha Khan'))
+            ->and($normalized)->toContain(PdfTextNormalizer::normalize('24 Dec 2026'))
             ->and($normalized)->toContain(PdfTextNormalizer::normalize('Page 1 of 1'));
     }
 
@@ -85,7 +101,8 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     }
 
     if ($mode === DocumentLocaleMode::Ur) {
-        expect($normalized)->toContain(PdfTextNormalizer::normalize('صفحہ 1 از 1'));
+        expect($normalized)->toContain(PdfTextNormalizer::normalize('صفحہ 1 از 1'))
+            ->and($normalized)->toContain(PdfTextNormalizer::normalize(Formatting::date('24 Dec 2026', 'date', null, 'ur')));
     }
 
     if ($mode === DocumentLocaleMode::Bilingual) {
@@ -109,4 +126,87 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     'en' => [DocumentLocaleMode::En],
     'ur' => [DocumentLocaleMode::Ur],
     'bilingual' => [DocumentLocaleMode::Bilingual],
+]);
+
+it('renders a multi-subject chunk in one Gotenberg conversion with exact page count and per-page footer on first and last page', function (DocumentLocaleMode $mode): void {
+    Storage::fake('private');
+    RegistersTestDocumentType::register();
+    $renderer = FakeAdapters::useRealPdfRenderer($this->app);
+
+    $fixture = TwoTenantFixture::create();
+    $org = $fixture->orgA;
+    $branch = $fixture->tenantA['branch1'];
+    $actor = ActsAsRole::perform('principal', $org, $branch);
+
+    $pdfBytes = inBranch($org, $branch, static function () use ($actor, $branch, $mode, $renderer): string {
+        $composer = app(DocumentComposer::class);
+        $context = $composer->prepareContext(
+            documentTypeKey: 'test_printable_slip',
+            localeMode: $mode,
+            printedByName: $actor->name,
+            branchId: $branch->id,
+        );
+
+        $composed = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $data = new DocumentData(
+                fields: [
+                    'class_name' => '9-A',
+                    'achievement_en' => "Award {$i}",
+                    'achievement_ur' => "انعام {$i}",
+                    'issued_date' => '24 Dec 2026',
+                ],
+                titleEn: 'Printable Slip',
+                titleUr: 'پرنٹ پرچی',
+                holderName: "Chunk Student {$i}",
+                holderNameUr: "طالب علم {$i}",
+            );
+            $composed[] = $composer->composeWithContext($context, $data);
+        }
+
+        $chunk = $composer->composeChunk($context, $composed);
+        expect($chunk['options']->footerHtml)->toBeNull();
+
+        return $renderer->render($chunk['html'], $chunk['options']);
+    });
+
+    expect(str_starts_with($pdfBytes, '%PDF-'))->toBeTrue()
+        ->and(PdfPageCounter::count($pdfBytes))->toBe(3);
+
+    $tmp = tempnam(sys_get_temp_dir(), 'darsora_chunk_info_');
+    expect($tmp)->not->toBeFalse();
+    file_put_contents($tmp, $pdfBytes);
+    try {
+        $pdfinfo = new Process(['pdfinfo', $tmp]);
+        $pdfinfo->run();
+        expect($pdfinfo->isSuccessful())->toBeTrue()
+            ->and($pdfinfo->getOutput())->toMatch('/^Pages:\s+3\b/m');
+    } finally {
+        @unlink($tmp);
+    }
+
+    $page1 = PdfTextNormalizer::normalize(extractCertificatePdfText($pdfBytes, 1));
+    $page3 = PdfTextNormalizer::normalize(extractCertificatePdfText($pdfBytes, 3));
+    $expectedFooterPage = PdfTextNormalizer::normalize($mode === DocumentLocaleMode::Ur ? 'صفحہ 1 از 1' : 'Page 1 of 1');
+    $expectedActor = PdfTextNormalizer::normalize($actor->name);
+
+    expect($page1)->toContain($expectedFooterPage)
+        ->and(substr_count($page1, $expectedActor))->toBe(1)
+        ->and($page3)->toContain($expectedFooterPage)
+        ->and(substr_count($page3, $expectedActor))->toBe(1);
+
+    if ($mode === DocumentLocaleMode::Ur) {
+        expect($page1)->toContain(PdfTextNormalizer::normalize('طالب علم 1'))
+            ->not->toContain(PdfTextNormalizer::normalize('طالب علم 3'))
+            ->and($page3)->toContain(PdfTextNormalizer::normalize('طالب علم 3'))
+            ->not->toContain(PdfTextNormalizer::normalize('طالب علم 1'));
+    } else {
+        expect($page1)->toContain(PdfTextNormalizer::normalize('Chunk Student 1'))
+            ->not->toContain(PdfTextNormalizer::normalize('Chunk Student 3'))
+            ->and($page3)->toContain(PdfTextNormalizer::normalize('Chunk Student 3'))
+            ->not->toContain(PdfTextNormalizer::normalize('Chunk Student 1'));
+    }
+})->with([
+    'en' => [DocumentLocaleMode::En],
+    'ur' => [DocumentLocaleMode::Ur],
 ]);

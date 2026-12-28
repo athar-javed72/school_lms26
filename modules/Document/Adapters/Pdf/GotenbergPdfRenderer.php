@@ -258,7 +258,7 @@ final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
 
         // Inline local <link rel="stylesheet" href="..."> tags when present.
         if (stripos($html, '<link') !== false) {
-            $html = (string) preg_replace_callback(
+            $replaced = preg_replace_callback(
                 '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*\/?>/i',
                 function (array $matches) use (&$modified): string {
                     $modified = true;
@@ -268,11 +268,15 @@ final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
                 },
                 $html,
             );
+            if ($replaced === null) {
+                throw new RuntimeException('Failed to inline local stylesheets in PDF HTML (preg_replace_callback error: '.preg_last_error_msg().').');
+            }
+            $html = $replaced;
         }
 
         // Inline local <img ... src="..."> tags when not already data: URIs.
         if (stripos($html, '<img') !== false) {
-            $html = (string) preg_replace_callback(
+            $replaced = preg_replace_callback(
                 '/(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'][^>]*>)/i',
                 function (array $matches) use (&$modified): string {
                     $src = trim($matches[2]);
@@ -288,6 +292,10 @@ final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
                 },
                 $html,
             );
+            if ($replaced === null) {
+                throw new RuntimeException('Failed to inline local images in PDF HTML (preg_replace_callback error: '.preg_last_error_msg().').');
+            }
+            $html = $replaced;
         }
 
         if ($modified) {
@@ -299,16 +307,22 @@ final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
 
     private function assertNoRemoteUrls(string $html): void
     {
-        if (preg_match('/(?:href|src|action|poster|data)\s*=\s*["\']\s*(?:https?:)?\/\/[^"\'\s>]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
-        }
+        $patterns = [
+            '/(?:href|src|action|poster|data)\s*=\s*["\']\s*(?:https?:)?\/\/[^"\'\s>]+/i',
+            '/url\(\s*["\']?\s*(?:https?:)?\/\/[^)"\'\s]+/i',
+            '/@import\s+(?:url\()?["\']?\s*(?:https?:)?\/\/[^;"\'\)]+/i',
+        ];
 
-        if (preg_match('/url\(\s*["\']?\s*(?:https?:)?\/\/[^)"\'\s]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
-        }
-
-        if (preg_match('/@import\s+(?:url\()?["\']?\s*(?:https?:)?\/\/[^;"\'\)]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
+        foreach ($patterns as $pattern) {
+            $result = preg_match($pattern, $html, $matches);
+            if ($result === false) {
+                throw new RuntimeException(
+                    'Failed to scan PDF HTML for remote URLs (preg_match error: '.preg_last_error_msg().').',
+                );
+            }
+            if ($result === 1) {
+                throw new RemotePdfAssetForbidden($matches[0]);
+            }
         }
     }
 

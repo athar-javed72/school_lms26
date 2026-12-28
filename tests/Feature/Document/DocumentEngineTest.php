@@ -130,13 +130,22 @@ it('composes branding, logo, tenant accent colour, and locale modes in DocumentC
             ->and($bilingual->pdfOptions->footerHtml)->toContain('pageNumber')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('totalPages')
             ->and($bilingual->pdfOptions->footerHtml)->toContain('<bdi dir="ltr"')
+            ->and($bilingual->html)->not->toContain('Printed by:')
+            ->and($bilingual->html)->not->toContain('Printed at:')
             ->and($english->html)->toContain('Certificate of Merit')
             ->not->toContain('سند امتیاز')
+            ->and($english->html)->not->toContain('Printed by:')
+            ->and($english->html)->not->toContain('Printed at:')
             ->and($urdu->html)->toContain('سند امتیاز')
             ->not->toContain('Certificate of Merit')
+            ->and($urdu->html)->toContain('24 دسمبر 2026')
+            ->and($urdu->html)->toContain('<bdi dir="rtl" class="date-ur">')
+            ->and($urdu->html)->not->toContain('پرنٹ کنندہ:')
+            ->and($urdu->html)->not->toContain('وقتِ اشاعت:')
             ->and($urdu->pdfOptions->footerHtml)->toContain('dir="rtl" lang="ur"')
+            ->and($urdu->pdfOptions->footerHtml)->toContain('<bdi dir="rtl" class="date-ur">')
             ->and($urdu->pdfOptions->footerHtml)->toContain('صفحہ <bdi dir="ltr" class="num"><span class="pageNumber"></span></bdi> از <bdi dir="ltr" class="num"><span class="totalPages"></span></bdi>')
-            ->and($urdu->pdfOptions->footerHtml)->not->toContain('دسمبر');
+            ->and($urdu->inlineFooterHtml)->toContain('صفحہ <bdi dir="ltr" class="num">1</bdi> از <bdi dir="ltr" class="num">1</bdi>');
 
         // Cached DocumentRenderContext composes documents with zero DB queries.
         $context = $composer->prepareContext(
@@ -337,5 +346,46 @@ it('renders a printable-only document without issuing a serial record', function
         /** @var FakePdfRenderer $fake */
         $fake = app(PdfRenderer::class);
         expect($fake->renderCount())->toBe(1);
+    });
+});
+
+it('rejects issuable types in RenderDocument::execute with translated error while leaving previewSample working', function (): void {
+    $fixture = TwoTenantFixture::create();
+    $org = $fixture->orgA;
+    $branch = $fixture->tenantA['branch1'];
+    $actor = ActsAsRole::perform('org_owner', $org, $branch);
+
+    inBranch($org, $branch, static function () use ($actor): void {
+        app()->setLocale('en');
+        try {
+            app(RenderDocument::class)->execute(
+                documentTypeKey: 'test_certificate',
+                subject: ['holder_name' => 'Should Reject'],
+                actor: $actor,
+            );
+            test()->fail('Expected DomainRuleViolation for issuable type.');
+        } catch (DomainRuleViolation $e) {
+            expect($e->errorCode())->toBe('document.type_is_issuable')
+                ->and($e->getMessage())->toBe(__('document::errors.type_is_issuable', ['type' => 'test_certificate']));
+        }
+
+        app()->setLocale('ur');
+        try {
+            app(RenderDocument::class)->execute(
+                documentTypeKey: 'test_certificate',
+                subject: ['holder_name' => 'Should Reject Urdu'],
+                actor: $actor,
+            );
+            test()->fail('Expected DomainRuleViolation for issuable type in Urdu.');
+        } catch (DomainRuleViolation $e) {
+            expect($e->errorCode())->toBe('document.type_is_issuable')
+                ->and($e->getMessage())->toBe(__('document::errors.type_is_issuable', ['type' => 'test_certificate']));
+        }
+
+        app()->setLocale('en');
+        expect(IssuedDocument::query()->count())->toBe(0);
+
+        $previewBytes = app(RenderDocument::class)->previewSample('test_certificate');
+        expect(str_starts_with($previewBytes, '%PDF-'))->toBeTrue();
     });
 });

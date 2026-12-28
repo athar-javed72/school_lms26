@@ -25,5 +25,6 @@ final readonly class ComposedDocument
         public TemplateBrandingData $branding,
         public DocumentData $data,
         public array $options,
+        public ?string $inlineFooterHtml = null,
     ) {}
 }

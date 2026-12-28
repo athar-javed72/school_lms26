@@ -161,10 +161,12 @@ jobs:
             pdfinfo "storage/app/tmp/p024-ci/test-certificate-${mode}.pdf" > "storage/app/tmp/p024-ci/test-certificate-${mode}.pdfinfo.txt"
             pdftotext "storage/app/tmp/p024-ci/test-certificate-${mode}.pdf" "storage/app/tmp/p024-ci/test-certificate-${mode}.pdftotext.txt"
           done
-          pdfinfo storage/app/tmp/p024-ci/test-certificate-1000-merged.pdf > storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
+          pdfinfo storage/app/tmp/p024-ci/test-printable-slip-1000-merged.pdf > storage/app/tmp/p024-ci/run-a-1000.pdfinfo.txt
+          pdfinfo storage/app/tmp/p024-ci/test-certificate-1000-merged.pdf > storage/app/tmp/p024-ci/run-b-1000.pdfinfo.txt
           cat storage/app/tmp/p024-ci/runner-limits.txt
           cat storage/app/tmp/p024-ci/summary.txt
-          cat storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
+          cat storage/app/tmp/p024-ci/run-a-1000.pdfinfo.txt
+          cat storage/app/tmp/p024-ci/run-b-1000.pdfinfo.txt
 
       - name: Stop Gotenberg container
         if: always()
@@ -184,7 +186,8 @@ jobs:
             storage/app/tmp/p024-ci/test-certificate-bilingual.png
             storage/app/tmp/p024-ci/test-certificate-*.pdfinfo.txt
             storage/app/tmp/p024-ci/test-certificate-*.pdftotext.txt
-            storage/app/tmp/p024-ci/merged-1000.pdfinfo.txt
+            storage/app/tmp/p024-ci/run-a-1000.pdfinfo.txt
+            storage/app/tmp/p024-ci/run-b-1000.pdfinfo.txt
             storage/app/tmp/p024-ci/runner-limits.txt
             storage/app/tmp/p024-ci/summary.txt
             storage/app/tmp/p024-ci/stdout.txt

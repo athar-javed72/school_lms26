@@ -20,20 +20,22 @@ use Modules\Document\Actions\RenderDocumentBatch;
 use Modules\Document\Contracts\BatchDocumentDataProvider;
 use Modules\Document\Contracts\ConcurrentPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
+use Modules\Document\Data\ComposedDocument;
 use Modules\Document\Data\DocumentData;
 use Modules\Document\Data\DocumentRenderContext;
-use Modules\Document\Data\PdfOptions;
 use Modules\Document\Enums\DocumentLocaleMode;
 use Modules\Document\Models\DocumentTemplate;
 use Modules\Document\Services\DocumentComposer;
 use Modules\Document\Services\DocumentPdfStorage;
 use Modules\Document\Services\DocumentTypeRegistry;
+use Modules\Document\Support\PdfPageCounter;
 use Modules\Identity\Models\User;
 use Throwable;
 
 /**
- * Renders one chunk (default 50 subjects) on the `documents` queue, merges the chunk
- * PDFs into a single stored chunk PDF, and records progress + failed subjects on BulkOperation.
+ * Renders one chunk (default 50 subjects) on the `documents` queue in a single Gotenberg
+ * conversion with page-count verification and automatic fallback to per-document rendering
+ * when page count differs or the chunk request fails, then records progress on BulkOperation.
  */
 final class RenderDocumentChunk implements ShouldQueue
 {
@@ -116,7 +118,7 @@ final class RenderDocumentChunk implements ShouldQueue
 
         /** @var list<array{subject: string, chunk_index: int, error: string}> $failedSubjects */
         $failedSubjects = [];
-        /** @var list<array{index: int, label: string, html: string, options: PdfOptions}> $preparedItems */
+        /** @var list<array{index: int, label: string, composed: ComposedDocument}> $preparedItems */
         $preparedItems = [];
 
         $provideStartNs = hrtime(true);
@@ -164,8 +166,7 @@ final class RenderDocumentChunk implements ShouldQueue
                 $preparedItems[] = [
                     'index' => $itemIndex,
                     'label' => $subjectLabel,
-                    'html' => $composed->html,
-                    'options' => $composed->pdfOptions,
+                    'composed' => $composed,
                 ];
             } catch (Throwable $e) {
                 $this->logSubjectFailure($subjectLabel, $e);
@@ -180,61 +181,81 @@ final class RenderDocumentChunk implements ShouldQueue
         $composeNs = max(0, (hrtime(true) - $composeStartNs) - $fallbackProvideNs);
 
         $renderStartNs = hrtime(true);
-        /** @var list<string> $renderedPdfs */
-        $renderedPdfs = [];
-        $concurrency = max(1, (int) config('document.batch_concurrency', 4));
+        $mergeNs = 0;
+        $chunkBytes = null;
+        $renderedCount = 0;
+        $chunkPageCount = null;
+        $usedPerDocumentFallback = false;
 
         if ($preparedItems !== []) {
-            $renderInput = array_map(
-                static fn (array $item): array => ['html' => $item['html'], 'options' => $item['options']],
-                $preparedItems,
-            );
-
-            if ($pdfRenderer instanceof ConcurrentPdfRenderer) {
+            if (count($preparedItems) === 1) {
+                $onlyItem = $preparedItems[0];
                 try {
-                    $results = $pdfRenderer->renderManyConcurrent($renderInput, $concurrency);
-                    foreach ($results as $result) {
-                        $renderedPdfs[] = $result['pdf'];
-                    }
-                } catch (Throwable) {
-                    // Retry individually so a single bad document does not fail the entire chunk.
-                    foreach ($preparedItems as $item) {
-                        try {
-                            $renderedPdfs[] = $pdfRenderer->render($item['html'], $item['options']);
-                        } catch (Throwable $e) {
-                            $this->logSubjectFailure($item['label'], $e);
-                            $failedSubjects[] = [
-                                'subject' => $item['label'],
-                                'chunk_index' => $this->chunkIndex,
-                                'error' => mb_substr($e->getMessage(), 0, 240),
-                            ];
-                        }
-                    }
+                    $chunkBytes = $pdfRenderer->render($onlyItem['composed']->html, $onlyItem['composed']->pdfOptions);
+                    $renderedCount = 1;
+                    $chunkPageCount = PdfPageCounter::count($chunkBytes);
+                } catch (Throwable $e) {
+                    $this->logSubjectFailure($onlyItem['label'], $e);
+                    $failedSubjects[] = [
+                        'subject' => $onlyItem['label'],
+                        'chunk_index' => $this->chunkIndex,
+                        'error' => mb_substr($e->getMessage(), 0, 240),
+                    ];
                 }
             } else {
-                foreach ($preparedItems as $item) {
-                    try {
-                        $renderedPdfs[] = $pdfRenderer->render($item['html'], $item['options']);
-                    } catch (Throwable $e) {
-                        $this->logSubjectFailure($item['label'], $e);
-                        $failedSubjects[] = [
-                            'subject' => $item['label'],
+                $expectedPages = count($preparedItems);
+                $composedList = array_map(
+                    static fn (array $item): ComposedDocument => $item['composed'],
+                    $preparedItems,
+                );
+                $chunkPayload = $composer->composeChunk($context, $composedList);
+
+                try {
+                    $candidatePdf = $pdfRenderer->render($chunkPayload['html'], $chunkPayload['options']);
+                    $actualPages = PdfPageCounter::count($candidatePdf);
+                    if ($actualPages === $expectedPages) {
+                        $chunkBytes = $candidatePdf;
+                        $renderedCount = $expectedPages;
+                        $chunkPageCount = $actualPages;
+                    } else {
+                        Log::warning('Document batch chunk page count mismatch; falling back to per-document rendering', [
+                            'bulk_operation_id' => $this->bulkOperationId,
+                            'document_type' => $this->documentTypeKey,
                             'chunk_index' => $this->chunkIndex,
-                            'error' => mb_substr($e->getMessage(), 0, 240),
-                        ];
+                            'expected_pages' => $expectedPages,
+                            'actual_pages' => $actualPages,
+                        ]);
+                        $usedPerDocumentFallback = true;
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('Document batch chunk conversion failed; falling back to per-document rendering', [
+                        'bulk_operation_id' => $this->bulkOperationId,
+                        'document_type' => $this->documentTypeKey,
+                        'chunk_index' => $this->chunkIndex,
+                        'error' => $e->getMessage(),
+                    ]);
+                    $usedPerDocumentFallback = true;
+                }
+
+                if ($usedPerDocumentFallback) {
+                    $renderedPdfs = $this->renderPerDocument($pdfRenderer, $preparedItems, $failedSubjects);
+                    $renderedCount = count($renderedPdfs);
+                    if ($renderedPdfs !== []) {
+                        $mergeStartNs = hrtime(true);
+                        $chunkBytes = count($renderedPdfs) === 1
+                            ? $renderedPdfs[0]
+                            : $pdfRenderer->merge($renderedPdfs);
+                        $mergeNs = hrtime(true) - $mergeStartNs;
+                        $chunkPageCount = PdfPageCounter::count($chunkBytes);
                     }
                 }
             }
         }
-        $renderNs = hrtime(true) - $renderStartNs;
+        $renderNs = max(0, (hrtime(true) - $renderStartNs) - $mergeNs);
 
-        $mergeStartNs = hrtime(true);
         $chunkFile = null;
-        if ($renderedPdfs !== []) {
-            $chunkBytes = count($renderedPdfs) === 1
-                ? $renderedPdfs[0]
-                : $pdfRenderer->merge($renderedPdfs);
-
+        if ($chunkBytes !== null) {
+            $storeStartNs = hrtime(true);
             $chunkFile = $pdfStorage->storePdfBytes(
                 pdfBytes: $chunkBytes,
                 originalName: sprintf('%s-batch-%d-chunk-%04d.pdf', $type->key(), $this->bulkOperationId, $this->chunkIndex + 1),
@@ -242,12 +263,11 @@ final class RenderDocumentChunk implements ShouldQueue
                 collection: 'chunk_pdf',
                 userId: $this->actorId,
             );
+            $mergeNs += hrtime(true) - $storeStartNs;
         }
-        $mergeNs = hrtime(true) - $mergeStartNs;
         $totalChunkNs = hrtime(true) - $chunkStartNs;
 
         $totalInChunk = count($this->subjects);
-        $renderedCount = count($renderedPdfs);
         $failedCount = count($failedSubjects);
         $chunkIndex = $this->chunkIndex;
         $operationId = $this->bulkOperationId;
@@ -269,6 +289,8 @@ final class RenderDocumentChunk implements ShouldQueue
             $totalInChunk,
             $failedSubjects,
             $timings,
+            $usedPerDocumentFallback,
+            $chunkPageCount,
         ): void {
             /** @var BulkOperation $locked */
             $locked = BulkOperation::query()
@@ -288,6 +310,8 @@ final class RenderDocumentChunk implements ShouldQueue
                 'stored_file_uuid' => $chunkFile?->uuid,
                 'rendered_count' => $renderedCount,
                 'failed_count' => $failedCount,
+                'page_count' => $chunkPageCount,
+                'used_per_document_fallback' => $usedPerDocumentFallback,
             ], $timings);
 
             $summary['chunks'] = $chunks;
@@ -365,6 +389,59 @@ final class RenderDocumentChunk implements ShouldQueue
             Tenancy::current()->restore($previous);
             Tenancy::syncLaravelContext(Tenancy::current());
         }
+    }
+
+    /**
+     * Render items individually (concurrently when supported, retrying per item on failure)
+     * so multi-page documents retain Chromium running "Page x of y" footers and failing subjects are listed.
+     *
+     * @param  list<array{index: int, label: string, composed: ComposedDocument}>  $preparedItems
+     * @param  list<array{subject: string, chunk_index: int, error: string}>  $failedSubjects
+     * @return list<string>
+     */
+    private function renderPerDocument(
+        PdfRenderer $pdfRenderer,
+        array $preparedItems,
+        array &$failedSubjects,
+    ): array {
+        $renderedPdfs = [];
+        $concurrency = max(1, (int) config('document.batch_concurrency', 4));
+
+        if ($pdfRenderer instanceof ConcurrentPdfRenderer) {
+            $renderInput = array_map(
+                static fn (array $item): array => [
+                    'html' => $item['composed']->html,
+                    'options' => $item['composed']->pdfOptions,
+                ],
+                $preparedItems,
+            );
+
+            try {
+                $results = $pdfRenderer->renderManyConcurrent($renderInput, $concurrency);
+                foreach ($results as $result) {
+                    $renderedPdfs[] = $result['pdf'];
+                }
+
+                return $renderedPdfs;
+            } catch (Throwable) {
+                // Retry individually so a single bad document does not fail the entire chunk.
+            }
+        }
+
+        foreach ($preparedItems as $item) {
+            try {
+                $renderedPdfs[] = $pdfRenderer->render($item['composed']->html, $item['composed']->pdfOptions);
+            } catch (Throwable $e) {
+                $this->logSubjectFailure($item['label'], $e);
+                $failedSubjects[] = [
+                    'subject' => $item['label'],
+                    'chunk_index' => $this->chunkIndex,
+                    'error' => mb_substr($e->getMessage(), 0, 240),
+                ];
+            }
+        }
+
+        return $renderedPdfs;
     }
 
     private function logSubjectFailure(string $subjectLabel, Throwable $e): void

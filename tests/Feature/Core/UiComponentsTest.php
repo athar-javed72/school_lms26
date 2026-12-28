@@ -69,7 +69,7 @@ it('mirrors directional icons in RTL and keeps clocks and checkmarks unmirrored'
         ->and($check)->not->toContain('rtl:-scale-x-100');
 });
 
-it('renders money, dates, and @number LTR-isolated with Western digits in Urdu locale', function (): void {
+it('renders Urdu date, datetime, and time RTL-isolated while keeping compact dates, money, and @number LTR-isolated', function (): void {
     app()->setLocale('ur');
     Carbon::setLocale('ur');
 
@@ -77,6 +77,9 @@ it('renders money, dates, and @number LTR-isolated with Western digits in Urdu l
     $negativeMoneyHtml = Blade::render('<x-ui.money amount="-500.00" />');
     $paisaMoneyHtml = Blade::render('<x-ui.money amount="8500.50" />');
     $dateHtml = Blade::render('<x-ui.date value="2026-11-24 09:05:00" format="date" />');
+    $dateTimeHtml = Blade::render('<x-ui.date value="2026-11-24 09:05:00" format="datetime" />');
+    $timeHtml = Blade::render('<x-ui.date value="2026-11-24 09:05:00" format="time" />');
+    $compactDateHtml = Blade::render('<x-ui.date value="2026-11-24 09:05:00" format="compact" />');
     $numberHtml = Blade::render('@number(12500)');
 
     expect($moneyHtml)->toContain('<bdi dir="ltr"')
@@ -84,8 +87,13 @@ it('renders money, dates, and @number LTR-isolated with Western digits in Urdu l
         ->and($moneyHtml)->not->toContain('Rs 8,500.00')
         ->and($negativeMoneyHtml)->toContain('-Rs 500')
         ->and($paisaMoneyHtml)->toContain('Rs 8,500.50')
-        ->and($dateHtml)->toContain('<bdi dir="ltr"')
+        ->and($dateHtml)->toContain('<bdi dir="rtl"')
         ->and($dateHtml)->toContain('24 نومبر 2026')
+        ->and($dateTimeHtml)->toContain('<bdi dir="rtl"')
+        ->and($dateTimeHtml)->toContain('24 نومبر 2026')
+        ->and($timeHtml)->toContain('<bdi dir="rtl"')
+        ->and($compactDateHtml)->toContain('<bdi dir="ltr"')
+        ->and($compactDateHtml)->toContain('24/11/2026')
         ->and($numberHtml)->toContain('<bdi dir="ltr"')
         ->and($numberHtml)->toContain('12,500');
 });
