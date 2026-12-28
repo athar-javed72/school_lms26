@@ -20,6 +20,17 @@ abstract class BasePolicy
 
     public function allows(Authenticatable $user, string $key, ?object $record = null): bool
     {
+        if ($record !== null) {
+            $institutionScope = $this->institutionScope();
+            if ($institutionScope->isInstitutionOnlyRecord($record)) {
+                if (! $this->recordMatchesOrganization($user, $record)) {
+                    return false;
+                }
+
+                return $institutionScope->allowsRecord($user, $key, $record);
+            }
+        }
+
         $branchId = $this->recordBranchId($record);
 
         if (! $this->permissions->can($user, $key, $branchId)) {
@@ -49,6 +60,11 @@ abstract class BasePolicy
         VisibilityLevel $visibility,
         string $key,
     ): bool {
+        $institutionScope = $this->institutionScope();
+        if ($institutionScope->isInstitutionOnlyRecord($record)) {
+            return $institutionScope->allowsRecord($user, $key, $record);
+        }
+
         $userId = $this->userId($user);
         $organizationId = $this->userOrganizationId($user);
 
@@ -59,6 +75,11 @@ abstract class BasePolicy
             VisibilityLevel::Assigned => $this->recordIsAssigned($user, $record, $key),
             VisibilityLevel::Own => $this->recordIsOwn($userId, $record),
         };
+    }
+
+    protected function institutionScope(): InstitutionScope
+    {
+        return new InstitutionScope($this->permissions, $this->assignedScopes);
     }
 
     protected function recordIsOwn(int $userId, object $record): bool

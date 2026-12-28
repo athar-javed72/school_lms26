@@ -17,7 +17,7 @@ final class SaveTerminologyOverride
         private readonly AuditRecorder $audit,
     ) {}
 
-    public function execute(string $locale, string $key, string $value, int $userId, ?string $reason = null): void
+    public function execute(string $locale, string $key, string $value, ?int $userId, ?string $reason = null): void
     {
         $organizationId = Tenancy::current()->requireOrganization();
 

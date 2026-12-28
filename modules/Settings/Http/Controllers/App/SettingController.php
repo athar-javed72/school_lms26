@@ -40,6 +40,9 @@ final class SettingController extends Controller
                 if (! in_array($scope['type']->value, $definition->scopes, true)) {
                     continue;
                 }
+                if ($definition->type === SettingType::Json && $definition->formView === null) {
+                    continue;
+                }
                 $resolved = $this->resolver->resolveAt($definition->key, $scope['type'], $scope['id']);
                 if ($resolved->overridden) {
                     $overridden++;
@@ -70,6 +73,9 @@ final class SettingController extends Controller
             if (! in_array($scope['type']->value, $definition->scopes, true)) {
                 continue;
             }
+            if ($definition->type === SettingType::Json && $definition->formView === null) {
+                continue;
+            }
             $resolved = $this->resolver->resolveAt($definition->key, $scope['type'], $scope['id']);
             $fields[] = [
                 'definition' => $definition,
@@ -98,9 +104,13 @@ final class SettingController extends Controller
         /** @var list<string> $reset */
         $reset = array_values(array_filter((array) $request->input('reset', []), 'is_string'));
         $userId = (int) $request->user()?->getAuthIdentifier();
+        $submittedSettings = (array) $request->input('settings', []);
 
         foreach ($this->registry->forCategory($category) as $definition) {
             if (! in_array($scope['type']->value, $definition->scopes, true)) {
+                continue;
+            }
+            if ($definition->type === SettingType::Json && $definition->formView === null) {
                 continue;
             }
             if (in_array($definition->key, $reset, true)) {
@@ -108,12 +118,12 @@ final class SettingController extends Controller
 
                 continue;
             }
-            if (! $request->exists('settings.'.$definition->key) && $definition->type !== SettingType::Bool) {
+            if (! array_key_exists($definition->key, $submittedSettings) && $definition->type !== SettingType::Bool) {
                 continue;
             }
-            $value = $request->input('settings.'.$definition->key);
+            $value = $submittedSettings[$definition->key] ?? null;
             if ($definition->type === SettingType::Bool) {
-                $value = $request->boolean('settings.'.$definition->key);
+                $value = filter_var($value, FILTER_VALIDATE_BOOL);
             }
             try {
                 $action->execute($definition->key, $scope['type'], $scope['id'], $value, $reason, $userId);

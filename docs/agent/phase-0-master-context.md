@@ -226,7 +226,7 @@ Views {module}::{portal}.{resource-kebab}.{view}. PDFs {module}::pdf.{document}.
   nav-bg #283E5D  nav-ink #E7F0FE  nav-ink-muted #AECAF4  nav-active-bg #354F76  nav-indicator #B498FE  platform-bar #16191C
   The full tokens.css is D09 9.14. Dark theme tokens exist but the theme ships in R2.
 - Typography: system font stack for Latin; Noto Nastaliq Urdu (or Noto Naskh Arabic by user choice) via unicode-range; Urdu one step larger with line height 2.0; no uppercase transforms; tabular figures for numbers.
-- Numbers, codes, phones, CNIC, money and dates are LTR-isolated (<bdi dir="ltr">) through x-ui.money, x-ui.date and the @number helper, with Western digits.
+- Numbers, codes, phones, CNIC, money, and compact dates are LTR-isolated (`<bdi dir="ltr">`) through `x-ui.money`, `x-ui.date`, and the `@number` helper, with Western digits. In the `ur` locale, dates containing Urdu month names or meridiem labels use `<bdi dir="rtl">` through `x-ui.date` and `Formatting::renderDate()` (DEC-330).
 - RTL: logical utilities only (ms- me- ps- pe- start- end- text-start text-end). Physical left/right utilities fail BladeConventionsTest.
 - Build every screen from x-ui.* components (D09 9.15). Module composites are x-{module}.* under the module's own components folder.
 - Status is never colour alone: pills carry text and an icon; attendance cells always show the code.

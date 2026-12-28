@@ -33,4 +33,17 @@ final class DenyAllPermissionChecker implements PermissionChecker
 
         return null;
     }
+
+    /**
+     * @return list<int>
+     */
+    public function grantedInstitutionIds(
+        Authenticatable $user,
+        string $key,
+        bool $includeAssignedAndOwn = false,
+    ): array {
+        unset($user, $key, $includeAssignedAndOwn);
+
+        return [];
+    }
 }

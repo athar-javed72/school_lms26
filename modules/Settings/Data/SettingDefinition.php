@@ -26,5 +26,7 @@ final readonly class SettingDefinition
         public array $options = [],
         public string $tightenDirection = 'max',
         public bool $managed = false,
+        public ?string $formView = null,
+        public ?string $validator = null,
     ) {}
 }

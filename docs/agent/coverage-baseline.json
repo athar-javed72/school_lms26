@@ -1,15 +1,15 @@
 {
-    "overall": 88.73,
+    "overall": 89.09,
     "areas": {
         "modules/Core/Tenancy": 97.47,
-        "modules/Identity": 95.13,
+        "modules/Identity": 95.61,
         "modules/Core/Money": 95.56,
         "modules/Approval": 96.49
     },
-    "updated_at": "2026-12-24",
-    "source": "P02.2",
+    "updated_at": "2026-12-29",
+    "source": "P03.1",
     "statements": {
-        "overall": 18692,
-        "covered": 16586
+        "overall": 28084,
+        "covered": 25021
     }
 }

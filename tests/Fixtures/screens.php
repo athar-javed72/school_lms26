@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 use Illuminate\Support\Str;
+use Modules\Academic\Enums\AcademicTrack;
+use Modules\Academic\Models\AcademicSession;
 use Modules\Approval\Actions\SubmitApprovalRequest;
 use Modules\Approval\Services\WorkflowResolver;
 use Modules\Audit\Models\AuditLog;
@@ -985,5 +987,69 @@ return [
                 ]),
             )->uuid,
         ],
+    ],
+    [
+        'id' => 'SCR-ACD-001',
+        'route' => 'app.academic.sessions.index',
+        'permission' => 'academic.session.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-002',
+        'route' => 'app.academic.sessions.edit',
+        'permission' => 'academic.session.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'session' => AcademicSession::factory()->create([
+                'institution_id' => $fixture->tenantA['institution']->id,
+                'track' => AcademicTrack::National,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-ACD-004',
+        'route' => 'app.academic.sessions.activate',
+        'permission' => 'academic.session.manage',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'session' => AcademicSession::factory()->create([
+                'institution_id' => $fixture->tenantA['institution']->id,
+                'track' => AcademicTrack::Cambridge,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-ACD-006',
+        'route' => 'app.academic.education_levels.index',
+        'permission' => 'academic.education_level.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-007',
+        'route' => 'app.academic.study_groups.index',
+        'permission' => 'academic.study_group.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-008',
+        'route' => 'app.academic.subjects.index',
+        'permission' => 'academic.subject.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
     ],
 ];

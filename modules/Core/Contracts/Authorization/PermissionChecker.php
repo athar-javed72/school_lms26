@@ -21,4 +21,18 @@ interface PermissionChecker
         string $key,
         ?int $branchId = null,
     ): ?VisibilityLevel;
+
+    /**
+     * Resolve institutions covered by a grant for $key under DEC-340.
+     *
+     * Returns null for an organization-scope grant (all institutions in the organization),
+     * a list of institution IDs for institution/branch-scope grants, or [] for no access.
+     *
+     * @return list<int>|null
+     */
+    public function grantedInstitutionIds(
+        Authenticatable $user,
+        string $key,
+        bool $includeAssignedAndOwn = false,
+    ): ?array;
 }

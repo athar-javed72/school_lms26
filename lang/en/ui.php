@@ -89,6 +89,8 @@ return [
 
     'statuses' => [
         'draft' => 'Draft',
+        'planning' => 'Planning',
+        'closing' => 'Closing',
         'pending' => 'Pending',
         'submitted' => 'Submitted',
         'issued' => 'Issued',
