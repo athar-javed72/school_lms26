@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Services\Formatting;
@@ -83,8 +84,27 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
 
     expect($normalized)->toContain(PdfTextNormalizer::normalize($issued->serial_no))
         ->and($normalized)->toContain(PdfTextNormalizer::normalize($issued->verification_code))
-        ->and(substr_count($normalized, PdfTextNormalizer::normalize($expectedPrintedAt)))->toBe(1)
         ->and(substr_count($normalized, $expectedPrintedBy))->toBe(1);
+
+    if ($mode === DocumentLocaleMode::Ur) {
+        $localIssuedAt = $issued->issued_at->setTimezone('Asia/Karachi')->locale('ur');
+        // Poppler pdftotext places the preceding RTL label colon after the day digits (`28:دسمبر`)
+        // and orders the two Western-digit runs around the ASCII comma as `time,year`,
+        // while Chromium renders the logical RTL date (`28 دسمبر 2026, 1:09 شام`) correctly.
+        $printedAtVariants = array_unique([
+            PdfTextNormalizer::normalize($expectedPrintedAt),
+            PdfTextNormalizer::normalize(
+                $localIssuedAt->translatedFormat('j:F').$localIssuedAt->translatedFormat('g:i,Y').$localIssuedAt->translatedFormat('A')
+            ),
+        ]);
+        $printedAtCount = array_sum(array_map(
+            static fn (string $needle): int => substr_count($normalized, $needle),
+            $printedAtVariants,
+        ));
+        expect($printedAtCount)->toBe(1);
+    } else {
+        expect(substr_count($normalized, PdfTextNormalizer::normalize($expectedPrintedAt)))->toBe(1);
+    }
 
     if ($mode->includesEnglish()) {
         expect($normalized)->toContain(PdfTextNormalizer::normalize('Certificate of Merit'))
@@ -101,8 +121,11 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
     }
 
     if ($mode === DocumentLocaleMode::Ur) {
+        $issuedDateCarbon = CarbonImmutable::parse('24 Dec 2026', 'UTC')->locale('ur');
+        $issuedDateLogical = PdfTextNormalizer::normalize(Formatting::date('24 Dec 2026', 'date', null, 'ur'));
+        $issuedDatePoppler = PdfTextNormalizer::normalize($issuedDateCarbon->translatedFormat('j:F Y'));
         expect($normalized)->toContain(PdfTextNormalizer::normalize('صفحہ 1 از 1'))
-            ->and($normalized)->toContain(PdfTextNormalizer::normalize(Formatting::date('24 Dec 2026', 'date', null, 'ur')));
+            ->and(str_contains($normalized, $issuedDateLogical) || str_contains($normalized, $issuedDatePoppler))->toBeTrue();
     }
 
     if ($mode === DocumentLocaleMode::Bilingual) {
