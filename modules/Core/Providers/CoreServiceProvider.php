@@ -44,6 +44,8 @@ use Modules\Core\Http\Controllers\CspReportController;
 use Modules\Core\Http\Controllers\HealthController;
 use Modules\Core\Http\CspNonce;
 use Modules\Core\Http\Middleware\EnsureInternalNetwork;
+use Modules\Core\Http\Middleware\EnsureTenantMatchesUser;
+use Modules\Core\Http\Middleware\SetBranchContext;
 use Modules\Core\Models\BulkOperation;
 use Modules\Core\Models\FileAttachment;
 use Modules\Core\Models\IdempotencyKey;
@@ -359,7 +361,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             ->name($reportRoute);
 
         Route::get('/files/{stored_file}', FileController::class)
-            ->middleware(['tenant.web', 'auth', SubstituteBindings::class, 'signed'])
+            ->middleware(['tenant.web', 'auth', EnsureTenantMatchesUser::class, SetBranchContext::class, SubstituteBindings::class, 'signed'])
             ->name('core.files.show');
     }
 

@@ -12,7 +12,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Pool;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use InvalidArgumentException;
-use Modules\Document\Contracts\PdfRenderer;
+use Modules\Document\Contracts\ConcurrentPdfRenderer;
 use Modules\Document\Data\PdfOptions;
 use Modules\Document\Enums\PdfPaperPreset;
 use Modules\Document\Exceptions\RemotePdfAssetForbidden;
@@ -22,9 +22,11 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
 
-final class GotenbergPdfRenderer implements PdfRenderer
+final class GotenbergPdfRenderer implements ConcurrentPdfRenderer
 {
     private readonly string $baseUrl;
+
+    private ?Client $poolClient = null;
 
     /**
      * @param  array<string, array{width: float, height: float, landscape: bool, margin_mm?: float}>  $presets
@@ -97,8 +99,9 @@ final class GotenbergPdfRenderer implements PdfRenderer
         }
 
         $preset = $this->resolvePreset($options->paperPreset);
-        $widthInches = $preset['landscape'] ? $preset['height'] : $preset['width'];
-        $heightInches = $preset['landscape'] ? $preset['width'] : $preset['height'];
+        $isLandscape = $options->landscape ?? $preset['landscape'];
+        $widthInches = $isLandscape ? $preset['height'] : $preset['width'];
+        $heightInches = $isLandscape ? $preset['width'] : $preset['height'];
 
         $widthPx = (int) round($widthInches * 96.0);
         $heightPx = (int) round($heightInches * 96.0);
@@ -152,7 +155,7 @@ final class GotenbergPdfRenderer implements PdfRenderer
             $requests[$index] = $this->buildPdfRequest($item['html'], $item['options']);
         }
 
-        $client = new Client([
+        $client = $this->poolClient ??= new Client([
             'connect_timeout' => $this->connectTimeout,
             'timeout' => $this->requestTimeout,
             'http_errors' => false,
@@ -225,7 +228,7 @@ final class GotenbergPdfRenderer implements PdfRenderer
             )
             ->emulatePrintMediaType();
 
-        if ($preset['landscape']) {
+        if ($options->landscape ?? $preset['landscape']) {
             $chromium->landscape();
         }
 
@@ -251,51 +254,75 @@ final class GotenbergPdfRenderer implements PdfRenderer
     {
         $this->assertNoRemoteUrls($html);
 
-        // Inline local <link rel="stylesheet" href="..."> tags.
-        $html = (string) preg_replace_callback(
-            '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*\/?>/i',
-            function (array $matches): string {
-                $css = $this->readLocalAsset($matches[1]);
+        $modified = false;
 
-                return "<style>\n".$css."\n</style>";
-            },
-            $html,
-        );
+        // Inline local <link rel="stylesheet" href="..."> tags when present.
+        if (stripos($html, '<link') !== false) {
+            $replaced = preg_replace_callback(
+                '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*\/?>/i',
+                function (array $matches) use (&$modified): string {
+                    $modified = true;
+                    $css = $this->readLocalAsset($matches[1]);
+
+                    return "<style>\n".$css."\n</style>";
+                },
+                $html,
+            );
+            if ($replaced === null) {
+                throw new RuntimeException('Failed to inline local stylesheets in PDF HTML (preg_replace_callback error: '.preg_last_error_msg().').');
+            }
+            $html = $replaced;
+        }
 
         // Inline local <img ... src="..."> tags when not already data: URIs.
-        $html = (string) preg_replace_callback(
-            '/(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'][^>]*>)/i',
-            function (array $matches): string {
-                $src = trim($matches[2]);
-                if (str_starts_with(strtolower($src), 'data:')) {
-                    return $matches[0];
-                }
+        if (stripos($html, '<img') !== false) {
+            $replaced = preg_replace_callback(
+                '/(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'][^>]*>)/i',
+                function (array $matches) use (&$modified): string {
+                    $src = trim($matches[2]);
+                    if (str_starts_with(strtolower($src), 'data:')) {
+                        return $matches[0];
+                    }
 
-                $bytes = $this->readLocalAsset($src);
-                $mime = $this->detectImageMime($src, $bytes);
+                    $modified = true;
+                    $bytes = $this->readLocalAsset($src);
+                    $mime = $this->detectImageMime($src, $bytes);
 
-                return $matches[1].'data:'.$mime.';base64,'.base64_encode($bytes).$matches[3];
-            },
-            $html,
-        );
+                    return $matches[1].'data:'.$mime.';base64,'.base64_encode($bytes).$matches[3];
+                },
+                $html,
+            );
+            if ($replaced === null) {
+                throw new RuntimeException('Failed to inline local images in PDF HTML (preg_replace_callback error: '.preg_last_error_msg().').');
+            }
+            $html = $replaced;
+        }
 
-        $this->assertNoRemoteUrls($html);
+        if ($modified) {
+            $this->assertNoRemoteUrls($html);
+        }
 
         return $html;
     }
 
     private function assertNoRemoteUrls(string $html): void
     {
-        if (preg_match('/(?:href|src|action|poster|data)\s*=\s*["\']\s*(?:https?:)?\/\/[^"\'\s>]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
-        }
+        $patterns = [
+            '/(?:href|src|action|poster|data)\s*=\s*["\']\s*(?:https?:)?\/\/[^"\'\s>]+/i',
+            '/url\(\s*["\']?\s*(?:https?:)?\/\/[^)"\'\s]+/i',
+            '/@import\s+(?:url\()?["\']?\s*(?:https?:)?\/\/[^;"\'\)]+/i',
+        ];
 
-        if (preg_match('/url\(\s*["\']?\s*(?:https?:)?\/\/[^)"\'\s]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
-        }
-
-        if (preg_match('/@import\s+(?:url\()?["\']?\s*(?:https?:)?\/\/[^;"\'\)]+/i', $html, $matches) === 1) {
-            throw new RemotePdfAssetForbidden($matches[0]);
+        foreach ($patterns as $pattern) {
+            $result = preg_match($pattern, $html, $matches);
+            if ($result === false) {
+                throw new RuntimeException(
+                    'Failed to scan PDF HTML for remote URLs (preg_match error: '.preg_last_error_msg().').',
+                );
+            }
+            if ($result === 1) {
+                throw new RemotePdfAssetForbidden($matches[0]);
+            }
         }
     }
 

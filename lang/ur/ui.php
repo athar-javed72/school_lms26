@@ -106,6 +106,7 @@ return [
         'completed' => 'مکمل',
         'resulted' => 'نتیجہ جاری',
         'rejected' => 'مسترد',
+        'revoked' => 'منسوخ شدہ',
         'overdue' => 'واجب الادا',
         'fail' => 'ناکام',
         'failed' => 'ناکام',

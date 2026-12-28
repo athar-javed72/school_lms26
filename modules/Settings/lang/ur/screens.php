@@ -32,6 +32,7 @@ return [
         'general' => 'عمومی',
         'branding' => 'برانڈنگ',
         'notification' => 'اطلاعات',
+        'document' => 'دستاویزات',
     ],
     'types' => [
         'bool' => 'ہاں یا نہیں',
@@ -80,6 +81,7 @@ return [
     'options' => [
         'en' => 'انگریزی',
         'ur' => 'اردو',
+        'bilingual' => 'دو لسانی',
         'international' => 'بین الاقوامی',
         'south_asian' => 'جنوبی ایشیائی',
         'nastaliq' => 'نستعلیق',

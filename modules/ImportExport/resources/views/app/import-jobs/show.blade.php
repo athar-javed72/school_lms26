@@ -17,24 +17,24 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <x-ui.card>
+    <div class="mb-6 flex flex-wrap gap-3">
+        <x-ui.card class="min-w-fit flex-1">
             <p class="text-xs font-medium text-ink-muted">{{ __('import_export::screens.show.status') }}</p>
             <div class="mt-2"><x-ui.status-pill :status="$job->status" /></div>
         </x-ui.card>
-        <x-ui.card>
+        <x-ui.card class="min-w-28 flex-1">
             <p class="text-xs font-medium text-ink-muted">{{ __('import_export::screens.show.total_rows') }}</p>
             <p class="mt-1 text-xl font-semibold text-ink">@number($job->total_rows)</p>
         </x-ui.card>
-        <x-ui.card>
+        <x-ui.card class="min-w-28 flex-1">
             <p class="text-xs font-medium text-ink-muted">{{ __('import_export::screens.show.imported_rows') }}</p>
             <p class="mt-1 text-xl font-semibold text-success-text">@number($job->imported_rows)</p>
         </x-ui.card>
-        <x-ui.card>
+        <x-ui.card class="min-w-28 flex-1">
             <p class="text-xs font-medium text-ink-muted">{{ __('import_export::screens.show.warning_rows') }}</p>
             <p class="mt-1 text-xl font-semibold text-warning-text">@number($job->warning_rows)</p>
         </x-ui.card>
-        <x-ui.card>
+        <x-ui.card class="min-w-28 flex-1">
             <p class="text-xs font-medium text-ink-muted">{{ __('import_export::screens.show.error_rows') }}</p>
             <p class="mt-1 text-xl font-semibold text-danger-text">@number($job->error_rows)</p>
         </x-ui.card>
@@ -103,7 +103,11 @@
                     <td class="text-xs text-ink">{{ $messages !== [] ? implode(' | ', $messages) : '—' }}</td>
                     <td class="text-xs text-ink-muted">
                         @if ($row->created_record_type)
-                            <bdi dir="ltr">{{ $row->created_record_type }}</bdi>
+                            @php
+                                $recordTypeKey = "import_export::enums.record_type.{$row->created_record_type}";
+                                $recordTypeLabel = __($recordTypeKey);
+                            @endphp
+                            {{ $recordTypeLabel !== $recordTypeKey ? $recordTypeLabel : ucfirst(str_replace('_', ' ', $row->created_record_type)) }}
                         @else
                             —
                         @endif

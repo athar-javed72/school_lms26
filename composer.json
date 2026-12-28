@@ -6,6 +6,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
+        "bacon/bacon-qr-code": "^3.0",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
         "gotenberg/gotenberg-php": "^2.0",
         "intervention/image": "^3.0",

@@ -34,4 +34,7 @@ return [
         'csv' => 'CSV',
         'pdf' => 'PDF',
     ],
+    'record_type' => [
+        'user' => 'User',
+    ],
 ];

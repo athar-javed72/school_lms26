@@ -106,6 +106,13 @@ final class Formatting
         };
     }
 
+    public static function dateDirection(string $format = 'date', ?string $locale = null): string
+    {
+        $resolvedLocale = $locale ?? app()->getLocale();
+
+        return $resolvedLocale === 'ur' && $format !== 'compact' ? 'rtl' : 'ltr';
+    }
+
     public static function renderDate(
         CarbonInterface|string|null $value,
         string $format = 'date',
@@ -118,8 +125,10 @@ final class Formatting
             return new HtmlString(e($formatted));
         }
 
+        $dir = self::dateDirection($format, $locale);
+
         return new HtmlString(
-            '<bdi dir="ltr" class="font-numeric tabular-nums whitespace-nowrap">'.e($formatted).'</bdi>'
+            '<bdi dir="'.$dir.'" class="font-numeric tabular-nums whitespace-nowrap">'.e($formatted).'</bdi>'
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\View;
 use Modules\Document\Adapters\Pdf\FakePdfRenderer;
 use Modules\Document\Adapters\Pdf\GotenbergPdfRenderer;
 use Modules\Document\Contracts\PdfRenderer;
@@ -35,7 +36,8 @@ it('builds the Gotenberg chromium multipart request with inlined html, paper pre
         http: app(HttpFactory::class),
     );
 
-    $html = view('document::pdf.spike.challan')->render();
+    View::addNamespace('pdf_fixture', base_path('tests/Fixtures/pdf'));
+    $html = view('pdf_fixture::challan')->render();
     $pdf = $renderer->render($html, PdfOptions::a4Landscape());
 
     expect($pdf)->toBe('%PDF-1.4-mock');
@@ -107,6 +109,30 @@ it('rejects any remote URLs in HTML, headers, or CSS', function (string $badHtml
     'protocol-relative script' => ['<html><body><script src="//cdn.example.com/x.js"></script></body></html>'],
     'remote css url' => ['<html><head><style>body { background: url("https://evil.example.com/bg.png"); }</style></head></html>'],
 ]);
+
+it('fails loudly instead of passing silently when preg_match errors in assertNoRemoteUrls', function (): void {
+    Http::fake();
+
+    $renderer = new GotenbergPdfRenderer(
+        baseUrl: 'http://gotenberg.test:3000',
+        presets: config('pdf.presets'),
+        http: app(HttpFactory::class),
+    );
+
+    $previousLimit = ini_get('pcre.backtrack_limit');
+    ini_set('pcre.backtrack_limit', '1');
+
+    try {
+        $largeHtml = '<html><body><div data=" '.str_repeat('a', 50).' ">ok</div></body></html>';
+
+        expect(fn () => $renderer->prepareHtml($largeHtml))
+            ->toThrow(RuntimeException::class, 'preg_match error');
+    } finally {
+        ini_set('pcre.backtrack_limit', $previousLimit !== false ? $previousLimit : '1000000');
+    }
+
+    Http::assertNothingSent();
+});
 
 it('returns a single pdf unchanged and rejects empty merge input', function (): void {
     $renderer = new GotenbergPdfRenderer(

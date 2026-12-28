@@ -27,6 +27,7 @@ final readonly class PdfOptions
         public bool $printBackground = true,
         public ?string $headerHtml = null,
         public ?string $footerHtml = null,
+        public ?bool $landscape = null,
     ) {
         $resolvedPreset = $paperPreset instanceof PdfPaperPreset
             ? $paperPreset

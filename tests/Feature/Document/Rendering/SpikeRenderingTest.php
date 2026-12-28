@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\View;
 use Modules\Document\Data\PdfOptions;
 use Symfony\Component\Process\Process;
 use Tests\Support\FakeAdapters;
@@ -53,8 +54,9 @@ function extractPdfPageCount(string $pdfBytes): int
 
 it('renders the 3-copy Urdu fee challan on 1 A4 landscape page with normalized Urdu text layer', function (): void {
     $renderer = FakeAdapters::useRealPdfRenderer($this->app);
+    View::addNamespace('pdf_fixture', base_path('tests/Fixtures/pdf'));
 
-    $html = view('document::pdf.spike.challan')->render();
+    $html = view('pdf_fixture::challan')->render();
     $pdf = $renderer->render($html, PdfOptions::a4Landscape());
 
     expect(str_starts_with($pdf, '%PDF-'))->toBeTrue()
@@ -86,8 +88,9 @@ it('renders the 3-copy Urdu fee challan on 1 A4 landscape page with normalized U
 
 it('renders the Urdu report card on 1 A4 portrait page with normalized Urdu remarks in text layer', function (): void {
     $renderer = FakeAdapters::useRealPdfRenderer($this->app);
+    View::addNamespace('pdf_fixture', base_path('tests/Fixtures/pdf'));
 
-    $html = view('document::pdf.spike.report-card')->render();
+    $html = view('pdf_fixture::report-card')->render();
     $pdf = $renderer->render($html, PdfOptions::a4());
 
     expect(str_starts_with($pdf, '%PDF-'))->toBeTrue()
