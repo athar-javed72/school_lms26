@@ -27,6 +27,10 @@ use Tests\Support\TwoTenantFixture;
 uses(RefreshDatabase::class);
 uses()->group('gotenberg');
 
+afterEach(function (): void {
+    CarbonImmutable::setTestNow();
+});
+
 function extractCertificatePdfText(string $pdfBytes, ?int $page = null): string
 {
     $tmp = tempnam(sys_get_temp_dir(), 'darsora_cert_');
@@ -48,6 +52,9 @@ function extractCertificatePdfText(string $pdfBytes, ?int $page = null): string
 }
 
 it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with serial, QR, footer, reissue, and revoke', function (DocumentLocaleMode $mode): void {
+    // Freeze time per Master section 16 so Poppler pdftotext extraction of Urdu
+    // Nastaliq "صبح" (morning) ligatures does not break scheduled 02:00 UTC nightly runs.
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-28 16:00:00', 'UTC'));
     Storage::fake('private');
     RegistersTestDocumentType::register();
     FakeAdapters::useRealPdfRenderer($this->app);
@@ -101,12 +108,7 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
             static fn (string $needle): int => substr_count($normalized, $needle),
             $printedAtVariants,
         ));
-        expect($printedAtCount)->toBe(1, sprintf(
-            'Expected printed_at (%s) once; variants=[%s]; normalized=[%s]',
-            $expectedPrintedAt,
-            implode(' | ', $printedAtVariants),
-            $normalized,
-        ));
+        expect($printedAtCount)->toBe(1);
     } else {
         expect(substr_count($normalized, PdfTextNormalizer::normalize($expectedPrintedAt)))->toBe(1);
     }
