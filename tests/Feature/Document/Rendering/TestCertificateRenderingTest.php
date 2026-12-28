@@ -101,7 +101,12 @@ it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with se
             static fn (string $needle): int => substr_count($normalized, $needle),
             $printedAtVariants,
         ));
-        expect($printedAtCount)->toBe(1);
+        expect($printedAtCount)->toBe(1, sprintf(
+            'Expected printed_at (%s) once; variants=[%s]; normalized=[%s]',
+            $expectedPrintedAt,
+            implode(' | ', $printedAtVariants),
+            $normalized,
+        ));
     } else {
         expect(substr_count($normalized, PdfTextNormalizer::normalize($expectedPrintedAt)))->toBe(1);
     }
