@@ -39,6 +39,7 @@ use Modules\Core\Data\ImportExport\ImportContext;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Organization\Enums\InstitutionCurriculum;
 use Modules\Organization\Enums\InstitutionType;
+use Modules\Organization\Models\Department;
 use Modules\Organization\Models\Institution;
 use Modules\Organization\Models\Organization;
 
@@ -355,5 +356,138 @@ it('validates subject components and imports subjects with update mode by code',
             'is_active' => 'yes',
         ], $contextUr);
         expect(Subject::query()->whereKey($refNew->id)->value('code'))->toBe('CHE');
+    });
+});
+
+it('rejects malformed subject component inputs and formats compact strings', function (): void {
+    $validator = app(SubjectComponentsValidator::class);
+
+    expect($validator->parseInput('[{"code":"p1","name":"Paper 1","max":50},{"code":"p2","name":"Paper 2","max":50}]'))->toBe([
+        ['code' => 'P1', 'name' => 'Paper 1', 'max' => 50],
+        ['code' => 'P2', 'name' => 'Paper 2', 'max' => 50],
+    ]);
+    expect($validator->parseInput('AS:40:AS Papers,A2:60'))->toBe([
+        ['code' => 'AS', 'name' => 'AS Papers', 'max' => 40],
+        ['code' => 'A2', 'name' => 'A2 Papers', 'max' => 60],
+    ]);
+    expect($validator->formatCompact([
+        ['code' => 'TH', 'name' => 'Theory', 'max' => 75],
+        ['code' => 'PR', 'name' => 'Practical', 'max' => 25],
+    ]))->toBe('TH 75, PR 25');
+    expect($validator->parseInput('P3:25,P4:25,CUSTOM:50'))->toHaveCount(3);
+
+    foreach (['', '[broken-json', 'TH_ONLY', 'TH:'] as $badInput) {
+        expect(static fn () => $validator->parseInput($badInput))->toThrow(DomainRuleViolation::class);
+    }
+
+    foreach ([null, [], ['not-an-array'], [['code' => '', 'name' => 'Theory', 'max' => 100]], [['code' => 'TH', 'name' => 'Theory', 'max' => 12.5]]] as $badArray) {
+        expect(static fn () => $validator->validate($badArray))->toThrow(DomainRuleViolation::class);
+    }
+
+    expect(SubjectRequirement::Compulsory->label())->not->toBe('')
+        ->and(SubjectRequirement::Elective->label())->not->toBe('')
+        ->and(TargetQualification::AsOnly->label())->not->toBe('')
+        ->and(TargetQualification::ALevel->label())->not->toBe('');
+});
+
+it('exposes subject import metadata and validates institution, type, components, and department rows', function (): void {
+    $org = Organization::factory()->create();
+    $actor = actingAsRole('org_owner', organization: $org);
+
+    inTenant($org, static function () use ($org, $actor): void {
+        $instA = Institution::factory()->create(['name' => 'Alpha School', 'name_ur' => 'الفا اسکول']);
+        $instB = Institution::factory()->create(['name' => 'Beta College']);
+        $dept = Department::factory()->create(['name' => 'Science', 'name_ur' => 'شعبہ سائنس']);
+        $trashed = Subject::factory()->create([
+            'institution_id' => $instA->id,
+            'code' => 'BIO',
+            'name' => 'Old Biology',
+            'name_ur' => 'پرانی حیاتیات',
+            'type' => SubjectType::Theory,
+            'default_components' => [['code' => 'TH', 'name' => 'Theory', 'max' => 100]],
+        ]);
+        $trashed->delete();
+
+        /** @var SubjectsImportDefinition $definition */
+        $definition = app(SubjectsImportDefinition::class);
+        expect($definition->key())->toBe('subjects')
+            ->and($definition->permission())->toBe('academic.subject.import')
+            ->and($definition->labelKey())->toBe('academic::screens.imports.subjects.label')
+            ->and($definition->descriptionKey())->toBe('academic::screens.imports.subjects.description')
+            ->and($definition->columns())->toHaveCount(9)
+            ->and($definition->uniquenessKeys())->toBe([['institution_name', 'code']]);
+
+        $ctx = new ImportContext(
+            organizationId: $org->id,
+            branchId: null,
+            userId: $actor->id,
+            importJobId: 3,
+            importJobUuid: '01JTESTIMPORT0000000000003',
+            dateFormat: 'Y-m-d',
+            duplicateMode: 'skip',
+            updateExisting: true,
+            locale: 'en',
+        );
+
+        // Missing institution when multiple active institutions exist, plus invalid type, components, and department
+        $invalid = $definition->validateRow([
+            'institution_name' => '',
+            'code' => 'CSC',
+            'name' => 'Computer',
+            'name_ur' => 'کمپیوٹر',
+            'type' => 'unknown_type',
+            'components' => 'BADFORMAT',
+            'department_name' => 'Missing Dept',
+            'is_board_subject' => true,
+            'is_active' => '',
+        ], $ctx);
+        $errorColumns = array_column($invalid->errors, 'column');
+        expect($errorColumns)->toContain('institution_name', 'type', 'components', 'department_name');
+
+        // Valid row with department and default components for practical type
+        $valid = $definition->validateRow([
+            'institution_name' => 'Alpha School',
+            'code' => 'LAB',
+            'name' => 'Science Lab',
+            'name_ur' => 'سائنس لیب',
+            'type' => 'practical',
+            'department_name' => 'Science',
+            'is_board_subject' => 'no',
+            'is_active' => 'yes',
+        ], $ctx);
+        expect($valid->errors)->toBeEmpty()
+            ->and($valid->displayData['department_name'])->toBe('Science');
+
+        // Duplicate checks return null for blank code, unknown institution, and new code
+        expect($definition->findDuplicate(['code' => '', 'institution_name' => 'Alpha School'], $ctx))->toBeNull()
+            ->and($definition->findDuplicate(['code' => 'LAB', 'institution_name' => 'Unknown'], $ctx))->toBeNull()
+            ->and($definition->findDuplicate(['code' => 'LAB', 'institution_name' => 'Alpha School'], $ctx))->toBeNull();
+
+        // Committing without a resolvable institution throws
+        expect(static fn () => $definition->commitRow([
+            'institution_name' => '',
+            'code' => 'LAB',
+            'name' => 'Science Lab',
+            'name_ur' => 'سائنس لیب',
+            'type' => 'practical',
+        ], $ctx))->toThrow(DomainRuleViolation::class);
+
+        // Committing a soft-deleted code in update mode restores and updates it with department
+        $ref = $definition->commitRow([
+            'institution_name' => 'Alpha School',
+            'code' => 'BIO',
+            'name' => 'Biology Restored',
+            'name_ur' => 'حیاتیات بحال',
+            'type' => 'practical',
+            'components' => '',
+            'department_name' => 'Science',
+            'is_board_subject' => 'yes',
+            'is_active' => 'yes',
+        ], $ctx);
+        expect($ref->id)->toBe($trashed->id);
+        $restored = Subject::query()->whereKey($trashed->id)->firstOrFail();
+        expect($restored->trashed())->toBeFalse()
+            ->and($restored->department_id)->toBe($dept->id)
+            ->and($restored->default_components)->toEqual([['code' => 'PR', 'name' => 'Practical', 'max' => 100]]);
     });
 });
