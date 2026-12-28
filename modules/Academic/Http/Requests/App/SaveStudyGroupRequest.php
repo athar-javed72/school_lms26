@@ -15,12 +15,25 @@ final class SaveStudyGroupRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $group = $this->route('group');
-        if ($group instanceof StudyGroup) {
-            return $this->user()?->can('update', $group) ?? false;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
         }
 
-        return $this->user()?->can('create', StudyGroup::class) ?? false;
+        $group = $this->route('group');
+        if ($group instanceof StudyGroup) {
+            return $user->can('update', $group);
+        }
+
+        $institutionUuid = $this->input('institution_uuid');
+        if (is_string($institutionUuid) && $institutionUuid !== '') {
+            $institution = Institution::query()->where('uuid', $institutionUuid)->first();
+            if ($institution instanceof Institution) {
+                return $user->can('create', [StudyGroup::class, $institution]);
+            }
+        }
+
+        return $user->can('create', StudyGroup::class);
     }
 
     protected function prepareForValidation(): void

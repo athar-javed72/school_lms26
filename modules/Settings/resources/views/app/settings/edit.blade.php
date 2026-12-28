@@ -4,7 +4,10 @@
     @if ($fields === [])
         <x-ui.empty-state :title="__('settings::screens.empty')" />
     @else
-        <form method="post" action="{{ route('app.settings.settings.update', ['category' => $category] + $scope['query']) }}" class="grid max-w-2xl gap-5">
+        @php
+            $hasCustomForm = collect($fields)->contains(static fn (array $field): bool => $field['definition']->formView !== null);
+        @endphp
+        <form method="post" action="{{ route('app.settings.settings.update', ['category' => $category] + $scope['query']) }}" class="grid gap-5 {{ $hasCustomForm ? 'max-w-4xl' : 'max-w-2xl' }}">
             @csrf
             @method('PUT')
             @foreach ($fields as $field)
@@ -14,54 +17,46 @@
                     $input = 'settings['.$definition->key.']';
                 @endphp
                 <fieldset class="rounded-lg border border-border bg-surface p-4">
-                    <x-ui.field :label="__($definition->labelKey)" :for="'setting-'.str_replace('.', '-', $definition->key)">
-                        @if ($definition->type->value === 'bool')
-                            <label class="flex items-center gap-2 text-sm">
-                                <input type="hidden" name="{{ $input }}" value="0">
-                                <input type="checkbox" name="{{ $input }}" value="1" @checked(old('settings.'.$definition->key, $resolved->value))>
-                                <span>{{ __('settings::screens.options.yes') }}</span>
-                            </label>
-                        @elseif ($definition->type->value === 'enum')
-                            <select id="setting-{{ str_replace('.', '-', $definition->key) }}" name="{{ $input }}" class="h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm">
-                                @foreach ($definition->options as $option)
-                                    <option value="{{ $option }}" @selected((string) old('settings.'.$definition->key, $resolved->value) === (string) $option)>
-                                        {{ __('settings::screens.options.'.$option) !== 'settings::screens.options.'.$option ? __('settings::screens.options.'.$option) : $option }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        @elseif ($definition->type->value === 'json')
-                            @php
-                                $jsonDefault = is_array($resolved->value)
-                                    ? json_encode($resolved->value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-                                    : (string) $resolved->value;
-                                $jsonValue = old('settings.'.$definition->key, $jsonDefault);
-                                if (is_array($jsonValue)) {
-                                    $jsonValue = json_encode($jsonValue, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-                                }
-                            @endphp
-                            <textarea
-                                id="setting-{{ str_replace('.', '-', $definition->key) }}"
-                                name="{{ $input }}"
-                                rows="12"
-                                dir="ltr"
-                                class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-xs text-ink"
-                            >{{ (string) $jsonValue }}</textarea>
-                        @elseif ($definition->type->value === 'string')
-                            <x-ui.input
-                                :id="'setting-'.str_replace('.', '-', $definition->key)"
-                                :name="$input"
-                                :value="old('settings.'.$definition->key, $resolved->value)"
-                                type="text"
-                            />
-                        @else
-                            <x-ui.input
-                                :id="'setting-'.str_replace('.', '-', $definition->key)"
-                                :name="$input"
-                                :value="old('settings.'.$definition->key, $resolved->value)"
-                                type="number"
-                            />
-                        @endif
-                    </x-ui.field>
+                    @if ($definition->type->value === 'json' && $definition->formView !== null)
+                        <legend class="px-1 text-sm font-semibold text-ink">{{ __($definition->labelKey) }}</legend>
+                        @include($definition->formView, [
+                            'definition' => $definition,
+                            'resolved' => $resolved,
+                            'input' => $input,
+                        ])
+                    @else
+                        <x-ui.field :label="__($definition->labelKey)" :for="'setting-'.str_replace('.', '-', $definition->key)">
+                            @if ($definition->type->value === 'bool')
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="hidden" name="{{ $input }}" value="0">
+                                    <input type="checkbox" name="{{ $input }}" value="1" @checked(old('settings.'.$definition->key, $resolved->value))>
+                                    <span>{{ __('settings::screens.options.yes') }}</span>
+                                </label>
+                            @elseif ($definition->type->value === 'enum')
+                                <select id="setting-{{ str_replace('.', '-', $definition->key) }}" name="{{ $input }}" class="h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm">
+                                    @foreach ($definition->options as $option)
+                                        <option value="{{ $option }}" @selected((string) old('settings.'.$definition->key, $resolved->value) === (string) $option)>
+                                            {{ __('settings::screens.options.'.$option) !== 'settings::screens.options.'.$option ? __('settings::screens.options.'.$option) : $option }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @elseif ($definition->type->value === 'string')
+                                <x-ui.input
+                                    :id="'setting-'.str_replace('.', '-', $definition->key)"
+                                    :name="$input"
+                                    :value="old('settings.'.$definition->key, $resolved->value)"
+                                    type="text"
+                                />
+                            @else
+                                <x-ui.input
+                                    :id="'setting-'.str_replace('.', '-', $definition->key)"
+                                    :name="$input"
+                                    :value="old('settings.'.$definition->key, $resolved->value)"
+                                    type="number"
+                                />
+                            @endif
+                        </x-ui.field>
+                    @endif
                     <p class="mt-2 text-sm text-ink-muted">{{ __($definition->helpKey) }}</p>
                     <p class="mt-2 text-sm">
                         {{ __('settings::screens.source') }}:

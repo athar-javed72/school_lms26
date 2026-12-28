@@ -17,6 +17,13 @@ final class AssignedScopeRegistry
     private array $resolvers = [];
 
     /**
+     * Permission keys (view-only) where assigned/own visibility uses the DEC-340 institution rule.
+     *
+     * @var array<string, true>
+     */
+    private array $institutionViewKeys = [];
+
+    /**
      * @param  Closure(Authenticatable, Builder<*>): void  $resolver
      */
     public function register(string $resource, Closure $resolver): void
@@ -39,5 +46,17 @@ final class AssignedScopeRegistry
     public function has(string $resource): bool
     {
         return isset($this->resolvers[$resource]);
+    }
+
+    public function allowInstitutionView(string $permissionKey): void
+    {
+        if ($permissionKey !== '') {
+            $this->institutionViewKeys[$permissionKey] = true;
+        }
+    }
+
+    public function allowsInstitutionView(string $permissionKey): bool
+    {
+        return isset($this->institutionViewKeys[$permissionKey]);
     }
 }

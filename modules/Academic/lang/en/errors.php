@@ -37,4 +37,7 @@ return [
     'session_not_closing' => 'Only a closing session can be closed.',
     'session_close_blocked' => 'Session close is blocked: :reasons',
     'reason_required' => 'Enter a reason of at least 10 characters.',
+    'invalid_session_defaults' => 'Submit all session date profiles in a valid format.',
+    'invalid_session_defaults_date' => 'Select a valid day and month for :field under :profile.',
+    'invalid_session_defaults_days' => 'Select at least one working day under :profile.',
 ];

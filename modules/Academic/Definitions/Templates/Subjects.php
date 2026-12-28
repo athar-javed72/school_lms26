@@ -110,14 +110,14 @@ final class Subjects
             : 'Principles of Accounting';
         $accNameUr = $curriculum === InstitutionCurriculum::Cambridge
             ? 'اکاؤنٹنگ'
-            : 'اصول حسابداری';
+            : 'اصول اکاؤنٹنگ';
 
         $catalog = [
             // Shared lower-level subjects (non-board, used by GEN)
             self::row('GK', 'General Knowledge', 'معلومات عامہ', SubjectType::Theory, self::theoryComponents(), false, 'common'),
             self::row('SST', 'Social Studies', 'معاشرتی علوم', SubjectType::Theory, self::theoryComponents(), false, 'common'),
             self::row('HG', 'History and Geography', 'تاریخ اور جغرافیہ', SubjectType::Theory, self::theoryComponents(), false, 'common'),
-            self::row('ART', 'Art', 'فنون لطیفہ', SubjectType::Theory, self::theoryComponents(), false, 'common'),
+            self::row('ART', 'Art', 'آرٹ', SubjectType::Theory, self::theoryComponents(), false, 'common'),
 
             // Core subjects shared across GEN / national / cambridge
             self::row('ENG', 'English', 'انگریزی', SubjectType::Theory, self::theoryComponents(), true, 'common'),
@@ -148,9 +148,9 @@ final class Subjects
             self::row('EDU', 'Education', 'تعلیم', SubjectType::Theory, self::theoryComponents(), true, 'national'),
             self::row('CIV', 'Civics', 'شہریت', SubjectType::Theory, self::theoryComponents(), true, 'national'),
             self::row('GEO', 'Geography', 'جغرافیہ', SubjectType::Theory, self::theoryComponents(), true, 'national'),
-            self::row('IST', 'Islamic Studies', 'مطالعہ اسلام', SubjectType::Theory, self::theoryComponents(), true, 'national'),
+            self::row('IST', 'Islamic Studies', 'اسلامیات (اختیاری)', SubjectType::Theory, self::theoryComponents(), true, 'national'),
             self::row('HPE', 'Health and Physical Education', 'صحت و جسمانی تعلیم', SubjectType::TheoryPractical, self::theoryPracticalComponents(), true, 'national'),
-            self::row('FART', 'Fine Arts', 'فنون لطیفہ (اختیاری)', SubjectType::TheoryPractical, self::theoryPracticalComponents(), true, 'national'),
+            self::row('FART', 'Fine Arts', 'فنون لطیفہ', SubjectType::TheoryPractical, self::theoryPracticalComponents(), true, 'national'),
             self::row('PER', 'Persian', 'فارسی', SubjectType::Theory, self::theoryComponents(), true, 'national'),
             self::row('ARB', 'Arabic', 'عربی', SubjectType::Theory, self::theoryComponents(), true, 'national'),
             self::row('PUN', 'Punjabi', 'پنجابی', SubjectType::Theory, self::theoryComponents(), true, 'national'),
@@ -164,8 +164,8 @@ final class Subjects
 
             // Cambridge-only D06A subjects
             self::row('ENGL', 'English Language', 'انگریزی زبان', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
-            self::row('URD1', 'Urdu First Language', 'اردو پہلی زبان', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
-            self::row('URD2', 'Urdu Second Language', 'اردو دوسری زبان', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
+            self::row('URD1', 'Urdu First Language', 'اردو بطور پہلی زبان', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
+            self::row('URD2', 'Urdu Second Language', 'اردو بطور دوسری زبان', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
             self::row('AMTH', 'Additional Mathematics', 'اضافی ریاضی', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
             self::row('BST', 'Business Studies', 'بزنس اسٹڈیز', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),
             self::row('COMM', 'Commerce', 'کامرس', SubjectType::Theory, self::twoPaperComponents(), true, 'cambridge'),

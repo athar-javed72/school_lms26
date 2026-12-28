@@ -33,7 +33,7 @@ final class AcademicSessionController extends Controller
         $this->authorize('viewAny', AcademicSession::class);
 
         $user = $request->user();
-        $institutions = Institution::query()->where('is_active', true)->orderBy('name')->get();
+        $institutions = $this->allowedInstitutions($user, 'academic.session.view');
         $institutionUuid = is_string($request->query('institution')) ? $request->query('institution') : null;
         $trackFilter = AcademicTrack::tryFrom((string) $request->query('track', ''));
         $statusFilter = SessionStatus::tryFrom((string) $request->query('status', ''));
@@ -49,6 +49,8 @@ final class AcademicSessionController extends Controller
             $selectedInstitution = $institutions->firstWhere('uuid', $institutionUuid);
             if ($selectedInstitution instanceof Institution) {
                 $query->where('institution_id', $selectedInstitution->id);
+            } else {
+                $query->whereRaw('1 = 0');
             }
         }
 
@@ -77,10 +79,19 @@ final class AcademicSessionController extends Controller
     {
         $this->authorize('create', AcademicSession::class);
 
-        $institutions = Institution::query()->where('is_active', true)->orderBy('name')->get();
-        $selectedInstitution = $this->resolveSelectedInstitution(
-            is_string($request->query('institution')) ? $request->query('institution') : null
-        );
+        $institutions = $this->allowedInstitutions($request->user(), 'academic.session.create');
+        $requestedUuid = is_string($request->query('institution')) && $request->query('institution') !== ''
+            ? $request->query('institution')
+            : null;
+
+        if ($requestedUuid !== null) {
+            $requested = Institution::query()->where('uuid', $requestedUuid)->first();
+            if ($requested instanceof Institution) {
+                $this->authorize('create', [AcademicSession::class, $requested]);
+            }
+        }
+
+        $selectedInstitution = $this->resolveSelectedInstitution($requestedUuid, $institutions);
         $trackParam = AcademicTrack::tryFrom((string) $request->query('track', ''));
         $track = $trackParam ?? match ($selectedInstitution?->curriculum) {
             InstitutionCurriculum::Cambridge => AcademicTrack::Cambridge,

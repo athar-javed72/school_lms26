@@ -16,12 +16,25 @@ final class SaveEducationLevelRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $level = $this->route('level');
-        if ($level instanceof EducationLevel) {
-            return $this->user()?->can('update', $level) ?? false;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
         }
 
-        return $this->user()?->can('create', EducationLevel::class) ?? false;
+        $level = $this->route('level');
+        if ($level instanceof EducationLevel) {
+            return $user->can('update', $level);
+        }
+
+        $institutionUuid = $this->input('institution_uuid');
+        if (is_string($institutionUuid) && $institutionUuid !== '') {
+            $institution = Institution::query()->where('uuid', $institutionUuid)->first();
+            if ($institution instanceof Institution) {
+                return $user->can('create', [EducationLevel::class, $institution]);
+            }
+        }
+
+        return $user->can('create', EducationLevel::class);
     }
 
     protected function prepareForValidation(): void

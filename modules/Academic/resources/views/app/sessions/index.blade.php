@@ -4,7 +4,7 @@
         :subtitle="__('academic::screens.sessions.subtitle')"
     >
         <x-slot:actions>
-            @can('create', \Modules\Academic\Models\AcademicSession::class)
+            @can('create', $selectedInstitution ? [\Modules\Academic\Models\AcademicSession::class, $selectedInstitution] : \Modules\Academic\Models\AcademicSession::class)
                 <x-ui.button
                     :href="route('app.academic.sessions.create', $selectedInstitution ? ['institution' => $selectedInstitution->uuid] : [])"
                     variant="primary"
@@ -99,8 +99,8 @@
                     };
                 @endphp
                 <tr>
-                    <td class="px-4 py-3 font-medium text-ink">
-                        <bdi dir="ltr">{{ $session->name }}</bdi>
+                    <td class="px-4 py-3 font-medium text-ink whitespace-nowrap">
+                        <bdi dir="ltr" class="whitespace-nowrap">{{ $session->name }}</bdi>
                     </td>
                     <td class="px-4 py-3 text-ink-muted">{{ $instName }}</td>
                     <td class="px-4 py-3">

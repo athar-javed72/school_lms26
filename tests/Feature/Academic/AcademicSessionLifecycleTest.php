@@ -209,7 +209,8 @@ it('enforces activation preconditions, common-vs-track rule, date locks, closing
         expect(fn () => app(DeleteSession::class)->execute($nat2026, $actor->id))
             ->toThrow(DomainRuleViolation::class);
 
-        // Start closing requires successor on same track
+        // Start closing requires a compatible successor (same track or common)
+        $future->delete();
         expect(fn () => $startClosing->execute($nat2026, $actor->id))
             ->toThrow(DomainRuleViolation::class);
 
@@ -275,5 +276,80 @@ it('enforces activation preconditions, common-vs-track rule, date locks, closing
 
         assertAudited('academic.session.activated', $nat2026);
         assertAudited('academic.session.closed', $nat2026);
+    });
+});
+
+it('allows StartClosingSession across compatible common and track-specific successors in both directions', function (): void {
+    Carbon::setTestNow('2026-04-15 10:00:00');
+    $org = Organization::factory()->create();
+    $actor = actingAsRole('org_owner', organization: $org);
+
+    inTenant($org, static function () use ($actor): void {
+        $inst = Institution::factory()->create([
+            'type' => InstitutionType::School,
+            'curriculum' => InstitutionCurriculum::Dual,
+        ]);
+        $create = app(CreateSession::class);
+        $startClosing = app(StartClosingSession::class);
+
+        // Direction 1: active common session accepts a planning national successor
+        $commonActive = AcademicSession::factory()->create([
+            'institution_id' => $inst->id,
+            'track' => AcademicTrack::Common,
+            'name' => '2026-COMMON',
+            'starts_on' => '2026-04-01',
+            'ends_on' => '2027-03-31',
+            'status' => SessionStatus::Active,
+        ]);
+        $natNext = $create->execute($inst, [
+            'track' => AcademicTrack::National,
+            'name' => '2027-NAT',
+            'starts_on' => '2027-04-01',
+            'ends_on' => '2028-03-31',
+        ], $actor->id);
+        $commonActive = $startClosing->execute($commonActive, $actor->id);
+        expect($commonActive->status)->toBe(SessionStatus::Closing);
+
+        // Also accepts a cambridge successor when moving from common
+        $commonActive2 = AcademicSession::factory()->create([
+            'institution_id' => $inst->id,
+            'track' => AcademicTrack::Common,
+            'name' => '2025-COMMON',
+            'starts_on' => '2025-04-01',
+            'ends_on' => '2026-03-31',
+            'status' => SessionStatus::Active,
+        ]);
+        $natNext->delete();
+        $camNext = $create->execute($inst, [
+            'track' => AcademicTrack::Cambridge,
+            'name' => '2027-CAM',
+            'starts_on' => '2027-08-01',
+            'ends_on' => '2028-07-31',
+        ], $actor->id);
+        $commonActive2 = $startClosing->execute($commonActive2, $actor->id);
+        expect($commonActive2->status)->toBe(SessionStatus::Closing);
+
+        // Mismatched non-common track: active national with ONLY a cambridge successor is refused
+        $natActive = AcademicSession::factory()->create([
+            'institution_id' => $inst->id,
+            'track' => AcademicTrack::National,
+            'name' => '2026-NAT-ACTIVE',
+            'starts_on' => '2026-04-01',
+            'ends_on' => '2027-03-31',
+            'status' => SessionStatus::Active,
+        ]);
+        expect(fn () => $startClosing->execute($natActive, $actor->id))
+            ->toThrow(DomainRuleViolation::class);
+
+        // Direction 2: active national session accepts a planning common successor
+        $camNext->delete();
+        $create->execute($inst, [
+            'track' => AcademicTrack::Common,
+            'name' => '2027-COMMON-NEXT',
+            'starts_on' => '2027-04-01',
+            'ends_on' => '2028-03-31',
+        ], $actor->id);
+        $natActive = $startClosing->execute($natActive, $actor->id);
+        expect($natActive->status)->toBe(SessionStatus::Closing);
     });
 });

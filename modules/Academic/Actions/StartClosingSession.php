@@ -6,6 +6,7 @@ namespace Modules\Academic\Actions;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Enums\AcademicTrack;
 use Modules\Academic\Enums\SessionStatus;
 use Modules\Academic\Models\AcademicSession;
 use Modules\Core\Contracts\Audit\AuditRecorder;
@@ -34,9 +35,13 @@ final class StartClosingSession
                 );
             }
 
+            $compatibleTracks = $locked->track === AcademicTrack::Common
+                ? [AcademicTrack::Common->value, AcademicTrack::National->value, AcademicTrack::Cambridge->value]
+                : [$locked->track->value, AcademicTrack::Common->value];
+
             $successorExists = AcademicSession::query()
                 ->where('institution_id', $locked->institution_id)
-                ->where('track', $locked->track->value)
+                ->whereIn('track', $compatibleTracks)
                 ->whereIn('status', [SessionStatus::Planning->value, SessionStatus::Active->value])
                 ->where('id', '!=', $locked->id)
                 ->exists();

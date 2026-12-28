@@ -76,9 +76,8 @@
                 @endif
             </x-ui.card>
 
-            @can('create', \Modules\Academic\Models\StudyGroup::class)
-                @if ($selectedInstitution)
-                    <x-ui.card>
+            @if ($canCreateInSelected && $selectedInstitution)
+                <x-ui.card>
                         <h3 class="mb-3 text-sm font-semibold text-ink">{{ __('academic::screens.groups.add_heading') }}</h3>
                         <form method="post" action="{{ route('app.academic.study_groups.store') }}" class="space-y-3">
                             @csrf
@@ -102,10 +101,9 @@
                             <x-ui.button type="submit" variant="primary" icon="plus">
                                 {{ __('academic::screens.groups.add_action') }}
                             </x-ui.button>
-                        </form>
-                    </x-ui.card>
-                @endif
-            @endcan
+                    </form>
+                </x-ui.card>
+            @endif
         </div>
 
         <div class="space-y-4 lg:col-span-8">
@@ -144,7 +142,7 @@
                         $altGroups = $levelSubjects->filter(fn ($m) => $m->alternative_set !== null)->groupBy('alternative_set');
                         $bucketSubjects = $levelSubjects->filter(fn ($m) => $m->elective_bucket !== null)->groupBy('elective_bucket');
                     @endphp
-                    <x-ui.card class="space-y-6">
+                    <x-ui.card class="space-y-8">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                             <h3 class="text-base font-semibold text-ink">
                                 {{ $level->displayName() }}
@@ -154,7 +152,7 @@
                         </div>
 
                         <div>
-                            <h4 class="mb-3 text-sm font-semibold text-ink">{{ __('academic::screens.groups.compulsory_heading') }}</h4>
+                            <h4 class="mb-3 text-sm font-semibold leading-loose text-ink">{{ __('academic::screens.groups.compulsory_heading') }}</h4>
                             @if ($compulsory->isEmpty())
                                 <p class="text-sm text-ink-subtle">{{ __('academic::screens.groups.none_defined') }}</p>
                             @else
@@ -172,8 +170,8 @@
                         </div>
 
                         @if ($altGroups->isNotEmpty())
-                            <div class="pt-1">
-                                <h4 class="mb-3 text-sm font-semibold text-ink">{{ __('academic::screens.groups.alternatives_heading') }}</h4>
+                            <div class="pt-3">
+                                <h4 class="mb-3 text-sm font-semibold leading-loose text-ink">{{ __('academic::screens.groups.alternatives_heading') }}</h4>
                                 <div class="grid gap-3 md:grid-cols-2">
                                     @foreach ($altGroups as $setKey => $items)
                                         <div class="rounded-md border border-border bg-surface-muted p-3">
@@ -199,8 +197,8 @@
                         @endif
 
                         @if ($levelBuckets->isNotEmpty())
-                            <div class="pt-1">
-                                <h4 class="mb-3 text-sm font-semibold text-ink">{{ __('academic::screens.groups.buckets_heading') }}</h4>
+                            <div class="pt-3">
+                                <h4 class="mb-3 text-sm font-semibold leading-loose text-ink">{{ __('academic::screens.groups.buckets_heading') }}</h4>
                                 <div class="grid gap-3 md:grid-cols-2">
                                     @foreach ($levelBuckets as $bucket)
                                         @php
@@ -210,11 +208,12 @@
                                                 $bucket->min_choices === 0 => __('academic::screens.groups.choose_optional', ['max' => $bucket->max_choices]),
                                                 default => __('academic::screens.groups.choose_range', ['min' => $bucket->min_choices, 'max' => $bucket->max_choices]),
                                             };
+                                            $hideEnglishBlockChip = app()->getLocale() === 'ur' && is_string($bucket->label_ur) && trim($bucket->label_ur) !== '';
                                         @endphp
                                         <div class="rounded-lg border border-border bg-surface p-3 shadow-xs">
                                             <div class="flex flex-wrap items-center justify-between gap-2">
                                                 <p class="text-sm font-semibold text-ink">{{ $bucket->displayLabel() }}</p>
-                                                @if ($bucket->timetable_block_label)
+                                                @if ($bucket->timetable_block_label && ! $hideEnglishBlockChip)
                                                     <x-ui.badge tone="accent"><bdi dir="ltr">{{ $bucket->timetable_block_label }}</bdi></x-ui.badge>
                                                 @endif
                                             </div>

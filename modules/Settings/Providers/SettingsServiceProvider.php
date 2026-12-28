@@ -142,6 +142,8 @@ final class SettingsServiceProvider extends ModuleServiceProvider
                     options: is_array($entry['options'] ?? null) ? array_values($entry['options']) : [],
                     tightenDirection: (string) ($entry['tighten_direction'] ?? 'max'),
                     managed: (bool) ($entry['managed'] ?? false),
+                    formView: is_string($entry['form_view'] ?? null) ? $entry['form_view'] : null,
+                    validator: is_string($entry['validator'] ?? null) ? $entry['validator'] : null,
                 );
             }
         }

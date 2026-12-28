@@ -20,6 +20,7 @@ use Modules\Academic\Services\SessionCloseCheckRegistryService;
 use Modules\Academic\Services\SessionDefaultsResolver;
 use Modules\Academic\Services\SubjectComponentsValidator;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
+use Modules\Core\Support\Authorization\AssignedScopeRegistry;
 use Modules\Core\Support\ModuleServiceProvider;
 
 final class AcademicServiceProvider extends ModuleServiceProvider
@@ -56,5 +57,13 @@ final class AcademicServiceProvider extends ModuleServiceProvider
     protected function contributions(): void
     {
         $this->app->make(NavigationRegistry::class)->addMany(Navigation::items());
+
+        // DEC-340: all staff view keys use institution-scope resolution for assigned/own roles
+        // until P05.1 adds teaching assignments; write keys (e.g. hod on subjects) stay closed.
+        $assignedScopes = $this->app->make(AssignedScopeRegistry::class);
+        $assignedScopes->allowInstitutionView('academic.session.view');
+        $assignedScopes->allowInstitutionView('academic.education_level.view');
+        $assignedScopes->allowInstitutionView('academic.study_group.view');
+        $assignedScopes->allowInstitutionView('academic.subject.view');
     }
 }

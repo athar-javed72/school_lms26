@@ -16,12 +16,25 @@ final class SaveSubjectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $subject = $this->route('subject');
-        if ($subject instanceof Subject) {
-            return $this->user()?->can('update', $subject) ?? false;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
         }
 
-        return $this->user()?->can('create', Subject::class) ?? false;
+        $subject = $this->route('subject');
+        if ($subject instanceof Subject) {
+            return $user->can('update', $subject);
+        }
+
+        $institutionUuid = $this->input('institution_uuid');
+        if (is_string($institutionUuid) && $institutionUuid !== '') {
+            $institution = Institution::query()->where('uuid', $institutionUuid)->first();
+            if ($institution instanceof Institution) {
+                return $user->can('create', [Subject::class, $institution]);
+            }
+        }
+
+        return $user->can('create', Subject::class);
     }
 
     protected function prepareForValidation(): void

@@ -120,9 +120,8 @@
         <div class="mt-4">{{ $subjects->links() }}</div>
     @endif
 
-    @can('create', \Modules\Academic\Models\Subject::class)
-        @if ($selectedInstitution)
-            <x-ui.card class="mt-6">
+    @if ($canCreateInSelected && $selectedInstitution)
+        <x-ui.card class="mt-6">
                 <h2 class="mb-3 text-base font-semibold text-ink">{{ __('academic::screens.subjects.add_heading') }}</h2>
                 <form method="post" action="{{ route('app.academic.subjects.store') }}" class="grid gap-4 md:grid-cols-3">
                     @csrf
@@ -163,8 +162,7 @@
                             {{ __('academic::screens.subjects.add_action') }}
                         </x-ui.button>
                     </div>
-                </form>
-            </x-ui.card>
-        @endif
-    @endcan
+            </form>
+        </x-ui.card>
+    @endif
 @endcomponent

@@ -39,14 +39,17 @@ final class StudyGroupController extends Controller
     {
         $this->authorize('viewAny', StudyGroup::class);
 
-        $institutions = Institution::query()->where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        $institutions = $this->allowedInstitutions($user, 'academic.study_group.view');
         $selectedInstitution = $this->resolveSelectedInstitution(
-            is_string($request->query('institution')) ? $request->query('institution') : null
+            is_string($request->query('institution')) ? $request->query('institution') : null,
+            $institutions,
         );
 
         $groups = StudyGroup::query()
-            ->visibleTo($request->user(), 'academic.study_group.view')
+            ->visibleTo($user, 'academic.study_group.view')
             ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
+            ->when(! $selectedInstitution instanceof Institution, static fn ($q) => $q->whereRaw('1 = 0'))
             ->orderByDesc('is_system')
             ->orderBy('code')
             ->paginate(25)
@@ -56,19 +59,27 @@ final class StudyGroupController extends Controller
         /** @var StudyGroup|null $selectedGroup */
         $selectedGroup = $selectedGroupUuid !== null && $selectedGroupUuid !== ''
             ? $groups->getCollection()->firstWhere('uuid', $selectedGroupUuid)
-                ?? StudyGroup::query()->visibleTo($request->user(), 'academic.study_group.view')->where('uuid', $selectedGroupUuid)->first()
+                ?? StudyGroup::query()
+                    ->visibleTo($user, 'academic.study_group.view')
+                    ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
+                    ->where('uuid', $selectedGroupUuid)
+                    ->first()
             : $groups->getCollection()->first();
 
-        $levels = EducationLevel::query()
-            ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
-            ->orderBy('display_order')
-            ->get();
+        $levels = $selectedInstitution instanceof Institution
+            ? EducationLevel::query()
+                ->where('institution_id', $selectedInstitution->id)
+                ->orderBy('display_order')
+                ->get()
+            : collect();
 
-        $subjects = Subject::query()
-            ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
-            ->where('is_active', true)
-            ->orderBy('code')
-            ->get();
+        $subjects = $selectedInstitution instanceof Institution
+            ? Subject::query()
+                ->where('institution_id', $selectedInstitution->id)
+                ->where('is_active', true)
+                ->orderBy('code')
+                ->get()
+            : collect();
 
         $attachedLevels = collect();
         $bucketsByLevel = collect();
@@ -102,6 +113,8 @@ final class StudyGroupController extends Controller
         return view('academic::app.study-groups.index', [
             'institutions' => $institutions,
             'selectedInstitution' => $selectedInstitution,
+            'canCreateInSelected' => $selectedInstitution instanceof Institution
+                && ($user?->can('create', [StudyGroup::class, $selectedInstitution]) ?? false),
             'groups' => $groups,
             'selectedGroup' => $selectedGroup,
             'levels' => $levels,

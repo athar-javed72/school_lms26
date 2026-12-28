@@ -7,12 +7,13 @@ namespace Modules\Academic\Policies;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Academic\Models\AcademicSession;
 use Modules\Core\Support\Authorization\BasePolicy;
+use Modules\Organization\Models\Institution;
 
 final class AcademicSessionPolicy extends BasePolicy
 {
     public function viewAny(Authenticatable $user): bool
     {
-        return $this->allows($user, 'academic.session.view');
+        return $this->institutionScope()->hasAnyGrant($user, 'academic.session.view');
     }
 
     public function view(Authenticatable $user, AcademicSession $session): bool
@@ -20,9 +21,14 @@ final class AcademicSessionPolicy extends BasePolicy
         return $this->allows($user, 'academic.session.view', $session);
     }
 
-    public function create(Authenticatable $user): bool
+    public function create(Authenticatable $user, ?Institution $institution = null): bool
     {
-        return $this->allows($user, 'academic.session.create');
+        if ($institution instanceof Institution) {
+            return $this->recordMatchesOrganization($user, $institution)
+                && $this->institutionScope()->allowsInstitution($user, 'academic.session.create', (int) $institution->id);
+        }
+
+        return $this->institutionScope()->hasAnyGrant($user, 'academic.session.create');
     }
 
     public function update(Authenticatable $user, AcademicSession $session): bool

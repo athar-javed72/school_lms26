@@ -49,10 +49,10 @@ final class Permissions
             P::perm('academic', 'education_level', 'delete', 'Deactivate education levels and remove progressions', 'تعلیمی درجات غیر فعال اور راستے حذف کریں', P::roles(['org_owner', 'org_admin'])),
 
             // academic.study_group
-            P::perm('academic', 'study_group', 'view', 'View study groups and elective buckets', 'اسٹڈی گروپس اور اختیاری بکٹس دیکھیں', P::roles(P::STAFF)),
-            P::perm('academic', 'study_group', 'create', 'Create study groups and buckets', 'اسٹڈی گروپس اور بکٹس بنائیں', P::roles(['org_owner', 'org_admin'])),
+            P::perm('academic', 'study_group', 'view', 'View study groups and elective buckets', 'اسٹڈی گروپس اور اختیاری مجموعے دیکھیں', P::roles(P::STAFF)),
+            P::perm('academic', 'study_group', 'create', 'Create study groups and buckets', 'اسٹڈی گروپس اور اختیاری مجموعے بنائیں', P::roles(['org_owner', 'org_admin'])),
             P::perm('academic', 'study_group', 'update', 'Update study groups and mappings', 'اسٹڈی گروپس اور میپنگز میں ترمیم کریں', P::roles(['org_owner', 'org_admin'])),
-            P::perm('academic', 'study_group', 'delete', 'Delete study groups and buckets', 'اسٹڈی گروپس اور بکٹس حذف کریں', P::roles(['org_owner', 'org_admin'])),
+            P::perm('academic', 'study_group', 'delete', 'Delete study groups and buckets', 'اسٹڈی گروپس اور اختیاری مجموعے حذف کریں', P::roles(['org_owner', 'org_admin'])),
 
             // academic.subject
             P::perm('academic', 'subject', 'view', 'View subjects', 'مضامین دیکھیں', P::roles(P::STAFF)),

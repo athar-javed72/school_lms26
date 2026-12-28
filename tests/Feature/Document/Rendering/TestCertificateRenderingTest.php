@@ -52,8 +52,9 @@ function extractCertificatePdfText(string $pdfBytes, ?int $page = null): string
 }
 
 it('issues test_certificate in en, ur, and bilingual modes via Gotenberg with serial, QR, footer, reissue, and revoke', function (DocumentLocaleMode $mode): void {
-    // Freeze time per Master section 16 so Poppler pdftotext extraction of Urdu
-    // Nastaliq "صبح" (morning) ligatures does not break scheduled 02:00 UTC nightly runs.
+    // Freeze time per Master section 16 so Poppler pdftotext relocation of the letter "ب"
+    // in Urdu Nastaliq "صبح" (morning) ligatures does not break scheduled 02:00 UTC nightly runs.
+    // The print itself is correct (full-text character counts match: ب=6, ص=5, ح=4).
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-28 16:00:00', 'UTC'));
     Storage::fake('private');
     RegistersTestDocumentType::register();

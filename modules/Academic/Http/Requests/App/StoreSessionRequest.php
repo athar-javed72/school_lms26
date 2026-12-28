@@ -15,7 +15,20 @@ final class StoreSessionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', AcademicSession::class) ?? false;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
+        }
+
+        $institutionUuid = $this->input('institution_uuid');
+        if (is_string($institutionUuid) && $institutionUuid !== '') {
+            $institution = Institution::query()->where('uuid', $institutionUuid)->first();
+            if ($institution instanceof Institution) {
+                return $user->can('create', [AcademicSession::class, $institution]);
+            }
+        }
+
+        return $user->can('create', AcademicSession::class);
     }
 
     protected function prepareForValidation(): void

@@ -169,6 +169,7 @@ async function main() {
     await shootBoth(page, 'scr-acd-007-groups-olvl', hostUrl(seed.host, `/app/academic/study-groups?institution=${seed.cambridge_institution_uuid}&group=${seed.olvl_group_uuid}`), seed.owner_email);
     await shootBoth(page, 'scr-acd-008-subjects-national', hostUrl(seed.host, `/app/academic/subjects?institution=${seed.national_institution_uuid}`), seed.owner_email);
     await shootBoth(page, 'scr-acd-008-subjects-cambridge', hostUrl(seed.host, `/app/academic/subjects?institution=${seed.cambridge_institution_uuid}`), seed.owner_email);
+    await shootBoth(page, 'settings-academic-defaults', hostUrl(seed.host, '/app/settings/settings/academic'), seed.owner_email);
 
     await browser.close();
   } finally {

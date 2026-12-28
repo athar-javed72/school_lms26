@@ -120,9 +120,8 @@
         <div class="mt-4">{{ $levels->links() }}</div>
     @endif
 
-    @can('create', \Modules\Academic\Models\EducationLevel::class)
-        @if ($selectedInstitution)
-            <x-ui.card class="mt-6">
+    @if ($canCreateInSelected && $selectedInstitution)
+        <x-ui.card class="mt-6">
                 <h2 class="mb-3 text-base font-semibold text-ink">{{ __('academic::screens.levels.add_heading') }}</h2>
                 <form method="post" action="{{ route('app.academic.education_levels.store') }}" class="grid gap-4 md:grid-cols-4">
                     @csrf
@@ -162,10 +161,9 @@
                             {{ __('academic::screens.levels.add_action') }}
                         </x-ui.button>
                     </div>
-                </form>
-            </x-ui.card>
-        @endif
-    @endcan
+            </form>
+        </x-ui.card>
+    @endif
 
     <section class="mt-8">
         <h2 class="mb-3 text-base font-semibold text-ink">{{ __('academic::screens.progressions.heading') }}</h2>
@@ -217,18 +215,17 @@
             </x-ui.table>
         @endif
 
-        @can('create', \Modules\Academic\Models\EducationLevel::class)
-            @if ($allLevels->count() >= 2)
-                <x-ui.card class="mt-4">
-                    <form method="post" action="{{ route('app.academic.education_levels.progressions.store') }}" class="grid gap-4 md:grid-cols-5">
-                        @csrf
-                        <x-ui.field :label="__('academic::screens.progressions.from')" for="prog_from" :required="true">
-                            <select id="prog_from" name="from_level_uuid" required class="min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink">
-                                @foreach ($allLevels as $lvl)
-                                    <option value="{{ $lvl->uuid }}">{{ $lvl->displayName() }} ({{ $lvl->code }})</option>
-                                @endforeach
-                            </select>
-                        </x-ui.field>
+        @if ($fromLevels->isNotEmpty() && $allLevels->count() >= 2)
+            <x-ui.card class="mt-4">
+                <form method="post" action="{{ route('app.academic.education_levels.progressions.store') }}" class="grid gap-4 md:grid-cols-5">
+                    @csrf
+                    <x-ui.field :label="__('academic::screens.progressions.from')" for="prog_from" :required="true">
+                        <select id="prog_from" name="from_level_uuid" required class="min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink">
+                            @foreach ($fromLevels as $lvl)
+                                <option value="{{ $lvl->uuid }}">{{ $lvl->displayName() }} ({{ $lvl->code }})</option>
+                            @endforeach
+                        </select>
+                    </x-ui.field>
                         <x-ui.field :label="__('academic::screens.progressions.to')" for="prog_to" :required="true">
                             <select id="prog_to" name="to_level_uuid" required class="min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink">
                                 @foreach ($allLevels as $lvl)
@@ -255,6 +252,5 @@
                     </form>
                 </x-ui.card>
             @endif
-        @endcan
     </section>
 @endcomponent

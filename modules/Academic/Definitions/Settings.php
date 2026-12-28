@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Academic\Definitions;
 
 use Modules\Academic\Services\SessionDefaultsResolver;
+use Modules\Academic\Services\SessionDefaultsValidator;
 
 final class Settings
 {
@@ -24,6 +25,8 @@ final class Settings
                 'label_key' => 'academic::settings.session_defaults',
                 'help_key' => 'academic::settings.session_defaults_help',
                 'rules' => ['array'],
+                'form_view' => 'academic::app.settings.session-defaults',
+                'validator' => SessionDefaultsValidator::class,
             ],
         ];
     }

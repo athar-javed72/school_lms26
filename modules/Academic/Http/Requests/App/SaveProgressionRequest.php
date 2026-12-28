@@ -14,7 +14,20 @@ final class SaveProgressionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', EducationLevel::class) ?? false;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
+        }
+
+        $fromUuid = $this->input('from_level_uuid');
+        if (is_string($fromUuid) && $fromUuid !== '') {
+            $from = EducationLevel::query()->where('uuid', $fromUuid)->with('institution')->first();
+            if ($from instanceof EducationLevel && $from->institution !== null) {
+                return $user->can('create', [EducationLevel::class, $from->institution]);
+            }
+        }
+
+        return $user->can('create', EducationLevel::class);
     }
 
     /**

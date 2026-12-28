@@ -17,21 +17,27 @@ use Modules\Core\Data\ImportExport\ImportColumn;
 use Modules\Core\Data\ImportExport\ImportContext;
 use Modules\Core\Data\ImportExport\RowResult;
 use Modules\Core\Exceptions\DomainRuleViolation;
+use Modules\Core\Support\Authorization\InstitutionScope;
+use Modules\Identity\Models\User;
 use Modules\Organization\Models\Department;
 use Modules\Organization\Models\Institution;
 
 final class SubjectsImportDefinition implements ImportDefinition
 {
-    /** @var array<int, array<string, Institution>> */
+    /** @var array<string, array<string, Institution>> */
     private array $institutionCache = [];
 
     /** @var array<int, array<string, Department>> */
     private array $departmentCache = [];
 
+    /** @var array<int, User|null> */
+    private array $userCache = [];
+
     public function __construct(
         private readonly CreateSubject $createSubject,
         private readonly UpdateSubject $updateSubject,
         private readonly SubjectComponentsValidator $componentsValidator,
+        private readonly InstitutionScope $institutionScope,
     ) {}
 
     public function key(): string
@@ -189,7 +195,7 @@ final class SubjectsImportDefinition implements ImportDefinition
         $componentsRaw = $this->cleanString($row['components'] ?? null);
         $departmentName = $this->cleanString($row['department_name'] ?? null);
 
-        $institution = $this->resolveInstitution($context->organizationId, $institutionName);
+        $institution = $this->resolveInstitution($context, $institutionName);
         if (! $institution instanceof Institution) {
             $errors[] = [
                 'column' => 'institution_name',
@@ -271,7 +277,7 @@ final class SubjectsImportDefinition implements ImportDefinition
             return null;
         }
 
-        $institution = $this->resolveInstitution($context->organizationId, $this->cleanString($row['institution_name'] ?? null));
+        $institution = $this->resolveInstitution($context, $this->cleanString($row['institution_name'] ?? null));
         if (! $institution instanceof Institution) {
             return null;
         }
@@ -299,7 +305,7 @@ final class SubjectsImportDefinition implements ImportDefinition
 
     public function commitRow(array $row, ImportContext $context): CreatedRecordRef
     {
-        $institution = $this->resolveInstitution($context->organizationId, $this->cleanString($row['institution_name'] ?? null));
+        $institution = $this->resolveInstitution($context, $this->cleanString($row['institution_name'] ?? null));
         if (! $institution instanceof Institution) {
             throw new DomainRuleViolation(
                 errorCode: 'academic.institution_required',
@@ -373,21 +379,43 @@ final class SubjectsImportDefinition implements ImportDefinition
         };
     }
 
-    private function resolveInstitution(int $organizationId, ?string $name): ?Institution
+    private function resolveInstitution(ImportContext $context, ?string $name): ?Institution
     {
-        if (! isset($this->institutionCache[$organizationId])) {
+        $organizationId = $context->organizationId;
+        $userId = $context->userId;
+        $cacheKey = $organizationId.':'.$userId;
+
+        if (! isset($this->institutionCache[$cacheKey])) {
             $this->institutionCache = [];
             $this->departmentCache = [];
-            $institutions = Institution::query()->where('is_active', true)->orderBy('id')->get();
-            foreach ($institutions as $institution) {
-                $this->institutionCache[$organizationId][mb_strtolower($institution->name)] = $institution;
-                if (is_string($institution->name_ur) && $institution->name_ur !== '') {
-                    $this->institutionCache[$organizationId][mb_strtolower($institution->name_ur)] = $institution;
+            $this->institutionCache[$cacheKey] = [];
+
+            if (! array_key_exists($userId, $this->userCache)) {
+                $this->userCache[$userId] = User::query()
+                    ->where('organization_id', $organizationId)
+                    ->find($userId);
+            }
+            $user = $this->userCache[$userId];
+            $allowedIds = $user instanceof User
+                ? $this->institutionScope->allowedInstitutionIds($user, $this->permission())
+                : [];
+
+            if ($allowedIds !== []) {
+                $query = Institution::query()->where('is_active', true)->orderBy('id');
+                if ($allowedIds !== null) {
+                    $query->whereIn('id', $allowedIds);
+                }
+
+                foreach ($query->get() as $institution) {
+                    $this->institutionCache[$cacheKey][mb_strtolower($institution->name)] = $institution;
+                    if (is_string($institution->name_ur) && $institution->name_ur !== '') {
+                        $this->institutionCache[$cacheKey][mb_strtolower($institution->name_ur)] = $institution;
+                    }
                 }
             }
         }
 
-        $bucket = $this->institutionCache[$organizationId] ?? [];
+        $bucket = $this->institutionCache[$cacheKey];
         if ($name !== null) {
             return $bucket[mb_strtolower($name)] ?? null;
         }

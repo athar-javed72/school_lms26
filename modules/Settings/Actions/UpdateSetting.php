@@ -6,6 +6,7 @@ namespace Modules\Settings\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
+use Modules\Core\Contracts\SettingValueValidator;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Tenancy\Tenancy;
@@ -36,6 +37,11 @@ final class UpdateSetting
     ): void {
         $definition = $this->registry->get($key);
         $value = $this->normalize($definition, $value);
+        if ($definition->validator !== null) {
+            /** @var SettingValueValidator $validator */
+            $validator = app($definition->validator);
+            $value = $validator->validate($value);
+        }
         $this->assertScopeAllowed($definition, $scope);
         $this->assertTightening($definition, $scope, $scopeId, $value, $reason);
 

@@ -24,17 +24,20 @@ final class SubjectController extends Controller
     {
         $this->authorize('viewAny', Subject::class);
 
-        $institutions = Institution::query()->where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        $institutions = $this->allowedInstitutions($user, 'academic.subject.view');
         $selectedInstitution = $this->resolveSelectedInstitution(
-            is_string($request->query('institution')) ? $request->query('institution') : null
+            is_string($request->query('institution')) ? $request->query('institution') : null,
+            $institutions,
         );
         $search = trim((string) $request->query('search', ''));
         $typeFilter = SubjectType::tryFrom((string) $request->query('type', ''));
 
         $query = Subject::query()
-            ->visibleTo($request->user(), 'academic.subject.view')
+            ->visibleTo($user, 'academic.subject.view')
             ->with('department')
             ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
+            ->when(! $selectedInstitution instanceof Institution, static fn ($q) => $q->whereRaw('1 = 0'))
             ->when($typeFilter instanceof SubjectType, static fn ($q) => $q->where('type', $typeFilter->value))
             ->when($search !== '', static function ($q) use ($search): void {
                 $like = '%'.$search.'%';
@@ -52,6 +55,8 @@ final class SubjectController extends Controller
         return view('academic::app.subjects.index', [
             'institutions' => $institutions,
             'selectedInstitution' => $selectedInstitution,
+            'canCreateInSelected' => $selectedInstitution instanceof Institution
+                && ($user?->can('create', [Subject::class, $selectedInstitution]) ?? false),
             'subjects' => $subjects,
             'departments' => $departments,
             'types' => SubjectType::cases(),

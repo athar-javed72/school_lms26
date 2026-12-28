@@ -92,6 +92,8 @@ final class SettingRegistry
         array $options = [],
         string $tightenDirection = 'max',
         bool $managed = false,
+        ?string $formView = null,
+        ?string $validator = null,
     ): SettingDefinition {
         $definition = new SettingDefinition(
             key: $key,
@@ -106,6 +108,8 @@ final class SettingRegistry
             options: $options,
             tightenDirection: $tightenDirection,
             managed: $managed,
+            formView: $formView,
+            validator: $validator,
         );
         $this->register($definition);
 

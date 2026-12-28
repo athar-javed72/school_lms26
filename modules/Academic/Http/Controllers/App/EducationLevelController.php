@@ -29,14 +29,17 @@ final class EducationLevelController extends Controller
     {
         $this->authorize('viewAny', EducationLevel::class);
 
-        $institutions = Institution::query()->where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        $institutions = $this->allowedInstitutions($user, 'academic.education_level.view');
         $selectedInstitution = $this->resolveSelectedInstitution(
-            is_string($request->query('institution')) ? $request->query('institution') : null
+            is_string($request->query('institution')) ? $request->query('institution') : null,
+            $institutions,
         );
 
         $levels = EducationLevel::query()
-            ->visibleTo($request->user(), 'academic.education_level.view')
+            ->visibleTo($user, 'academic.education_level.view')
             ->when($selectedInstitution instanceof Institution, static fn ($q) => $q->where('institution_id', $selectedInstitution->id))
+            ->when(! $selectedInstitution instanceof Institution, static fn ($q) => $q->whereRaw('1 = 0'))
             ->orderBy('display_order')
             ->orderBy('id')
             ->paginate(50)
@@ -55,17 +58,26 @@ final class EducationLevelController extends Controller
             : collect();
 
         $allLevels = EducationLevel::query()
-            ->visibleTo($request->user(), 'academic.education_level.view')
+            ->visibleTo($user, 'academic.education_level.view')
             ->with('institution')
             ->orderBy('institution_id')
             ->orderBy('display_order')
             ->get();
 
+        $creatableInstitutions = $this->allowedInstitutions($user, 'academic.education_level.create');
+        $creatableInstitutionIds = $creatableInstitutions->pluck('id')->all();
+        $fromLevels = $allLevels
+            ->filter(static fn (EducationLevel $lvl): bool => in_array((int) $lvl->institution_id, $creatableInstitutionIds, true))
+            ->values();
+
         return view('academic::app.education-levels.index', [
             'institutions' => $institutions,
             'selectedInstitution' => $selectedInstitution,
+            'canCreateInSelected' => $selectedInstitution instanceof Institution
+                && ($user?->can('create', [EducationLevel::class, $selectedInstitution]) ?? false),
             'levels' => $levels,
             'allLevels' => $allLevels,
+            'fromLevels' => $fromLevels,
             'progressions' => $progressions,
             'stages' => EducationStage::cases(),
             'tracks' => AcademicTrack::cases(),
