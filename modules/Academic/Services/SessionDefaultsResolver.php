@@ -6,7 +6,9 @@ namespace Modules\Academic\Services;
 
 use Carbon\CarbonImmutable;
 use Modules\Academic\Enums\AcademicTrack;
+use Modules\Academic\Models\AcademicSession;
 use Modules\Core\Contracts\SettingReader;
+use Modules\Core\Tenancy\Tenancy;
 use Modules\Organization\Enums\InstitutionType;
 use Modules\Organization\Models\Institution;
 
@@ -93,6 +95,36 @@ final class SessionDefaultsResolver
         ];
     }
 
+    public function suggestStartYear(Institution $institution, AcademicTrack $track): int
+    {
+        $compatibleTracks = $track === AcademicTrack::Common
+            ? [AcademicTrack::Common->value, AcademicTrack::National->value, AcademicTrack::Cambridge->value]
+            : [$track->value, AcademicTrack::Common->value];
+
+        /** @var AcademicSession|null $latest */
+        $latest = AcademicSession::query()
+            ->where('institution_id', $institution->id)
+            ->whereIn('track', $compatibleTracks)
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($latest instanceof AcademicSession) {
+            return $latest->starts_on->year + 1;
+        }
+
+        $timezone = Tenancy::current()->timezone;
+        $today = CarbonImmutable::now(is_string($timezone) && $timezone !== '' ? $timezone : 'Asia/Karachi')->startOfDay();
+        $spec = $this->profileSpec($institution, $track);
+        $startMonth = max(1, min(12, (int) ($spec['start_month'] ?? 4)));
+        $startDay = max(1, min(31, (int) ($spec['start_day'] ?? 1)));
+        $candidateStart = $this->safeDate($today->year, $startMonth, $startDay);
+
+        return $today->toDateString() >= $candidateStart->toDateString()
+            ? $today->year
+            : $today->year - 1;
+    }
+
     /**
      * @return array{
      *     starts_on: CarbonImmutable,
@@ -105,19 +137,7 @@ final class SessionDefaultsResolver
      */
     public function resolveDates(Institution $institution, AcademicTrack $track, int $startYear): array
     {
-        $configured = $this->settings->get('academic.session_defaults', self::defaultMatrix());
-        $matrix = is_array($configured) ? array_replace(self::defaultMatrix(), $configured) : self::defaultMatrix();
-
-        $profileKey = $track === AcademicTrack::Cambridge
-            ? 'cambridge'
-            : match ($institution->type) {
-                InstitutionType::College => 'college',
-                InstitutionType::SchoolAndCollege => 'school_and_college',
-                InstitutionType::School => 'school',
-            };
-
-        /** @var array<string, mixed> $spec */
-        $spec = is_array($matrix[$profileKey] ?? null) ? $matrix[$profileKey] : self::defaultMatrix()[$profileKey];
+        $spec = $this->profileSpec($institution, $track);
 
         $startMonth = max(1, min(12, (int) ($spec['start_month'] ?? 4)));
         $startDay = max(1, min(31, (int) ($spec['start_day'] ?? 1)));
@@ -153,6 +173,25 @@ final class SessionDefaultsResolver
             'promotion_date' => $promotionDate,
             'suggested_name' => sprintf('%d-%d', $startYear, $startYear + 1),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function profileSpec(Institution $institution, AcademicTrack $track): array
+    {
+        $configured = $this->settings->getForInstitution('academic.session_defaults', (int) $institution->id, self::defaultMatrix());
+        $matrix = is_array($configured) ? array_replace(self::defaultMatrix(), $configured) : self::defaultMatrix();
+
+        $profileKey = $track === AcademicTrack::Cambridge
+            ? 'cambridge'
+            : match ($institution->type) {
+                InstitutionType::College => 'college',
+                InstitutionType::SchoolAndCollege => 'school_and_college',
+                InstitutionType::School => 'school',
+            };
+
+        return is_array($matrix[$profileKey] ?? null) ? $matrix[$profileKey] : self::defaultMatrix()[$profileKey];
     }
 
     private function safeDate(int $year, int $month, int $day): CarbonImmutable

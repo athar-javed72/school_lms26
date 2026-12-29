@@ -14,4 +14,11 @@ final class NullSettingReader implements SettingReader
 
         return $default;
     }
+
+    public function getForInstitution(string $key, int $institutionId, mixed $default = null): mixed
+    {
+        unset($key, $institutionId);
+
+        return $default;
+    }
 }

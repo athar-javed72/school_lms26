@@ -10,11 +10,17 @@
         <form method="post" action="{{ route('app.settings.settings.update', ['category' => $category] + $scope['query']) }}" class="grid gap-5 {{ $hasCustomForm ? 'max-w-4xl' : 'max-w-2xl' }}">
             @csrf
             @method('PUT')
+            @php
+                $oldSettings = old('settings');
+            @endphp
             @foreach ($fields as $field)
                 @php
                     $definition = $field['definition'];
                     $resolved = $field['resolved'];
                     $input = 'settings['.$definition->key.']';
+                    $oldValue = is_array($oldSettings) && array_key_exists($definition->key, $oldSettings)
+                        ? $oldSettings[$definition->key]
+                        : $resolved->value;
                 @endphp
                 <fieldset class="rounded-lg border border-border bg-surface p-4">
                     @if ($definition->type->value === 'json' && $definition->formView !== null)
@@ -29,13 +35,13 @@
                             @if ($definition->type->value === 'bool')
                                 <label class="flex items-center gap-2 text-sm">
                                     <input type="hidden" name="{{ $input }}" value="0">
-                                    <input type="checkbox" name="{{ $input }}" value="1" @checked(old('settings.'.$definition->key, $resolved->value))>
+                                    <input type="checkbox" name="{{ $input }}" value="1" @checked(filter_var($oldValue, FILTER_VALIDATE_BOOL))>
                                     <span>{{ __('settings::screens.options.yes') }}</span>
                                 </label>
                             @elseif ($definition->type->value === 'enum')
                                 <select id="setting-{{ str_replace('.', '-', $definition->key) }}" name="{{ $input }}" class="h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm">
                                     @foreach ($definition->options as $option)
-                                        <option value="{{ $option }}" @selected((string) old('settings.'.$definition->key, $resolved->value) === (string) $option)>
+                                        <option value="{{ $option }}" @selected((string) $oldValue === (string) $option)>
                                             {{ __('settings::screens.options.'.$option) !== 'settings::screens.options.'.$option ? __('settings::screens.options.'.$option) : $option }}
                                         </option>
                                     @endforeach
@@ -44,14 +50,14 @@
                                 <x-ui.input
                                     :id="'setting-'.str_replace('.', '-', $definition->key)"
                                     :name="$input"
-                                    :value="old('settings.'.$definition->key, $resolved->value)"
+                                    :value="$oldValue"
                                     type="text"
                                 />
                             @else
                                 <x-ui.input
                                     :id="'setting-'.str_replace('.', '-', $definition->key)"
                                     :name="$input"
-                                    :value="old('settings.'.$definition->key, $resolved->value)"
+                                    :value="$oldValue"
                                     type="number"
                                 />
                             @endif

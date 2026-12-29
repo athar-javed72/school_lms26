@@ -99,7 +99,9 @@ final class AcademicSessionController extends Controller
             default => AcademicTrack::National,
         };
 
-        $startYear = CarbonImmutable::now('UTC')->year;
+        $startYear = $selectedInstitution instanceof Institution
+            ? $defaultsResolver->suggestStartYear($selectedInstitution, $track)
+            : CarbonImmutable::now('UTC')->year;
         $defaults = $selectedInstitution instanceof Institution
             ? $defaultsResolver->resolveDates($selectedInstitution, $track, $startYear)
             : null;

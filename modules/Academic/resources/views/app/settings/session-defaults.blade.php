@@ -1,7 +1,10 @@
 @php
     $defaultsMatrix = \Modules\Academic\Services\SessionDefaultsResolver::defaultMatrix();
     $currentMatrix = is_array($resolved->value) ? array_replace($defaultsMatrix, $resolved->value) : $defaultsMatrix;
-    $oldMatrix = old('settings.'.$definition->key);
+    $oldSettings = old('settings');
+    $oldMatrix = is_array($oldSettings) && isset($oldSettings[$definition->key]) && is_array($oldSettings[$definition->key])
+        ? $oldSettings[$definition->key]
+        : null;
     if (is_array($oldMatrix)) {
         $currentMatrix = array_replace($currentMatrix, $oldMatrix);
     }

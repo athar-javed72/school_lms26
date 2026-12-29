@@ -80,7 +80,7 @@
             <x-slot:head>
                 <tr>
                     <th scope="col" class="px-4 py-3 text-start">{{ __('academic::screens.sessions.name') }}</th>
-                    <th scope="col" class="px-4 py-3 text-start">{{ __('academic::screens.common.institution') }}</th>
+                    <th scope="col" class="min-w-48 px-4 py-3 text-start">{{ __('academic::screens.common.institution') }}</th>
                     <th scope="col" class="px-4 py-3 text-start">{{ __('academic::screens.common.track') }}</th>
                     <th scope="col" class="px-4 py-3 text-start">{{ __('academic::screens.sessions.dates') }}</th>
                     <th scope="col" class="px-4 py-3 text-start">{{ __('academic::screens.common.status') }}</th>
@@ -102,7 +102,7 @@
                     <td class="px-4 py-3 font-medium text-ink whitespace-nowrap">
                         <bdi dir="ltr" class="whitespace-nowrap">{{ $session->name }}</bdi>
                     </td>
-                    <td class="px-4 py-3 text-ink-muted">{{ $instName }}</td>
+                    <td class="min-w-48 px-4 py-3 text-ink-muted">{{ $instName }}</td>
                     <td class="px-4 py-3">
                         <x-ui.badge :tone="$trackTone">{{ $session->track->label() }}</x-ui.badge>
                     </td>

@@ -606,7 +606,9 @@ it('applies DEC-340 to 0-branch institution grants and institution-scoped docume
             'name' => 'Org Template',
             'locale_mode' => DocumentLocaleMode::En,
         ]);
+        $owner = actingAsRole('org_owner', organization: $f['org'], branch: $f['branchA']);
         expect($user->can('view', $instBTemplate))->toBeFalse()
-            ->and($checker->can($user, 'document.template.view', null, $orgTemplate))->toBeBool();
+            ->and($checker->can($user, 'document.template.view', null, $orgTemplate))->toBeFalse()
+            ->and($checker->can($owner, 'document.template.view', null, $orgTemplate))->toBeTrue();
     });
 });
