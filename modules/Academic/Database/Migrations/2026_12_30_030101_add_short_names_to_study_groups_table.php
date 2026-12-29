@@ -37,15 +37,15 @@ return new class extends Migration
         });
 
         foreach (self::SHORT_NAMES as $code => [$shortName, $shortNameUr]) {
-            DB::table('study_groups')
-                ->where('code', $code)
-                ->whereNull('short_name')
-                ->update(['short_name' => $shortName]);
+            DB::update(
+                'UPDATE study_groups SET short_name = ? WHERE code = ? AND short_name IS NULL',
+                [$shortName, $code],
+            );
 
-            DB::table('study_groups')
-                ->where('code', $code)
-                ->whereNull('short_name_ur')
-                ->update(['short_name_ur' => $shortNameUr]);
+            DB::update(
+                'UPDATE study_groups SET short_name_ur = ? WHERE code = ? AND short_name_ur IS NULL',
+                [$shortNameUr, $code],
+            );
         }
     }
 
