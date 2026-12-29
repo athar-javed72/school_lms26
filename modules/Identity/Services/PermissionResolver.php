@@ -514,7 +514,7 @@ final class PermissionResolver implements PermissionChecker
             VisibilityLevel::Organization => $this->attributeInt($record, 'organization_id') === (int) $user->organization_id,
             VisibilityLevel::Institution => $this->recordInstitutionCovered($record),
             VisibilityLevel::Branch => $this->recordBranchCovered($record),
-            VisibilityLevel::Assigned => false,
+            VisibilityLevel::Assigned => $key !== '' && $this->assignedScopes->allowsBranchView($key) && $this->recordBranchCovered($record),
             VisibilityLevel::Own => $this->recordIsOwn((int) $user->id, $record),
         };
     }

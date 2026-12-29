@@ -34,4 +34,13 @@ return [
         'as_only' => 'AS only',
         'a_level' => 'Full A Level',
     ],
+    'section_wing' => [
+        'boys' => 'Boys',
+        'girls' => 'Girls',
+        'combined' => 'Combined',
+    ],
+    'section_capacity_mode' => [
+        'warning' => 'Warning',
+        'hard' => 'Hard limit',
+    ],
 ];

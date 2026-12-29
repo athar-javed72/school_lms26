@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Academic\Actions;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Enums\SessionStatus;
+use Modules\Academic\Models\AcademicClass;
 use Modules\Academic\Models\StudyGroup;
 use Modules\Core\Contracts\Audit\AuditRecorder;
 use Modules\Core\Data\AuditEntry;
@@ -29,6 +31,30 @@ final class DeleteStudyGroup
                 throw new DomainRuleViolation(
                     errorCode: 'academic.system_group_protected',
                     translationKey: 'academic::errors.system_group_protected',
+                    context: ['code' => $locked->code],
+                );
+            }
+
+            // Owner Decision H: refused while a class in a planning, active, or closing session uses this group.
+            $inOpenSession = Tenancy::bypass(
+                static fn (): bool => AcademicClass::query()
+                    ->where('organization_id', $organizationId)
+                    ->where('study_group_id', $locked->id)
+                    ->whereHas('academicSession', static function ($query): void {
+                        $query->whereIn('status', [
+                            SessionStatus::Planning->value,
+                            SessionStatus::Active->value,
+                            SessionStatus::Closing->value,
+                        ]);
+                    })
+                    ->exists(),
+                'Check whether study group is referenced by an open session class (DEC-348).',
+            );
+
+            if ($inOpenSession) {
+                throw new DomainRuleViolation(
+                    errorCode: 'academic.study_group_in_use',
+                    translationKey: 'academic::errors.study_group_in_use',
                     context: ['code' => $locked->code],
                 );
             }

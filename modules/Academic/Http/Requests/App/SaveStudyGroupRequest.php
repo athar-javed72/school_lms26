@@ -41,6 +41,8 @@ final class SaveStudyGroupRequest extends FormRequest
         $merge = [
             'name' => trim((string) $this->input('name', '')),
             'name_ur' => trim((string) $this->input('name_ur', '')),
+            'short_name' => is_string($this->input('short_name')) ? trim($this->input('short_name')) : null,
+            'short_name_ur' => is_string($this->input('short_name_ur')) ? trim($this->input('short_name_ur')) : null,
             'reason' => is_string($this->input('reason')) ? trim($this->input('reason')) : null,
         ];
         if ($this->has('code')) {
@@ -61,6 +63,8 @@ final class SaveStudyGroupRequest extends FormRequest
             'code' => $isUpdate ? ['nullable', 'string', 'max:20'] : ['required', 'string', 'max:20', 'regex:/^[A-Z0-9_-]+$/'],
             'name' => ['required', 'string', 'max:100'],
             'name_ur' => ['required', 'string', 'max:100'],
+            'short_name' => ['nullable', 'string', 'max:60'],
+            'short_name_ur' => ['nullable', 'string', 'max:60'],
             'track' => ['required', 'string', Rule::enum(AcademicTrack::class)],
             'is_active' => ['nullable', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],

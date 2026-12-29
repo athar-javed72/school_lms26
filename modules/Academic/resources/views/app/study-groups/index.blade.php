@@ -91,6 +91,12 @@
                             <x-ui.field :label="__('academic::screens.common.name_ur')" for="new_group_name_ur" :required="true">
                                 <x-ui.input id="new_group_name_ur" name="name_ur" required maxlength="100" dir="rtl" />
                             </x-ui.field>
+                            <x-ui.field :label="__('academic::screens.groups.short_name_en')" for="new_group_short_name">
+                                <x-ui.input id="new_group_short_name" name="short_name" maxlength="60" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('academic::screens.groups.short_name_ur')" for="new_group_short_name_ur">
+                                <x-ui.input id="new_group_short_name_ur" name="short_name_ur" maxlength="60" dir="rtl" />
+                            </x-ui.field>
                             <x-ui.field :label="__('academic::screens.common.track')" for="new_group_track" :required="true">
                                 <select id="new_group_track" name="track" required class="min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink">
                                     @foreach ($tracks as $track)
@@ -132,6 +138,31 @@
                             @endcan
                         </div>
                     </div>
+                    @can('update', $selectedGroup)
+                        <form method="post" action="{{ route('app.academic.study_groups.update', $selectedGroup) }}" class="mt-4 grid gap-3 border-t border-border pt-4 md:grid-cols-2">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="track" value="{{ $selectedGroup->track->value }}">
+                            <input type="hidden" name="is_active" value="{{ $selectedGroup->is_active ? '1' : '0' }}">
+                            <x-ui.field :label="__('academic::screens.common.name_en')" for="edit_group_name" :required="true">
+                                <x-ui.input id="edit_group_name" name="name" :value="$selectedGroup->name" required maxlength="100" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('academic::screens.common.name_ur')" for="edit_group_name_ur" :required="true">
+                                <x-ui.input id="edit_group_name_ur" name="name_ur" :value="$selectedGroup->name_ur" required maxlength="100" dir="rtl" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('academic::screens.groups.short_name_en')" for="edit_group_short_name">
+                                <x-ui.input id="edit_group_short_name" name="short_name" :value="$selectedGroup->short_name" maxlength="60" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('academic::screens.groups.short_name_ur')" for="edit_group_short_name_ur">
+                                <x-ui.input id="edit_group_short_name_ur" name="short_name_ur" :value="$selectedGroup->short_name_ur" maxlength="60" dir="rtl" />
+                            </x-ui.field>
+                            <div class="md:col-span-2 flex justify-end">
+                                <x-ui.button type="submit" variant="secondary" size="sm">
+                                    {{ __('academic::screens.common.save_changes') }}
+                                </x-ui.button>
+                            </div>
+                        </form>
+                    @endcan
                 </x-ui.card>
 
                 @foreach ($attachedLevels as $level)

@@ -6,7 +6,7 @@
         <x-slot:actions>
             @can('create', $selectedInstitution ? [\Modules\Academic\Models\AcademicSession::class, $selectedInstitution] : \Modules\Academic\Models\AcademicSession::class)
                 <x-ui.button
-                    :href="route('app.academic.sessions.create', $selectedInstitution ? ['institution' => $selectedInstitution->uuid] : [])"
+                    :href="route('app.academic.sessions.wizard', $selectedInstitution ? ['institution' => $selectedInstitution->uuid] : [])"
                     variant="primary"
                     icon="plus"
                 >
@@ -137,21 +137,9 @@
                                         </x-ui.button>
                                     </form>
                                 @elseif ($session->status->value === 'closing')
-                                    <x-ui.confirm-dialog
-                                        :level="3"
-                                        :title="__('academic::screens.sessions.close_confirm_title')"
-                                        :description="__('academic::screens.sessions.close_confirm_body', ['name' => $session->name])"
-                                        :confirmText="$session->name"
-                                        :confirmLabel="__('academic::screens.sessions.close_action')"
-                                        :action="route('app.academic.sessions.close', $session)"
-                                        method="POST"
-                                    >
-                                        <x-slot:trigger>
-                                            <x-ui.button type="button" variant="danger" size="sm" icon="lock">
-                                                {{ __('academic::screens.sessions.close_action') }}
-                                            </x-ui.button>
-                                        </x-slot:trigger>
-                                    </x-ui.confirm-dialog>
+                                    <x-ui.button :href="route('app.academic.sessions.close', $session)" variant="danger" size="sm" icon="lock">
+                                        {{ __('academic::screens.sessions.close_action') }}
+                                    </x-ui.button>
                                 @endif
                             @endcan
 

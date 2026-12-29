@@ -106,6 +106,10 @@ trait HasVisibilityScope
         $resolver = $assignedScopes->resolver($resource);
 
         if ($resolver === null) {
+            if ($assignedScopes->allowsBranchView($key)) {
+                return $this->applyBranchVisibility($query, $context);
+            }
+
             return $query->whereRaw('1 = 0');
         }
 

@@ -20,7 +20,7 @@ final class CreateStudyGroup
     ) {}
 
     /**
-     * @param  array{code: string, name: string, name_ur: string, track: AcademicTrack, is_active?: bool}  $data
+     * @param  array{code: string, name: string, name_ur: string, short_name?: string|null, short_name_ur?: string|null, track: AcademicTrack, is_active?: bool}  $data
      */
     public function execute(Institution $institution, array $data, int $actorUserId, ?string $reason = null): StudyGroup
     {
@@ -42,12 +42,21 @@ final class CreateStudyGroup
                 );
             }
 
+            $shortName = isset($data['short_name']) && trim((string) $data['short_name']) !== ''
+                ? trim((string) $data['short_name'])
+                : null;
+            $shortNameUr = isset($data['short_name_ur']) && trim((string) $data['short_name_ur']) !== ''
+                ? trim((string) $data['short_name_ur'])
+                : null;
+
             /** @var StudyGroup $group */
             $group = StudyGroup::withoutAuditing(static fn (): StudyGroup => StudyGroup::query()->create([
                 'institution_id' => $institution->id,
                 'code' => $code,
                 'name' => trim($data['name']),
                 'name_ur' => trim($data['name_ur']),
+                'short_name' => $shortName,
+                'short_name_ur' => $shortNameUr,
                 'track' => $data['track'],
                 'is_system' => false,
                 'is_active' => (bool) ($data['is_active'] ?? true),
@@ -67,6 +76,8 @@ final class CreateStudyGroup
                     'code' => $group->code,
                     'name' => $group->name,
                     'name_ur' => $group->name_ur,
+                    'short_name' => $group->short_name,
+                    'short_name_ur' => $group->short_name_ur,
                     'track' => $group->track->value,
                     'is_active' => $group->is_active,
                 ],

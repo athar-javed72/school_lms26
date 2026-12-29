@@ -266,7 +266,8 @@ it('blocks branch-scoped principal of institution A from institution B across al
         ->post("http://{$f['host']}".route('app.academic.sessions.start_closing', $f['sessionB'], false))
         ->assertForbidden();
     test()->withSession($f['auth'])->actingAs($principal)
-        ->post("http://{$f['host']}".route('app.academic.sessions.close', $f['sessionB'], false), [
+        ->post("http://{$f['host']}".route('app.academic.sessions.close.store', $f['sessionB'], false), [
+            'confirm_name' => $f['sessionB']->name,
             'reason' => 'Unauthorized close attempt',
         ])
         ->assertForbidden();

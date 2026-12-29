@@ -89,5 +89,7 @@ return [
         'naskh' => 'Naskh',
         'yes' => 'Yes',
         'no' => 'No',
+        'warning' => 'Warning',
+        'hard' => 'Hard limit',
     ],
 ];

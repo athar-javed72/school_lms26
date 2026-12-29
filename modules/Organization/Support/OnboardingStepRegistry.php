@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Modules\Organization\Support;
 
 use Carbon\CarbonImmutable;
+use Modules\Organization\Contracts\OnboardingSteps;
 use Modules\Organization\Models\OrganizationOnboardingStep;
 
-final class OnboardingStepRegistry
+final class OnboardingStepRegistry implements OnboardingSteps
 {
     /**
      * @var list<array{key: string, label_key: string, route: string, sort: int}>

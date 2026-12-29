@@ -26,6 +26,8 @@ use Modules\Organization\Models\Institution;
  * @property string $code
  * @property string $name
  * @property string $name_ur
+ * @property string|null $short_name
+ * @property string|null $short_name_ur
  * @property AcademicTrack $track
  * @property bool $is_system
  * @property bool $is_active
@@ -62,6 +64,8 @@ final class StudyGroup extends Model
         'code',
         'name',
         'name_ur',
+        'short_name',
+        'short_name_ur',
         'track',
         'is_system',
         'is_active',
@@ -93,6 +97,25 @@ final class StudyGroup extends Model
         $resolved = $locale ?? app()->getLocale();
 
         return $resolved === 'ur' && $this->name_ur !== '' ? $this->name_ur : $this->name;
+    }
+
+    public function shortDisplayName(?string $locale = null): string
+    {
+        $resolved = $locale ?? app()->getLocale();
+
+        if ($resolved === 'ur') {
+            if (is_string($this->short_name_ur) && trim($this->short_name_ur) !== '') {
+                return $this->short_name_ur;
+            }
+
+            return $this->displayName('ur');
+        }
+
+        if (is_string($this->short_name) && trim($this->short_name) !== '') {
+            return $this->short_name;
+        }
+
+        return $this->displayName('en');
     }
 
     /**

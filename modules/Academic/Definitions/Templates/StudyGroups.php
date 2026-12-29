@@ -16,6 +16,38 @@ use Modules\Organization\Enums\InstitutionCurriculum;
 final class StudyGroups
 {
     /**
+     * Owner Decision B short names for class name generation (NULL means use full name).
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const SHORT_NAMES = [
+        'MSCI' => ['Science', 'سائنس'],
+        'MCS' => ['Computer Science', 'کمپیوٹر سائنس'],
+        'MART' => ['Arts', 'آرٹس'],
+        'MHS' => ['Health Sciences', 'ہیلتھ سائنسز'],
+        'MAG' => ['Agriculture', 'زراعت'],
+        'MFD' => ['Fashion Design', 'فیشن ڈیزائن'],
+        'FSPM' => ['Pre-Medical', 'پری میڈیکل'],
+        'FSPE' => ['Pre-Engineering', 'پری انجینئرنگ'],
+        'ICS' => ['ICS', 'آئی سی ایس'],
+        'ICOM' => ['I.Com', 'آئی کام'],
+        'FA' => ['FA', 'ایف اے'],
+        'AL_PM' => ['Pre-Medical', 'پری میڈیکل'],
+        'AL_PE' => ['Pre-Engineering', 'پری انجینئرنگ'],
+        'AL_CS' => ['Computer Science', 'کمپیوٹر سائنس'],
+        'AL_BUS' => ['Business', 'بزنس'],
+        'AL_GEN' => ['General', 'جنرل'],
+    ];
+
+    /**
+     * @return array{0: string|null, 1: string|null}
+     */
+    public static function shortNamesForCode(string $code): array
+    {
+        return self::SHORT_NAMES[$code] ?? [null, null];
+    }
+
+    /**
      * @return list<array{
      *     code: string,
      *     name: string,

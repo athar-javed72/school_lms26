@@ -18,7 +18,7 @@ final class UpdateStudyGroup
     ) {}
 
     /**
-     * @param  array{name: string, name_ur: string, track: AcademicTrack, is_active?: bool}  $data
+     * @param  array{name: string, name_ur: string, short_name?: string|null, short_name_ur?: string|null, track: AcademicTrack, is_active?: bool}  $data
      */
     public function execute(StudyGroup $group, array $data, int $actorUserId, ?string $reason = null): StudyGroup
     {
@@ -31,18 +31,29 @@ final class UpdateStudyGroup
             $old = [
                 'name' => $locked->name,
                 'name_ur' => $locked->name_ur,
+                'short_name' => $locked->short_name,
+                'short_name_ur' => $locked->short_name_ur,
                 'track' => $locked->track->value,
                 'is_active' => $locked->is_active,
             ];
 
             StudyGroup::withoutAuditing(static function () use ($locked, $data, $actorUserId): void {
-                $locked->fill([
+                $fill = [
                     'name' => trim($data['name']),
                     'name_ur' => trim($data['name_ur']),
                     'track' => $data['track'],
                     'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $locked->is_active,
                     'updated_by' => $actorUserId,
-                ])->save();
+                ];
+                if (array_key_exists('short_name', $data)) {
+                    $trimmedShort = is_string($data['short_name']) ? trim($data['short_name']) : '';
+                    $fill['short_name'] = $trimmedShort !== '' ? $trimmedShort : null;
+                }
+                if (array_key_exists('short_name_ur', $data)) {
+                    $trimmedShortUr = is_string($data['short_name_ur']) ? trim($data['short_name_ur']) : '';
+                    $fill['short_name_ur'] = $trimmedShortUr !== '' ? $trimmedShortUr : null;
+                }
+                $locked->fill($fill)->save();
             });
 
             $this->audit->record(new AuditEntry(
@@ -55,6 +66,8 @@ final class UpdateStudyGroup
                 newValues: [
                     'name' => $locked->name,
                     'name_ur' => $locked->name_ur,
+                    'short_name' => $locked->short_name,
+                    'short_name_ur' => $locked->short_name_ur,
                     'track' => $locked->track->value,
                     'is_active' => $locked->is_active,
                 ],

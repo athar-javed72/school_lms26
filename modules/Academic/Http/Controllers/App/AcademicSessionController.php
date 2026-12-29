@@ -14,6 +14,7 @@ use Modules\Academic\Actions\CreateSession;
 use Modules\Academic\Actions\DeleteSession;
 use Modules\Academic\Actions\StartClosingSession;
 use Modules\Academic\Actions\UpdateSession;
+use Modules\Academic\Contracts\SessionCloseCheckRegistry;
 use Modules\Academic\Enums\AcademicTrack;
 use Modules\Academic\Enums\SessionStatus;
 use Modules\Academic\Http\Requests\App\ActivateSessionRequest;
@@ -262,6 +263,26 @@ final class AcademicSessionController extends Controller
         return redirect()
             ->route('app.academic.sessions.index')
             ->with('status', __('academic::screens.sessions.closing_started', ['name' => $session->name]));
+    }
+
+    public function showClose(AcademicSession $session, SessionCloseCheckRegistry $closeChecks): View
+    {
+        $this->authorize('manage', $session);
+        $session->load('institution');
+
+        $results = $closeChecks->run($session);
+        $registeredCount = count($closeChecks->all());
+        $allPassed = collect($results)->every(static fn ($result): bool => $result->passed);
+        $isClosing = $session->status === SessionStatus::Closing;
+
+        return view('academic::app.sessions.close', [
+            'session' => $session,
+            'results' => $results,
+            'registeredCount' => $registeredCount,
+            'allPassed' => $allPassed,
+            'isClosing' => $isClosing,
+            'canClose' => $isClosing && $allPassed,
+        ]);
     }
 
     public function close(CloseSessionRequest $request, AcademicSession $session, CloseSession $action): RedirectResponse

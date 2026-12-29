@@ -5,6 +5,10 @@ declare(strict_types=1);
 return [
     'session_defaults' => 'Session date defaults',
     'session_defaults_help' => 'Default start, end, admission window, promotion date, and working days per institution type and track (school Apr–Mar, college Sep–Aug, Cambridge Aug–Jul).',
+    'section_capacity_mode' => 'Section capacity enforcement',
+    'section_capacity_mode_help' => 'Choose whether enrollment beyond section capacity shows a warning or blocks enrollment.',
+    'class_name_pattern' => 'Class name pattern',
+    'class_name_pattern_help' => 'Pattern used when generating class names. Must include {level} and may include {group}.',
     'day' => 'Day',
     'month' => 'Month',
     'working_days' => 'Working days',

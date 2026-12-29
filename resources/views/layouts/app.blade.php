@@ -48,6 +48,8 @@
         <x-ui.banner tone="all-branches" />
     @endif
 
+    <x-academic.session-banner />
+
     @foreach (($chromeAnnouncements ?? []) as $announcement)
         <x-ui.banner>
             {{ $announcement->title }}
@@ -87,6 +89,7 @@
                         {{ $scopeLine }}
                     @else
                         <x-organization.branch-switcher />
+                        <x-academic.session-switcher />
                     @endisset
                 </div>
             </div>
@@ -99,11 +102,12 @@
             </div>
         </div>
 
-        <div class="flex h-9 items-center gap-2 border-t border-border bg-surface-muted px-4 text-xs text-ink-muted md:hidden">
+        <div class="flex min-h-9 flex-wrap items-center gap-2 border-t border-border bg-surface-muted px-4 py-1 text-xs text-ink-muted md:hidden">
             @isset($scopeLine)
                 {{ $scopeLine }}
             @else
                 <x-organization.branch-switcher />
+                <x-academic.session-switcher />
             @endisset
         </div>
     </header>

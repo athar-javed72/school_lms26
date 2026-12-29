@@ -142,6 +142,8 @@ final class StudyGroupController extends Controller
                     'code' => (string) $request->validated('code'),
                     'name' => (string) $request->validated('name'),
                     'name_ur' => (string) $request->validated('name_ur'),
+                    'short_name' => $request->validated('short_name'),
+                    'short_name_ur' => $request->validated('short_name_ur'),
                     'track' => AcademicTrack::from((string) $request->validated('track')),
                     'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
                 ],
@@ -164,6 +166,8 @@ final class StudyGroupController extends Controller
             data: [
                 'name' => (string) $request->validated('name'),
                 'name_ur' => (string) $request->validated('name_ur'),
+                'short_name' => $request->validated('short_name'),
+                'short_name_ur' => $request->validated('short_name_ur'),
                 'track' => AcademicTrack::from((string) $request->validated('track')),
                 'is_active' => $request->boolean('is_active'),
             ],

@@ -218,12 +218,16 @@ final class ApplyAcademicTemplate
                     /** @var StudyGroup|null $group */
                     $group = $existingGroups->get($groupSpec['code']);
                     if ($group === null) {
+                        $shortNames = StudyGroups::shortNamesForCode($groupSpec['code']);
+
                         /** @var StudyGroup $group */
                         $group = StudyGroup::query()->create([
                             'institution_id' => $institution->id,
                             'code' => $groupSpec['code'],
                             'name' => $groupSpec['name'],
                             'name_ur' => $groupSpec['name_ur'],
+                            'short_name' => $shortNames[0],
+                            'short_name_ur' => $shortNames[1],
                             'track' => $groupSpec['track'],
                             'is_system' => $groupSpec['is_system'],
                             'is_active' => $groupSpec['is_active'],

@@ -9,6 +9,8 @@ use Modules\Core\Contracts\History\RecordHistoryRegistry;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\Tenancy\ScopeCodeResolver;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Organization\Contracts\InstitutionCurriculumUpdater;
+use Modules\Organization\Contracts\OnboardingSteps;
 use Modules\Organization\Contributions\BranchHistorySubject;
 use Modules\Organization\Contributions\OnboardingChecklistWidget;
 use Modules\Organization\Definitions\Navigation;
@@ -20,6 +22,7 @@ use Modules\Organization\Models\Organization;
 use Modules\Organization\Models\OrganizationOnboardingStep;
 use Modules\Organization\Models\Room;
 use Modules\Organization\Models\Shift;
+use Modules\Organization\Services\InstitutionCurriculumUpdaterService;
 use Modules\Organization\Services\OrganizationScopeCodeResolver;
 use Modules\Organization\Support\BranchDeactivationRegistry;
 use Modules\Organization\Support\OnboardingStepRegistry;
@@ -32,6 +35,8 @@ final class OrganizationServiceProvider extends ModuleServiceProvider
     {
         $this->app->singleton(ScopeCodeResolver::class, OrganizationScopeCodeResolver::class);
         $this->app->singleton(OnboardingStepRegistry::class);
+        $this->app->singleton(OnboardingSteps::class, static fn ($app): OnboardingStepRegistry => $app->make(OnboardingStepRegistry::class));
+        $this->app->singleton(InstitutionCurriculumUpdater::class, InstitutionCurriculumUpdaterService::class);
         $this->app->singleton(BranchDeactivationRegistry::class);
     }
 

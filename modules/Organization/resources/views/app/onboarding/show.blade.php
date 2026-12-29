@@ -4,7 +4,13 @@
     <ol class="mb-8 space-y-2 text-sm">
         @foreach ($steps as $step)
             <li class="flex flex-wrap items-center gap-2">
-                <span>{{ __($step['label_key']) }}</span>
+                @if (! empty($step['route']) && \Illuminate\Support\Facades\Route::has($step['route']))
+                    <a href="{{ route($step['route']) }}" class="font-medium text-primary-text underline-offset-2 hover:underline">
+                        {{ __($step['label_key']) }}
+                    </a>
+                @else
+                    <span>{{ __($step['label_key']) }}</span>
+                @endif
                 <x-ui.status-pill :status="$step['completed'] ? 'completed' : 'pending'" />
             </li>
         @endforeach

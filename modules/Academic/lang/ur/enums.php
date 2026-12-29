@@ -34,4 +34,13 @@ return [
         'as_only' => 'صرف اے ایس',
         'a_level' => 'مکمل اے لیول',
     ],
+    'section_wing' => [
+        'boys' => 'لڑکے',
+        'girls' => 'لڑکیاں',
+        'combined' => 'مخلوط',
+    ],
+    'section_capacity_mode' => [
+        'warning' => 'انتباہ',
+        'hard' => 'سخت حد',
+    ],
 ];

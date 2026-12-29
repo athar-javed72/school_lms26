@@ -33,6 +33,18 @@ final class Permissions
             P::roles(['org_owner', 'org_admin', 'academic_coordinator']),
             ['hod' => 'assigned'],
         );
+        $classSubjectViewers = array_merge(
+            P::roles(array_merge(P::MGT, ['academic_coordinator', 'exam_controller'])),
+            [
+                'hod' => 'assigned',
+                'class_teacher' => 'assigned',
+                'subject_teacher' => 'assigned',
+            ],
+        );
+        $teachingGroupAssigners = array_merge(
+            P::roles(['academic_coordinator']),
+            ['hod' => 'assigned'],
+        );
 
         return P::merge([
             // academic.session
@@ -61,6 +73,31 @@ final class Permissions
             P::perm('academic', 'subject', 'delete', 'Deactivate subjects', 'مضامین غیر فعال کریں', P::roles(['org_owner', 'org_admin'])),
             P::perm('academic', 'subject', 'import', 'Import subjects', 'مضامین درآمد کریں', P::roles(['org_admin', 'academic_coordinator'])),
             P::perm('academic', 'subject', 'export', 'Export subjects', 'مضامین برآمد کریں', P::roles(['org_admin', 'academic_coordinator'])),
+
+            // academic.class (D05 5.7.6)
+            P::perm('academic', 'class', 'view', 'View academic classes', 'تعلیمی جماعتیں دیکھیں', P::roles(P::STAFF)),
+            P::perm('academic', 'class', 'create', 'Create academic classes', 'تعلیمی جماعتیں بنائیں', P::roles(['org_admin', 'principal', 'academic_coordinator'])),
+            P::perm('academic', 'class', 'update', 'Update academic classes', 'تعلیمی جماعتوں میں ترمیم کریں', P::roles(['org_admin', 'principal', 'academic_coordinator'])),
+            P::perm('academic', 'class', 'delete', 'Deactivate or reactivate academic classes', 'تعلیمی جماعتیں غیر فعال یا دوبارہ فعال کریں', P::roles(['org_admin', 'principal'])),
+
+            // academic.section (D05 5.7.6)
+            P::perm('academic', 'section', 'view', 'View sections', 'سیکشن دیکھیں', P::roles(P::STAFF)),
+            P::perm('academic', 'section', 'create', 'Create sections', 'سیکشن بنائیں', P::roles(['org_admin', 'principal', 'vice_principal', 'academic_coordinator'])),
+            P::perm('academic', 'section', 'update', 'Update sections', 'سیکشن میں ترمیم کریں', P::roles(['org_admin', 'principal', 'vice_principal', 'academic_coordinator'])),
+            P::perm('academic', 'section', 'delete', 'Deactivate or reactivate sections', 'سیکشن غیر فعال یا دوبارہ فعال کریں', P::roles(['org_admin', 'principal'])),
+
+            // academic.class_subject (D05 5.7.6)
+            P::perm('academic', 'class_subject', 'view', 'View class subjects', 'جماعت کے مضامین دیکھیں', $classSubjectViewers),
+            P::perm('academic', 'class_subject', 'create', 'Add class subjects', 'جماعت کے مضامین شامل کریں', P::roles(['principal', 'academic_coordinator'])),
+            P::perm('academic', 'class_subject', 'update', 'Update class subjects', 'جماعت کے مضامین میں ترمیم کریں', P::roles(['principal', 'academic_coordinator'])),
+            P::perm('academic', 'class_subject', 'delete', 'Remove class subjects', 'جماعت کے مضامین ہٹائیں', P::roles(['principal', 'academic_coordinator'])),
+
+            // academic.teaching_group (D06A A.11)
+            P::perm('academic', 'teaching_group', 'view', 'View teaching groups', 'تدریسی گروپ دیکھیں', $classSubjectViewers),
+            P::perm('academic', 'teaching_group', 'create', 'Create teaching groups', 'تدریسی گروپ بنائیں', P::roles(['principal', 'academic_coordinator'])),
+            P::perm('academic', 'teaching_group', 'update', 'Update teaching groups', 'تدریسی گروپ میں ترمیم کریں', P::roles(['principal', 'academic_coordinator'])),
+            P::perm('academic', 'teaching_group', 'delete', 'Deactivate or reactivate teaching groups', 'تدریسی گروپ غیر فعال یا دوبارہ فعال کریں', P::roles(['principal', 'academic_coordinator'])),
+            P::perm('academic', 'teaching_group', 'assign', 'Assign members and teachers to teaching groups', 'تدریسی گروپ میں ارکان اور اساتذہ مقرر کریں', $teachingGroupAssigners),
         ]);
     }
 }

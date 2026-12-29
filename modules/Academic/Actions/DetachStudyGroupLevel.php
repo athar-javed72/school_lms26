@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Academic\Actions;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Enums\SessionStatus;
+use Modules\Academic\Models\AcademicClass;
 use Modules\Academic\Models\EducationLevel;
 use Modules\Academic\Models\StudyGroup;
 use Modules\Academic\Models\StudyGroupElectiveBucket;
@@ -26,6 +28,30 @@ final class DetachStudyGroupLevel
         $organizationId = Tenancy::current()->requireOrganization();
 
         DB::transaction(function () use ($group, $level, $actorUserId, $organizationId): void {
+            // Owner Decision H: refused while a class in a planning, active, or closing session uses this pair.
+            $inOpenSession = Tenancy::bypass(
+                static fn (): bool => AcademicClass::query()
+                    ->where('organization_id', $organizationId)
+                    ->where('study_group_id', $group->id)
+                    ->where('education_level_id', $level->id)
+                    ->whereHas('academicSession', static function ($query): void {
+                        $query->whereIn('status', [
+                            SessionStatus::Planning->value,
+                            SessionStatus::Active->value,
+                            SessionStatus::Closing->value,
+                        ]);
+                    })
+                    ->exists(),
+                'Check whether group-level pair is referenced by an open session class (DEC-348).',
+            );
+
+            if ($inOpenSession) {
+                throw new DomainRuleViolation(
+                    errorCode: 'academic.group_level_in_use',
+                    translationKey: 'academic::errors.group_level_in_use',
+                );
+            }
+
             $hasSubjects = StudyGroupSubject::query()
                 ->where('study_group_id', $group->id)
                 ->where('education_level_id', $level->id)

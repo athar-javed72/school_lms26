@@ -138,11 +138,17 @@ it('exercises session CRUD and lifecycle HTTP endpoints end to end', function ()
         ->assertRedirect();
     expect($session->fresh()->status)->toBe(SessionStatus::Closing);
 
-    // Close via HTTP
+    // Close via HTTP (GET checklist SCR-ACD-005 then POST close.store with typed name + reason)
     test()->withSession($auth)->actingAs($owner)
-        ->post("http://{$host}".route('app.academic.sessions.close', $session, false), [
+        ->get("http://{$host}".route('app.academic.sessions.close', $session, false))
+        ->assertOk();
+
+    test()->withSession($auth)->actingAs($owner)
+        ->post("http://{$host}".route('app.academic.sessions.close.store', $session, false), [
+            'confirm_name' => $session->fresh()->name,
             'reason' => 'Closing session after term completed',
         ])
+        ->assertSessionHasNoErrors()
         ->assertRedirect();
     expect($session->fresh()->status)->toBe(SessionStatus::Closed);
 

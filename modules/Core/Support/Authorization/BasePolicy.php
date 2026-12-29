@@ -98,7 +98,15 @@ abstract class BasePolicy
         $resource = $this->resourceFromKey($key);
         $resolver = $this->assignedScopes->resolver($resource);
 
-        if ($resolver === null || ! $record instanceof Model) {
+        if ($resolver === null) {
+            if ($this->assignedScopes->allowsBranchView($key)) {
+                return $this->recordBranchCovered($record);
+            }
+
+            return false;
+        }
+
+        if (! $record instanceof Model) {
             return false;
         }
 
