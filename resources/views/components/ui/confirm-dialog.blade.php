@@ -4,6 +4,7 @@
     'description' => null,
     'reason' => null,
     'confirmText' => null,
+    'confirmName' => null,
     'confirmLabel' => null,
     'cancelLabel' => null,
     'action' => null,
@@ -110,6 +111,7 @@
                             </x-ui.label>
                             <input
                                 id="{{ $typedFieldId }}"
+                                @if ($confirmName) name="{{ $confirmName }}" @endif
                                 type="text"
                                 autocomplete="off"
                                 required

@@ -26,4 +26,17 @@ final class ConfiguredSettingReader implements SettingReader
 
         return $this->resolver->get($key, $default);
     }
+
+    public function getForInstitution(string $key, int $institutionId, mixed $default = null): mixed
+    {
+        if (! app(TenantContext::class)->hasOrganization()) {
+            return $default;
+        }
+
+        if (! app(SettingRegistry::class)->has($key)) {
+            return $default;
+        }
+
+        return $this->resolver->resolve($key, null, $institutionId)->value;
+    }
 }

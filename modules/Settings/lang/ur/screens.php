@@ -33,6 +33,7 @@ return [
         'branding' => 'برانڈنگ',
         'notification' => 'اطلاعات',
         'document' => 'دستاویزات',
+        'academic' => 'تعلیمی',
     ],
     'types' => [
         'bool' => 'ہاں یا نہیں',
@@ -88,5 +89,7 @@ return [
         'naskh' => 'نسخ',
         'yes' => 'ہاں',
         'no' => 'نہیں',
+        'warning' => 'انتباہ',
+        'hard' => 'سخت حد',
     ],
 ];

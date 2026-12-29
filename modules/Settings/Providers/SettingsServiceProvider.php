@@ -10,6 +10,7 @@ use Modules\Core\Contracts\Navigation\NavigationItem;
 use Modules\Core\Contracts\Navigation\NavigationRegistry;
 use Modules\Core\Contracts\OrganizationSettingsApplicator;
 use Modules\Core\Contracts\SettingReader;
+use Modules\Core\Contracts\TranslationOverrideWriter;
 use Modules\Core\Http\CspNonce;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Tenancy\TenantContext;
@@ -25,6 +26,7 @@ use Modules\Settings\Services\OklchColor;
 use Modules\Settings\Services\OrganizationSettingsApplicator as SettingsApplicator;
 use Modules\Settings\Services\OverrideTranslationLoader;
 use Modules\Settings\Services\SettingResolver;
+use Modules\Settings\Services\TranslationOverrideWriterService;
 use Modules\Settings\Support\SettingRegistry;
 
 final class SettingsServiceProvider extends ModuleServiceProvider
@@ -39,6 +41,7 @@ final class SettingsServiceProvider extends ModuleServiceProvider
         $this->app->singleton(SettingResolver::class);
         $this->app->singleton(SettingReader::class, ConfiguredSettingReader::class);
         $this->app->singleton(OrganizationSettingsApplicator::class, SettingsApplicator::class);
+        $this->app->singleton(TranslationOverrideWriter::class, TranslationOverrideWriterService::class);
 
         $this->app->extend('translation.loader', static function (mixed $loader): OverrideTranslationLoader {
             if (! $loader instanceof Loader) {
@@ -139,6 +142,8 @@ final class SettingsServiceProvider extends ModuleServiceProvider
                     options: is_array($entry['options'] ?? null) ? array_values($entry['options']) : [],
                     tightenDirection: (string) ($entry['tighten_direction'] ?? 'max'),
                     managed: (bool) ($entry['managed'] ?? false),
+                    formView: is_string($entry['form_view'] ?? null) ? $entry['form_view'] : null,
+                    validator: is_string($entry['validator'] ?? null) ? $entry['validator'] : null,
                 );
             }
         }

@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 use Illuminate\Support\Str;
+use Modules\Academic\Enums\AcademicTrack;
+use Modules\Academic\Enums\SessionStatus;
+use Modules\Academic\Models\AcademicClass;
+use Modules\Academic\Models\AcademicSession;
+use Modules\Academic\Models\EducationLevel;
+use Modules\Academic\Models\StudyGroup;
+use Modules\Academic\Models\Subject;
+use Modules\Academic\Models\TeachingGroup;
 use Modules\Approval\Actions\SubmitApprovalRequest;
 use Modules\Approval\Services\WorkflowResolver;
 use Modules\Audit\Models\AuditLog;
 use Modules\Core\Models\BulkOperation;
+use Modules\Core\Tenancy\Tenancy;
 use Modules\Document\Models\DocumentTemplate;
 use Modules\Document\Models\IssuedDocument;
 use Modules\Identity\Models\Role;
@@ -985,5 +994,225 @@ return [
                 ]),
             )->uuid,
         ],
+    ],
+    [
+        'id' => 'SCR-ACD-001',
+        'route' => 'app.academic.sessions.index',
+        'permission' => 'academic.session.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-002',
+        'route' => 'app.academic.sessions.edit',
+        'permission' => 'academic.session.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'session' => AcademicSession::factory()->create([
+                'institution_id' => $fixture->tenantA['institution']->id,
+                'track' => AcademicTrack::National,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-ACD-004',
+        'route' => 'app.academic.sessions.activate',
+        'permission' => 'academic.session.manage',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'session' => AcademicSession::factory()->create([
+                'institution_id' => $fixture->tenantA['institution']->id,
+                'track' => AcademicTrack::Cambridge,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-ACD-006',
+        'route' => 'app.academic.education_levels.index',
+        'permission' => 'academic.education_level.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-007',
+        'route' => 'app.academic.study_groups.index',
+        'permission' => 'academic.study_group.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-008',
+        'route' => 'app.academic.subjects.index',
+        'permission' => 'academic.subject.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-003',
+        'route' => 'app.academic.sessions.wizard',
+        'permission' => 'academic.session.create',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-005',
+        'route' => 'app.academic.sessions.close',
+        'permission' => 'academic.session.manage',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn (TwoTenantFixture $fixture): array => [
+            'session' => AcademicSession::factory()->create([
+                'institution_id' => $fixture->tenantA['institution']->id,
+                'track' => AcademicTrack::National,
+                'status' => SessionStatus::Closing,
+            ])->uuid,
+        ],
+    ],
+    [
+        'id' => 'SCR-ACD-009',
+        'route' => 'app.academic.classes.index',
+        'permission' => 'academic.class.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-010',
+        'route' => 'app.academic.classes.show',
+        'permission' => 'academic.class.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            $inst = $fixture->tenantA['institution'];
+            $branch = $fixture->tenantA['branch1'];
+            $prevBranch = Tenancy::current()->activeBranchId;
+            Tenancy::current()->activeBranchId = (int) $branch->id;
+            try {
+                $session = AcademicSession::query()
+                    ->where('institution_id', $inst->id)
+                    ->where('track', AcademicTrack::National->value)
+                    ->where('status', SessionStatus::Active->value)
+                    ->first()
+                    ?? AcademicSession::factory()->create(['institution_id' => $inst->id, 'track' => AcademicTrack::National, 'status' => SessionStatus::Active]);
+                $level = EducationLevel::factory()->create(['institution_id' => $inst->id]);
+                $group = StudyGroup::factory()->create(['institution_id' => $inst->id]);
+                $class = AcademicClass::factory()->create([
+                    'academic_session_id' => $session->id,
+                    'education_level_id' => $level->id,
+                    'study_group_id' => $group->id,
+                ]);
+            } finally {
+                Tenancy::current()->activeBranchId = $prevBranch;
+            }
+
+            return ['academicClass' => $class->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-ACD-011',
+        'route' => 'app.academic.sections.index',
+        'permission' => 'academic.section.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-012',
+        'route' => 'app.academic.class_subjects.edit',
+        'permission' => 'academic.class_subject.update',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            $inst = $fixture->tenantA['institution'];
+            $branch = $fixture->tenantA['branch1'];
+            $prevBranch = Tenancy::current()->activeBranchId;
+            Tenancy::current()->activeBranchId = (int) $branch->id;
+            try {
+                $session = AcademicSession::query()
+                    ->where('institution_id', $inst->id)
+                    ->where('track', AcademicTrack::National->value)
+                    ->where('status', SessionStatus::Active->value)
+                    ->first()
+                    ?? AcademicSession::factory()->create(['institution_id' => $inst->id, 'track' => AcademicTrack::National, 'status' => SessionStatus::Active]);
+                $level = EducationLevel::factory()->create(['institution_id' => $inst->id]);
+                $group = StudyGroup::factory()->create(['institution_id' => $inst->id]);
+                $class = AcademicClass::factory()->create([
+                    'academic_session_id' => $session->id,
+                    'education_level_id' => $level->id,
+                    'study_group_id' => $group->id,
+                ]);
+            } finally {
+                Tenancy::current()->activeBranchId = $prevBranch;
+            }
+
+            return ['academicClass' => $class->uuid];
+        },
+    ],
+    [
+        'id' => 'SCR-ACD-015',
+        'route' => 'app.academic.teaching_groups.index',
+        'permission' => 'academic.teaching_group.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static fn () => [],
+    ],
+    [
+        'id' => 'SCR-ACD-016',
+        'route' => 'app.academic.teaching_groups.show',
+        'permission' => 'academic.teaching_group.view',
+        'portal' => 'app',
+        'release' => 'R1',
+        'method' => 'GET',
+        'route_params' => static function (TwoTenantFixture $fixture): array {
+            $inst = $fixture->tenantA['institution'];
+            $branch = $fixture->tenantA['branch1'];
+            $prevBranch = Tenancy::current()->activeBranchId;
+            Tenancy::current()->activeBranchId = (int) $branch->id;
+            try {
+                $session = AcademicSession::query()
+                    ->where('institution_id', $inst->id)
+                    ->where('track', AcademicTrack::National->value)
+                    ->where('status', SessionStatus::Active->value)
+                    ->first()
+                    ?? AcademicSession::factory()->create(['institution_id' => $inst->id, 'track' => AcademicTrack::National, 'status' => SessionStatus::Active]);
+                $level = EducationLevel::factory()->create(['institution_id' => $inst->id]);
+                $group = StudyGroup::factory()->create(['institution_id' => $inst->id]);
+                $subject = Subject::factory()->create(['institution_id' => $inst->id]);
+                $class = AcademicClass::factory()->create([
+                    'academic_session_id' => $session->id,
+                    'education_level_id' => $level->id,
+                    'study_group_id' => $group->id,
+                ]);
+                $tg = TeachingGroup::factory()->create([
+                    'academic_class_id' => $class->id,
+                    'academic_session_id' => $session->id,
+                    'subject_id' => $subject->id,
+                ]);
+            } finally {
+                Tenancy::current()->activeBranchId = $prevBranch;
+            }
+
+            return ['teachingGroup' => $tg->uuid];
+        },
     ],
 ];

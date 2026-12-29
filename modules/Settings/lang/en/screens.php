@@ -33,6 +33,7 @@ return [
         'branding' => 'Branding',
         'notification' => 'Notifications',
         'document' => 'Documents',
+        'academic' => 'Academic',
     ],
     'types' => [
         'bool' => 'Yes or no',
@@ -88,5 +89,7 @@ return [
         'naskh' => 'Naskh',
         'yes' => 'Yes',
         'no' => 'No',
+        'warning' => 'Warning',
+        'hard' => 'Hard limit',
     ],
 ];

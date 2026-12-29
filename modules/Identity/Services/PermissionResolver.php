@@ -12,7 +12,10 @@ use Modules\Core\Contracts\EntitlementChecker;
 use Modules\Core\Enums\Portal;
 use Modules\Core\Enums\ScopeType;
 use Modules\Core\Enums\VisibilityLevel;
+use Modules\Core\Support\Authorization\AssignedScopeRegistry;
+use Modules\Core\Support\Authorization\InstitutionScope;
 use Modules\Core\Support\TenantCache;
+use Modules\Core\Tenancy\Tenancy;
 use Modules\Core\Tenancy\TenantContext;
 use Modules\Identity\Enums\PermissionOverrideEffect;
 use Modules\Identity\Models\Permission;
@@ -27,12 +30,15 @@ final class PermissionResolver implements PermissionChecker
 {
     private const ORG_BUCKET = '_org';
 
+    private const INSTITUTION_BUCKET_PREFIX = 'inst:';
+
     public function __construct(
         private readonly TenantContext $tenantContext,
         private readonly TenantCache $tenantCache,
         private readonly CacheRepository $cache,
         private readonly EntitlementChecker $entitlements,
         private readonly PermissionCache $permissionCache,
+        private readonly AssignedScopeRegistry $assignedScopes,
     ) {}
 
     public function can(
@@ -41,6 +47,21 @@ final class PermissionResolver implements PermissionChecker
         ?int $branchId = null,
         ?object $record = null,
     ): bool {
+        if ($record !== null) {
+            $institutionScope = new InstitutionScope($this, $this->assignedScopes);
+            if ($institutionScope->isInstitutionOnlyRecord($record)) {
+                if (! $user instanceof User || $user->organization_id === null) {
+                    return false;
+                }
+
+                if ($this->attributeInt($record, 'organization_id') !== (int) $user->organization_id) {
+                    return false;
+                }
+
+                return $institutionScope->allowsRecord($user, $key, $record);
+            }
+        }
+
         $visibility = $this->visibility($user, $key, $branchId);
 
         if ($visibility === null) {
@@ -51,7 +72,111 @@ final class PermissionResolver implements PermissionChecker
             return true;
         }
 
-        return $this->recordWithinVisibility($user, $record, $visibility);
+        return $this->recordWithinVisibility($user, $record, $visibility, $key);
+    }
+
+    public function grantedInstitutionIds(
+        Authenticatable $user,
+        string $key,
+        bool $includeAssignedAndOwn = false,
+    ): ?array {
+        if (! $user instanceof User || $user->organization_id === null) {
+            return [];
+        }
+
+        $permission = Permission::query()->where('key', $key)->first();
+
+        if ($permission === null || $permission->is_deprecated) {
+            return [];
+        }
+
+        $currentPortal = $this->tenantContext->portal ?? Portal::App->value;
+
+        if ($permission->portal->value !== $currentPortal) {
+            return [];
+        }
+
+        $organizationId = (int) $user->organization_id;
+        $moduleKey = strtok($key, '.') ?: $key;
+
+        if (! $this->entitlements->isEnabled($organizationId, $moduleKey)) {
+            return [];
+        }
+
+        $compiled = $this->compiledMap($user);
+
+        if (isset($compiled['denies']['*'][$key])) {
+            return [];
+        }
+
+        $isEligible = static fn (string $visibility): bool => match (VisibilityLevel::from($visibility)) {
+            VisibilityLevel::Organization,
+            VisibilityLevel::Institution,
+            VisibilityLevel::Branch => true,
+            VisibilityLevel::Assigned,
+            VisibilityLevel::Own => $includeAssignedAndOwn,
+        };
+
+        if (
+            ! isset($compiled['denies'][self::ORG_BUCKET][$key])
+            && isset($compiled['grants'][self::ORG_BUCKET][$key])
+            && $isEligible($compiled['grants'][self::ORG_BUCKET][$key])
+        ) {
+            return null;
+        }
+
+        $institutionIds = [];
+        $grantedBranchIds = [];
+
+        foreach ($compiled['grants'] as $bucket => $bucketGrants) {
+            $bucketKey = (string) $bucket;
+
+            if (! isset($bucketGrants[$key]) || isset($compiled['denies'][$bucket][$key])) {
+                continue;
+            }
+
+            if (! $isEligible($bucketGrants[$key])) {
+                continue;
+            }
+
+            if ($bucketKey === self::ORG_BUCKET || $bucketKey === '*') {
+                continue;
+            }
+
+            if (str_starts_with($bucketKey, self::INSTITUTION_BUCKET_PREFIX)) {
+                $instId = (int) substr($bucketKey, strlen(self::INSTITUTION_BUCKET_PREFIX));
+                if ($instId > 0) {
+                    $institutionIds[] = $instId;
+                }
+
+                continue;
+            }
+
+            if (ctype_digit($bucketKey)) {
+                $branchId = (int) $bucketKey;
+                if ($branchId > 0) {
+                    $grantedBranchIds[] = $branchId;
+                }
+            }
+        }
+
+        if ($grantedBranchIds !== []) {
+            $branchInstitutionIds = Tenancy::bypass(
+                static fn (): array => Branch::query()
+                    ->where('organization_id', $organizationId)
+                    ->whereIn('id', $grantedBranchIds)
+                    ->pluck('institution_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all(),
+                'Resolve institution ids from branch grants for DEC-340.',
+            );
+            $institutionIds = [...$institutionIds, ...$branchInstitutionIds];
+        }
+
+        $unique = array_values(array_unique(array_filter($institutionIds, static fn (int $id): bool => $id > 0)));
+        sort($unique);
+
+        return $unique;
     }
 
     public function visibility(
@@ -295,7 +420,9 @@ final class PermissionResolver implements PermissionChecker
     ): array {
         return match ($scopeType) {
             ScopeType::Organization => [self::ORG_BUCKET, ...array_map(static fn (int $id): string => (string) $id, $branchIds)],
-            ScopeType::Institution => $this->branchBucketsForInstitution($scopeId, $organizationId),
+            ScopeType::Institution => $scopeId !== null
+                ? [self::INSTITUTION_BUCKET_PREFIX.$scopeId, ...$this->branchBucketsForInstitution($scopeId, $organizationId)]
+                : [],
             ScopeType::Branch => $scopeId !== null ? [(string) $scopeId] : [],
         };
     }
@@ -362,17 +489,32 @@ final class PermissionResolver implements PermissionChecker
         return min(3600, $seconds);
     }
 
-    private function recordWithinVisibility(Authenticatable $user, object $record, VisibilityLevel $visibility): bool
-    {
+    private function recordWithinVisibility(
+        Authenticatable $user,
+        object $record,
+        VisibilityLevel $visibility,
+        string $key = '',
+    ): bool {
         if (! $user instanceof User) {
             return false;
+        }
+
+        if ($key !== '') {
+            $institutionScope = new InstitutionScope($this, $this->assignedScopes);
+            if ($institutionScope->isInstitutionOnlyRecord($record)) {
+                if ($this->attributeInt($record, 'organization_id') !== (int) $user->organization_id) {
+                    return false;
+                }
+
+                return $institutionScope->allowsRecord($user, $key, $record);
+            }
         }
 
         return match ($visibility) {
             VisibilityLevel::Organization => $this->attributeInt($record, 'organization_id') === (int) $user->organization_id,
             VisibilityLevel::Institution => $this->recordInstitutionCovered($record),
             VisibilityLevel::Branch => $this->recordBranchCovered($record),
-            VisibilityLevel::Assigned => false,
+            VisibilityLevel::Assigned => $key !== '' && $this->assignedScopes->allowsBranchView($key) && $this->recordBranchCovered($record),
             VisibilityLevel::Own => $this->recordIsOwn((int) $user->id, $record),
         };
     }

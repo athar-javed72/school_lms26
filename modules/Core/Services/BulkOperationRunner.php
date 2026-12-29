@@ -69,6 +69,91 @@ final class BulkOperationRunner
         $operation->started_at = now()->toImmutable();
         $operation->save();
 
+        return $this->dispatchBatch($operation, $jobs, $queue);
+    }
+
+    /**
+     * Create a Pending BulkOperation row so per-item jobs can capture its exact ID before dispatch.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @param  array<string, mixed>|null  $initialSummary
+     */
+    public function createPending(
+        string $operationType,
+        int $userId,
+        int $totalItems,
+        array $parameters = [],
+        ?int $branchId = null,
+        ?array $initialSummary = null,
+    ): BulkOperation {
+        Tenancy::current()->requireOrganization();
+
+        /** @var BulkOperation $operation */
+        $operation = BulkOperation::query()->create([
+            'operation_type' => $operationType,
+            'user_id' => $userId,
+            'branch_id' => $branchId,
+            'parameters' => $parameters,
+            'status' => BulkOperationStatus::Pending,
+            'total_items' => max(0, $totalItems),
+            'processed_items' => 0,
+            'failed_items' => 0,
+            'summary' => $initialSummary,
+            'created_by' => $userId,
+            'updated_by' => $userId,
+        ]);
+
+        return $operation;
+    }
+
+    /**
+     * Dispatch a batch of jobs bound to an existing Pending BulkOperation row.
+     *
+     * @param  list<object>  $jobs
+     */
+    public function dispatchForOperation(
+        BulkOperation $operation,
+        array $jobs,
+        string $queue = 'bulk',
+    ): BulkOperation {
+        $organizationId = Tenancy::current()->requireOrganization();
+        $operation->total_items = count($jobs);
+
+        if ($jobs === []) {
+            $operation->status = BulkOperationStatus::Completed;
+            $operation->started_at = now()->toImmutable();
+            $operation->finished_at = now()->toImmutable();
+            $operation->save();
+
+            event(new BulkOperationCompleted(
+                organizationId: $organizationId,
+                bulkOperationId: $operation->id,
+                bulkOperationUuid: $operation->uuid,
+                operationType: $operation->operation_type,
+                status: $operation->status,
+                userId: $operation->user_id,
+                resultFileId: $operation->result_file_id,
+            ));
+
+            return $operation;
+        }
+
+        $operation->status = BulkOperationStatus::Running;
+        $operation->started_at = now()->toImmutable();
+        $operation->save();
+
+        return $this->dispatchBatch($operation, $jobs, $queue);
+    }
+
+    /**
+     * @param  list<object>  $jobs
+     */
+    private function dispatchBatch(BulkOperation $operation, array $jobs, string $queue): BulkOperation
+    {
+        $organizationId = Tenancy::current()->requireOrganization();
+        $operationId = $operation->id;
+        $operationType = $operation->operation_type;
+
         $batch = Bus::batch($jobs)
             ->name("{$operationType}:org:{$organizationId}:op:{$operationId}")
             ->onQueue($queue)

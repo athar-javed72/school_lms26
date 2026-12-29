@@ -6,6 +6,7 @@ namespace Modules\Settings\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\Audit\AuditRecorder;
+use Modules\Core\Contracts\SettingValueValidator;
 use Modules\Core\Data\AuditEntry;
 use Modules\Core\Exceptions\DomainRuleViolation;
 use Modules\Core\Tenancy\Tenancy;
@@ -36,6 +37,11 @@ final class UpdateSetting
     ): void {
         $definition = $this->registry->get($key);
         $value = $this->normalize($definition, $value);
+        if ($definition->validator !== null) {
+            /** @var SettingValueValidator $validator */
+            $validator = app($definition->validator);
+            $value = $validator->validate($value);
+        }
         $this->assertScopeAllowed($definition, $scope);
         $this->assertTightening($definition, $scope, $scopeId, $value, $reason);
 
@@ -189,8 +195,35 @@ final class UpdateSetting
             SettingType::Bool => filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? (bool) $value,
             SettingType::Int => (int) $value,
             SettingType::Decimal => number_format((float) $value, 2, '.', ''),
-            SettingType::Json => is_array($value) ? $value : json_decode((string) $value, true),
+            SettingType::Json => $this->decodeJson($value),
             default => is_string($value) ? trim($value) : $value,
         };
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function decodeJson(mixed $value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        if (! is_string($value) || trim($value) === '') {
+            throw new DomainRuleViolation(
+                errorCode: 'settings.invalid_json',
+                translationKey: 'settings::errors.invalid_json',
+            );
+        }
+
+        $decoded = json_decode($value, true);
+        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+            throw new DomainRuleViolation(
+                errorCode: 'settings.invalid_json',
+                translationKey: 'settings::errors.invalid_json',
+            );
+        }
+
+        return $decoded;
     }
 }

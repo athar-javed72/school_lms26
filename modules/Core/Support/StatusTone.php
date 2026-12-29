@@ -17,6 +17,8 @@ final class StatusTone
     private const MAP = [
         // Generic workflow statuses
         'draft' => ['role' => 'neutral', 'icon' => 'file-pen'],
+        'planning' => ['role' => 'info', 'icon' => 'calendar-check'],
+        'closing' => ['role' => 'warning', 'icon' => 'alert-triangle'],
         'pending' => ['role' => 'info', 'icon' => 'clock'],
         'submitted' => ['role' => 'info', 'icon' => 'clock'],
         'issued' => ['role' => 'info', 'icon' => 'clock'],

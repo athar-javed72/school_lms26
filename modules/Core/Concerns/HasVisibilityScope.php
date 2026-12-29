@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Core\Contracts\Authorization\PermissionChecker;
 use Modules\Core\Enums\VisibilityLevel;
 use Modules\Core\Support\Authorization\AssignedScopeRegistry;
+use Modules\Core\Support\Authorization\InstitutionScope;
 use Modules\Core\Tenancy\BelongsToBranch;
 use Modules\Core\Tenancy\TenantContext;
 
@@ -26,6 +27,11 @@ trait HasVisibilityScope
         $context = app(TenantContext::class);
         /** @var AssignedScopeRegistry $assignedScopes */
         $assignedScopes = app(AssignedScopeRegistry::class);
+
+        $institutionScope = new InstitutionScope($permissions, $assignedScopes);
+        if ($institutionScope->modelIsInstitutionOnly($query->getModel())) {
+            return $institutionScope->applyToQuery($query, $user, $key);
+        }
 
         $branchId = $context->activeBranchId;
         $visibility = $permissions->visibility($user, $key, $branchId);
@@ -100,6 +106,10 @@ trait HasVisibilityScope
         $resolver = $assignedScopes->resolver($resource);
 
         if ($resolver === null) {
+            if ($assignedScopes->allowsBranchView($key)) {
+                return $this->applyBranchVisibility($query, $context);
+            }
+
             return $query->whereRaw('1 = 0');
         }
 

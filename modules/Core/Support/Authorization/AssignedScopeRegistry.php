@@ -17,6 +17,21 @@ final class AssignedScopeRegistry
     private array $resolvers = [];
 
     /**
+     * Permission keys (view-only) where assigned/own visibility uses the DEC-340 institution rule.
+     *
+     * @var array<string, true>
+     */
+    private array $institutionViewKeys = [];
+
+    /**
+     * Permission keys (view-only) where assigned visibility shows all rows of allowed branches
+     * until P05.1 registers teaching-assignment resolvers.
+     *
+     * @var array<string, true>
+     */
+    private array $branchViewKeys = [];
+
+    /**
      * @param  Closure(Authenticatable, Builder<*>): void  $resolver
      */
     public function register(string $resource, Closure $resolver): void
@@ -39,5 +54,29 @@ final class AssignedScopeRegistry
     public function has(string $resource): bool
     {
         return isset($this->resolvers[$resource]);
+    }
+
+    public function allowInstitutionView(string $permissionKey): void
+    {
+        if ($permissionKey !== '') {
+            $this->institutionViewKeys[$permissionKey] = true;
+        }
+    }
+
+    public function allowsInstitutionView(string $permissionKey): bool
+    {
+        return isset($this->institutionViewKeys[$permissionKey]);
+    }
+
+    public function allowBranchView(string $permissionKey): void
+    {
+        if ($permissionKey !== '') {
+            $this->branchViewKeys[$permissionKey] = true;
+        }
+    }
+
+    public function allowsBranchView(string $permissionKey): bool
+    {
+        return isset($this->branchViewKeys[$permissionKey]);
     }
 }
